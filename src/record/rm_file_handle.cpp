@@ -50,6 +50,7 @@ auto RmFileHandle::check() -> int {
     if (page == nullptr) {
       //   buffer_pool_manager_->unpin_page(page->get_page_id(), false);
       return -1;
+      return -1;
     }
 
     RmPageHandle page_handle(&file_hdr_, page);
