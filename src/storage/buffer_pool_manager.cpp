@@ -65,11 +65,15 @@ void BufferPoolManager::update_page(Page* page, PageId new_page_id,
     disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->get_data(),
                               PAGE_SIZE);
   }
+
+  if (page->id_.page_no != INVALID_PAGE_ID) {
+    page_table_.erase(page->id_);
+  }
   page->reset_memory();
   page->pin_count_ = 0;
-  page_table_.erase(page->id_);
   page->id_ = new_page_id;
   page->is_dirty_ = false;
+
   page_table_[new_page_id] = new_frame_id;
 }
 
