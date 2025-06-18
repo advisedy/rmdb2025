@@ -44,6 +44,7 @@ bool BufferPoolManager::find_victim_page(frame_id_t* frame_id) {
 void BufferPoolManager::pin(frame_id_t frame_id) {
   Page* page = &pages_[frame_id];
   page->pin_count_++;
+  replacer_->pin(frame_id);
 }
 
 /**
@@ -73,8 +74,8 @@ void BufferPoolManager::update_page(Page* page, PageId new_page_id,
   page->pin_count_ = 0;
   page->id_ = new_page_id;
   page->is_dirty_ = false;
-
-  page_table_[new_page_id] = new_frame_id;
+  page_table_.insert({new_page_id, new_frame_id});
+  // page_table_[new_page_id] = new_frame_id;
 }
 
 /**
@@ -104,7 +105,6 @@ Page* BufferPoolManager::fetch_page(PageId page_id) {
   if (it != page_table_.end()) {
     frame_id = it->second;
     Page* one = &pages_[frame_id];
-    replacer_->pin(frame_id);
     pin(frame_id);
     return one;
   }
