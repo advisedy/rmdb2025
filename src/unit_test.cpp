@@ -681,9 +681,9 @@ TEST(RecordManagerTest, SimpleTest) {
 
     // reopen file
     file_handle = rm_manager->open_file(filename);
-    std::cout << "*****" << std::endl;
-    std::cout << file_handle->file_hdr_.num_pages << " " << rand_val
-              << std::endl;
+    // std::cout << "*****" << std::endl;
+    // std::cout << file_handle->file_hdr_.num_pages << " " << rand_val
+    //           << std::endl;
     assert(file_handle->file_hdr_.num_pages == rand_val);
     rm_manager->close_file(file_handle.get());
     rm_manager->destroy_file(filename);
@@ -700,19 +700,19 @@ TEST(RecordManagerTest, SimpleTest) {
     double insert_prob = 1. - mock.size() / 250.;
     double dice = rand() * 1. / RAND_MAX;
     if (mock.empty() || dice < insert_prob) {
-      std::cout << "11111" << std::endl;
+      //   std::cout << "11111" << std::endl;
       rand_buf(file_handle->file_hdr_.record_size, write_buf);
       //   std::cout << 3333 << std::endl;
 
       Rid rid = file_handle->insert_record(write_buf, nullptr);
-      std::cout << "1212121212" << std::endl;
+      //   std::cout << "1212121212" << std::endl;
       mock[rid] =
           std::string((char *)write_buf, file_handle->file_hdr_.record_size);
       add_cnt++;
       //            std::cout << "insert " << rid << '\n'; //
       //            operator<<(cout,rid)
     } else {
-      std::cout << "22222" << std::endl;
+      //   std::cout << "22222" << std::endl;
 
       // update or erase random rid
       int rid_idx = rand() % mock.size();
@@ -722,7 +722,7 @@ TEST(RecordManagerTest, SimpleTest) {
       }
       auto rid = it->first;
       if (rand() % 2 == 0) {
-        std::cout << "33333" << std::endl;
+        // std::cout << "33333" << std::endl;
 
         // update
         rand_buf(file_handle->file_hdr_.record_size, write_buf);
@@ -735,7 +735,7 @@ TEST(RecordManagerTest, SimpleTest) {
       } else {
         // erase
         // std::cout << 2222 << std::endl;
-        std::cout << "44444" << std::endl;
+        // std::cout << "44444" << std::endl;
 
         file_handle->delete_record(rid, nullptr);
         mock.erase(rid);
@@ -743,7 +743,7 @@ TEST(RecordManagerTest, SimpleTest) {
         //                std::cout << "delete " << rid << '\n';
       }
     }
-    std::cout << round << " END1 before before" << std::endl;
+    // std::cout << round << " END1 before before" << std::endl;
 
     // Randomly re-open file
     if (round % 50 == 0) {
@@ -751,11 +751,11 @@ TEST(RecordManagerTest, SimpleTest) {
       file_handle = rm_manager->open_file(filename);
     }
     // std::cout << "SIZE: " << mock.size() << std::endl;
-    std::cout << round << " END1 before" << std::endl;
+    // std::cout << round << " END1 before" << std::endl;
     check_equal(file_handle.get(), mock);
-    std::cout << round << " END1" << std::endl;
+    // std::cout << round << " END1" << std::endl;
   }
-  std::cout << "END2" << std::endl;
+  //   std::cout << "END2" << std::endl;
   assert(mock.size() == add_cnt - del_cnt);
   std::cout << "insert " << add_cnt << '\n'
             << "delete " << del_cnt << '\n'

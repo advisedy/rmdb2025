@@ -49,7 +49,7 @@ auto RmFileHandle::check() -> int {
 
     if (page == nullptr) {
       //   buffer_pool_manager_->unpin_page(page->get_page_id(), false);
-      return -1;
+      //   return -1;
       return -1;
     }
 
@@ -79,10 +79,10 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
   // 3. 将buf复制到空闲slot位置
   // 4. 更新page_handle.page_hdr中的数据结构
   // 注意考虑插入一条记录后页面已满的情况，需要更新file_hdr_.first_free_page_no
-  std::cout << "@111" << std::endl;
+  //   std::cout << "@111" << std::endl;
 
   RmPageHandle page_handle = create_page_handle();
-  std::cout << "@222" << std::endl;
+  //   std::cout << "@222" << std::endl;
   if (page_handle.page == nullptr) {
     // std::cout << "nulllll" << std::endl;
     return Rid{-1, -1};
