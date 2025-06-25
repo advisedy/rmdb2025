@@ -46,9 +46,9 @@ class AbstractExecutor {
 
   std::vector<ColMeta>::const_iterator get_col(
       const std::vector<ColMeta> &rec_cols, const TabCol &target) {
-    if (rec_cols.empty()) {
-      std::cout << "EMPTY" << std::endl;
-    }
+    // if (rec_cols.empty()) {
+    //   std::cout << "EMPTY" << std::endl;
+    // }
     auto pos =
         std::find_if(rec_cols.begin(), rec_cols.end(), [&](const ColMeta &col) {
           return col.tab_name == target.tab_name && col.name == target.col_name;

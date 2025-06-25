@@ -152,8 +152,10 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
   // print header into file
   std::fstream outfile;
 
-  outfile.open(sm_manager_->db_.get_name() + "/output.txt",
-               std::ios::out | std::ios::app);
+  outfile.open("output.txt", std::ios::out | std::ios::app);
+
+  //   outfile.open(sm_manager_->db_.get_name() + "/output.txt",
+  //    std::ios::out | std::ios::app);
   outfile << "|";
   for (int i = 0; i < captions.size(); ++i) {
     outfile << " " << captions[i] << " |";
