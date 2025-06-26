@@ -35,8 +35,16 @@ class UpdateExecutor : public AbstractExecutor {
         }
       }
       assert(col_meta != nullptr);
-
-      memcpy(record->data + col_meta->offset, one.rhs.raw->data, col_meta->len);
+      if (one.rhs.type != col_meta->type) {
+        // 如果当前列是float，但是one的rhs是int类型
+        Value val;
+        val.set_float(one.rhs.int_val);
+        val.init_raw(sizeof(float));
+        memcpy(record->data + col_meta->offset, val.raw->data, col_meta->len);
+      } else {
+        memcpy(record->data + col_meta->offset, one.rhs.raw->data,
+               col_meta->len);
+      }
     }
   }
 

@@ -19,6 +19,28 @@ std::shared_ptr<Query> Analyze::do_analyze(
     std::shared_ptr<ast::TreeNode> parse) {
   std::shared_ptr<Query> query = std::make_shared<Query>();
   if (auto x = std::dynamic_pointer_cast<ast::SelectStmt>(parse)) {
+    /*
+    struct SelectStmt : public TreeNode {
+        std::vector<std::shared_ptr<Col>> cols;
+        std::vector<std::string> tabs;
+        std::vector<std::shared_ptr<BinaryExpr>> conds;
+        std::vector<std::shared_ptr<JoinExpr>> jointree;
+
+
+        bool has_sort;
+        std::shared_ptr<OrderBy> order;
+
+
+        SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
+                   std::vector<std::string> tabs_,
+                   std::vector<std::shared_ptr<BinaryExpr>> conds_,
+                   std::shared_ptr<OrderBy> order_) :
+                cols(std::move(cols_)), tabs(std::move(tabs_)),
+    conds(std::move(conds_)), order(std::move(order_)) { has_sort = (bool)order;
+                }
+    };
+    */
+
     // 处理表名
     query->tables = std::move(x->tabs);
     /** TODO: 检查表是否存在 */
@@ -56,6 +78,47 @@ std::shared_ptr<Query> Analyze::do_analyze(
   } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
     /** TODO: */
 
+    /*
+
+    struct UpdateStmt : public TreeNode {
+        std::string tab_name;
+        std::vector<std::shared_ptr<SetClause>> set_clauses;
+        std::vector<std::shared_ptr<BinaryExpr>> conds;
+
+        UpdateStmt(std::string tab_name_,
+                   std::vector<std::shared_ptr<SetClause>> set_clauses_,
+                   std::vector<std::shared_ptr<BinaryExpr>> conds_) :
+                tab_name(std::move(tab_name_)),
+    set_clauses(std::move(set_clauses_)), conds(std::move(conds_)) {}
+    };
+
+    */
+    std::cout << "update stmt\n";
+
+    for (auto &set : x->set_clauses) {
+      SetClause one;
+
+      one.lhs.col_name = set->col_name;
+      one.rhs = convert_sv_value(set->val);
+      query->set_clauses.push_back(one);
+    }
+
+    auto &tab_meta = sm_manager_->db_.get_table(x->tab_name);
+    for (auto &set : query->set_clauses) {
+      auto &&col_meta = tab_meta.get_col(set.lhs.col_name);
+      int len = col_meta->len;
+      if (col_meta->type != set.rhs.type) {
+        if (col_meta->type == ColType::TYPE_STRING ||
+            set.rhs.type == ColType::TYPE_STRING) {
+          throw IncompatibleTypeError(coltype2str(col_meta->type),
+                                      coltype2str(set.rhs.type));
+        }
+      }
+      set.rhs.init_raw(len);
+    }
+    query->tables.push_back(x->tab_name);
+    get_clause(x->conds, query->conds);
+    check_clause(query->tables, query->conds);
   } else if (auto x = std::dynamic_pointer_cast<ast::DeleteStmt>(parse)) {
     // 处理where条件
     get_clause(x->conds, query->conds);
