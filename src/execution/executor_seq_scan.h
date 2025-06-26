@@ -61,31 +61,38 @@ class SeqScanExecutor : public AbstractExecutor {
 
   // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
   bool cmp_cond(const RmRecord *record, ColMeta col_meta, Condition &cond) {
-    RmRecord l_record = *record;
-    Condition r_cond = cond;
-    int l_offset = col_meta.offset;
+    // RmRecord l_record = *record;
+    // Condition r_cond = cond;
+    // int l_offset = col_meta.offset;
     // return false;
     // 如果右边是一个val的话
+
     if (cond.is_rhs_val) {
       // 得到col_meta对应的值，然后进行比较
+      char *lhs_data = record->data + col_meta.offset;
+      char *rhs_data = cond.rhs_val.raw->data;
+
+      Value l_v, r_v;
 
       // 解决int与float的比较问题
-      //   if (cond.rhs_val.type != col_meta.type) {
-      //     if (col_meta.type == ColType::TYPE_INT) {
-      //       // 将record的value转化成float
-      //       l_record.SetData(record->data);
-      //       //   cond.rhs_val.set_int(val);
-      //       cond.rhs_val.init_raw(sizeof(int));
-      //     } else if (col_meta.type == ColType::TYPE_FLOAT) {
-      //       // 将cond的value转化成float
-      //       float val = cond.rhs_val.int_val;
-      //       cond.rhs_val.set_float(val);
-      //       cond.rhs_val.init_raw(sizeof(float));
-      //     }
-      //   }
+      if (cond.rhs_val.type != col_meta.type) {
+        if (col_meta.type == ColType::TYPE_INT) {
+          // 将record的value转化成float
+          int a = *reinterpret_cast<const int *>(lhs_data);
+          l_v.set_float(a);
+          l_v.init_raw(sizeof(float));
+          lhs_data = l_v.raw->data;
+        } else if (col_meta.type == ColType::TYPE_FLOAT) {
+          // 将cond的value转化成float
+          int b = *reinterpret_cast<const int *>(rhs_data);
+          r_v.set_float(b);
+          r_v.init_raw(sizeof(float));
+          rhs_data = r_v.raw->data;
+        }
+      }
 
-      const char *lhs_data = record->data + col_meta.offset;
-      const char *rhs_data = cond.rhs_val.raw->data;
+      //   char *lhs_data = record->data + col_meta.offset;
+      //   char *rhs_data = cond.rhs_val.raw->data;
       //   std::cout << "81283123asda2***\n";
       int cmp = compare(lhs_data, rhs_data, col_meta.len, col_meta.type);
       switch (cond.op) {
