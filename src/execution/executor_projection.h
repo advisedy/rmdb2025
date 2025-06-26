@@ -20,7 +20,7 @@ class ProjectionExecutor : public AbstractExecutor {
   std::unique_ptr<AbstractExecutor> prev_;  // 投影节点的儿子节点
   std::vector<ColMeta> cols_;               // 需要投影的字段
   size_t len_;                              // 字段总长度
-  std::vector<size_t> sel_idxs_;
+  std::vector<size_t> sel_idxs_;  // 每个投影的字段在原先表所有字段的索引
 
  public:
   ProjectionExecutor(std::unique_ptr<AbstractExecutor> prev,
@@ -28,9 +28,7 @@ class ProjectionExecutor : public AbstractExecutor {
     prev_ = std::move(prev);
 
     size_t curr_offset = 0;
-    // std::cout << 111 << std::endl;
     auto &prev_cols = prev_->cols();
-    // std::cout << 111 << std::endl;
 
     for (auto &sel_col : sel_cols) {
       auto pos = get_col(prev_cols, sel_col);
@@ -45,27 +43,39 @@ class ProjectionExecutor : public AbstractExecutor {
     len_ = curr_offset;
   }
 
-  void beginTuple() override {}
+  void beginTuple() override {
+    prev_->beginTuple();
+    // std::cout << "prev_begin" << std::endl;
+  }
 
-  void nextTuple() override {}
+  void nextTuple() override {
+    prev_->nextTuple();
+    // std::cout << "prev_next" << std::endl;
+  }
 
   std::unique_ptr<RmRecord> Next() override {
-    auto input_record = prev_->Next();
-    if (!input_record) {
+    auto prev_record = prev_->Next();
+    // std::cout << 111 << std::endl;
+    if (prev_record == nullptr) {
       return nullptr;
     }
-    auto output_record = std::make_unique<RmRecord>(len_);
+    auto proj_record = std::make_unique<RmRecord>(len_);
     for (size_t i = 0; i < sel_idxs_.size(); i++) {
-      const auto &in_col = prev_->cols()[sel_idxs_[i]];
-      const auto &out_col = cols_[i];
+      const auto &prev_col = prev_->cols()[sel_idxs_[i]];
+      const auto &proj_col = cols_[i];
 
-      memcpy(output_record->data + out_col.offset,
-             input_record->data + in_col.offset, in_col.len);
+      memcpy(proj_record->data + proj_col.offset,
+             prev_record->data + prev_col.offset, prev_col.len);
     }
+    // std::cout << 222 << std::endl;
 
-    return output_record;
-    return nullptr;
+    return std::move(proj_record);
   }
   const std::vector<ColMeta> &cols() const override { return cols_; }
+
   Rid &rid() override { return prev_->rid(); }
+
+  bool is_end() const override { return prev_->is_end(); }
+
+  std::string getType() override { return "ProjectionExecutor"; };
 };

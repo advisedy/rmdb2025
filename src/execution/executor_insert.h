@@ -70,7 +70,14 @@ class InsertExecutor : public AbstractExecutor {
       }
       ih->insert_entry(key, rid_, context_->txn_);
     }
+
+    auto *write_record =
+        new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
+    context_->txn_->append_write_record(write_record);
+
     return nullptr;
   }
   Rid &rid() override { return rid_; }
+
+  std::string getType() override { return "InsertExecutor"; };
 };

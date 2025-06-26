@@ -54,6 +54,7 @@ struct Value {
     str_val = std::move(str_val_);
   }
 
+  // 将val的值写到rmrecord里
   void init_raw(int len) {
     assert(raw == nullptr);
     raw = std::make_shared<RmRecord>(len);

@@ -1,12 +1,12 @@
 /* Copyright (c) 2023 Renmin University of China
 RMDB is licensed under Mulan PSL v2.
-You can use this software according to the terms and conditions of the Mulan PSL
-v2. You may obtain a copy of Mulan PSL v2 at:
+You can use this software according to the terms and conditions of the Mulan
+PSL v2. You may obtain a copy of Mulan PSL v2 at:
         http://license.coscl.org.cn/MulanPSL2
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-See the Mulan PSL v2 for more details. */
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE. See the
+Mulan PSL v2 for more details. */
 
 #include "rm_scan.h"
 
@@ -47,7 +47,10 @@ void RmScan::next() {
       rid_.page_no++;
       rid_.slot_no = -1;
       if (rid_.page_no >= file_handle_->file_hdr_.num_pages) break;
+      file_handle_->buffer_pool_manager_->unpin_page(
+          page_handle.page->get_page_id(), false);
       page_handle = file_handle_->fetch_page_handle(rid_.page_no);
+      // file_handle_->buffer_pool_manager_->unpin_page()
       pos = -1;
       continue;
     }
@@ -64,53 +67,10 @@ bool RmScan::is_end() const {
   if (rid_.page_no >= file_handle_->file_hdr_.num_pages) {
     return true;
   }
-  //   if (rid_.slot_no == -1) return true;
   return false;
-  //   if (find_next()) return false;
-  //   return true;
-  //   if (rid_.page_no == -1) {
-  //     return true;
-  //   }
-
-  //   if (rid_.page_no != file_handle_->file_hdr_.num_pages) {
-  //     return false;
-  //   }
-  //   auto page_handle = file_handle_->fetch_page_handle(rid_.page_no);
-  //   int mmax_n = file_handle_->file_hdr_.bitmap_size;
-  //   auto pos = Bitmap::next_bit(1, page_handle.bitmap, mmax_n, rid_.slot_no);
-  //   if (pos == mmax_n) return true;
-  //   return false;
 }
 
 /**
  * @brief RmScan内部存放的rid
  */
 Rid RmScan::rid() const { return rid_; }
-
-auto RmScan::find_next() const -> bool {
-  if ((rid_.page_no == -1)) {
-    return false;
-  }
-  auto page_handle = file_handle_->fetch_page_handle(rid_.page_no);
-
-  int pos = -1;
-  int mmax_n = file_handle_->file_hdr_.bitmap_size;
-  auto tem_rid{rid_};
-  while (pos == -1) {
-    pos = Bitmap::next_bit(1, page_handle.bitmap, mmax_n, tem_rid.slot_no);
-
-    if (pos == mmax_n) {
-      tem_rid.page_no = page_handle.page_hdr->next_free_page_no;
-      tem_rid.slot_no = -1;
-      if (tem_rid.page_no == -1) {
-        return false;
-      }
-      page_handle = file_handle_->fetch_page_handle(tem_rid.page_no);
-      pos = -1;
-      continue;
-    }
-    tem_rid.slot_no = pos;
-    return true;
-  }
-  return false;
-}

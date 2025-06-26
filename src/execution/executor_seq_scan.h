@@ -93,16 +93,25 @@ class SeqScanExecutor : public AbstractExecutor {
     context_ = context;
 
     fed_conds_ = conds_;
+
+    has_done = false;
   }
 
   void beginTuple() override {
     scan_ = std::make_unique<RmScan>(fh_);
+    // std::cout << "start" << std::endl;
+    rid_ = scan_->rid();
+    // std::cout << "start2" << std::endl;
+
     for (; !scan_->is_end(); scan_->next()) {
+      //   std::cout << "start3" << std::endl;
+
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
       if (!compareConds(now_record_.get(), cols_, conds_)) {
         continue;
       } else {
+        // std::cout << "start4" << std::endl;
         return;
       }
     }
@@ -112,24 +121,38 @@ class SeqScanExecutor : public AbstractExecutor {
   void nextTuple() override {
     if (scan_->is_end()) {
       has_done = true;
+      //   std::cout << "next1" << std::endl;
+
       return;
     }
     scan_->next();
+    // std::cout << "next2" << std::endl;
+
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
       if (!compareConds(now_record_.get(), cols_, conds_)) {
         continue;
       } else {
+        // std::cout << "next3" << std::endl;
+
         return;
       }
     }
+
+    // std::cout << "next1" << std::endl;
+
+    // std::cout << "endend" << std::endl;
+
     has_done = true;
   }
 
-  bool is_end() { return scan_->is_end() || has_done; }
+  bool is_end() const override { return ((scan_->is_end()) || (has_done)); }
 
   const std::vector<ColMeta> &cols() const override { return cols_; }
+
+  std::string getType() override { return "SeqScanExecutor"; };
+
   std::unique_ptr<RmRecord> Next() override { return std::move(now_record_); }
 
   Rid &rid() override { return rid_; }

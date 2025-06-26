@@ -85,7 +85,33 @@ void SmManager::drop_db(const std::string& db_name) {
  * 打开数据库，找到数据库对应的文件夹，并加载数据库元数据和相关文件
  * @param {string&} db_name 数据库名称，与文件夹同名
  */
-void SmManager::open_db(const std::string& db_name) { db_.name_ = db_name; }
+void SmManager::open_db(const std::string& db_name) {
+  // db_.name_ = db_name;
+
+  // 数据库不存在
+  if (!is_dir(db_name)) {
+    throw DatabaseNotFoundError(db_name);
+  }
+  // 数据库已经打开
+  if (!db_.name_.empty()) {
+    throw DatabaseExistsError(db_name);
+  }
+  // 将当前工作目录设置为数据库目录
+  if (chdir(db_name.c_str()) < 0) {
+    throw UnixError();
+  }
+
+  // 从 DB_META_NAME 文件中加载数据库元数据
+  std::ifstream ifs(DB_META_NAME);
+  if (ifs.fail()) {
+    throw UnixError();
+  }
+  ifs >> db_;  // 注意：此处重载了操作符>>
+
+  for (auto& [table_name, tab_meta] : db_.tabs_) {
+    fhs_[table_name] = rm_manager_->open_file(table_name);
+  }
+}
 
 /**
  * @description: 把数据库相关的元数据刷入磁盘中
@@ -99,7 +125,28 @@ void SmManager::flush_meta() {
 /**
  * @description: 关闭数据库并把数据落盘
  */
-void SmManager::close_db() {}
+void SmManager::close_db() {
+  flush_meta();
+  db_.name_.clear();
+  db_.tabs_.clear();
+
+  for (auto& [_, file_handle] : fhs_) {
+    std::ignore = _;
+    rm_manager_->close_file(file_handle.get());
+  }
+
+  for (auto& [_, index_handle] : ihs_) {
+    std::ignore = _;
+    ix_manager_->close_index(index_handle.get());
+  }
+
+  fhs_.clear();
+  ihs_.clear();
+
+  if (chdir("..") < 0) {
+    throw UnixError();
+  }
+}
 
 /**
  * @description:
@@ -110,7 +157,7 @@ void SmManager::show_tables(Context* context) {
   std::fstream outfile;
   // outfile.open("output.txt", std::ios::out | std::ios::app);
   //   std::cout << "*" << db_.name_ + "/output.txt*" << std::endl;
-  outfile.open(db_.name_ + "/output.txt", std::ios::out | std::ios::app);
+  outfile.open("output.txt", std::ios::out | std::ios::app);
   outfile << "| Tables |\n";
   RecordPrinter printer(1);
   printer.print_separator(context);

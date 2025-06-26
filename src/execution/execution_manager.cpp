@@ -154,8 +154,7 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
 
   //   outfile.open("output.txt", std::ios::out | std::ios::app);
 
-  outfile.open(sm_manager_->db_.get_name() + "/output.txt",
-               std::ios::out | std::ios::app);
+  outfile.open("output.txt", std::ios::out | std::ios::app);
   outfile << "|";
   for (int i = 0; i < captions.size(); ++i) {
     outfile << " " << captions[i] << " |";
@@ -164,9 +163,16 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
 
   // Print records
   size_t num_rec = 0;
+
+  std::cout << "------------" << std::endl;
+  std::cout << executorTreeRoot->getType() << std::endl;
+  std::cout << "------------" << std::endl;
+
   // 执行query_plan
-  for (executorTreeRoot->beginTuple(); !executorTreeRoot->is_end();
-       executorTreeRoot->nextTuple()) {
+  for (executorTreeRoot->beginTuple();
+       //    std::cout << "------****" << executorTreeRoot->is_end() <<
+       //    std::endl,
+       !executorTreeRoot->is_end(); executorTreeRoot->nextTuple()) {
     auto Tuple = executorTreeRoot->Next();
     std::vector<std::string> columns;
     for (auto &col : executorTreeRoot->cols()) {
@@ -201,5 +207,8 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
 
 // 执行DML语句
 void QlManager::run_dml(std::unique_ptr<AbstractExecutor> exec) {
+  std::cout << "------------" << std::endl;
+  std::cout << exec->getType() << std::endl;
+  std::cout << "------------" << std::endl;
   exec->Next();
 }

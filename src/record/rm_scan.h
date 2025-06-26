@@ -17,7 +17,6 @@ class RmFileHandle;
 class RmScan : public RecScan {
   const RmFileHandle *file_handle_;
   Rid rid_;
-
   auto find_next() const -> bool;
 
  public:
