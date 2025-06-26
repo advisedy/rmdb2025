@@ -24,12 +24,6 @@ class DeleteExecutor : public AbstractExecutor {
   std::string tab_name_;          // 表名称
   SmManager *sm_manager_;
 
-  bool evaluate_conditions(RmRecord *record) {
-    for (auto &cond : conds_) {
-    }
-    return true;
-  }
-
  public:
   DeleteExecutor(SmManager *sm_manager, const std::string &tab_name,
                  std::vector<Condition> conds, std::vector<Rid> rids,
@@ -47,10 +41,10 @@ class DeleteExecutor : public AbstractExecutor {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
 
-      if (!evaluate_conditions(record.get())) {
-        continue;
-      }
       fh_->delete_record(rid, context_);
+
+      auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid);
+      context_->txn_->append_write_record(write_record);
     }
 
     return nullptr;

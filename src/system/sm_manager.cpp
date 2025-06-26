@@ -108,9 +108,9 @@ void SmManager::close_db() {}
  */
 void SmManager::show_tables(Context* context) {
   std::fstream outfile;
-  outfile.open("output.txt", std::ios::out | std::ios::app);
+  // outfile.open("output.txt", std::ios::out | std::ios::app);
   //   std::cout << "*" << db_.name_ + "/output.txt*" << std::endl;
-  // outfile.open(db_.name_ + "/output.txt", std::ios::out | std::ios::app);
+  outfile.open(db_.name_ + "/output.txt", std::ios::out | std::ios::app);
   outfile << "| Tables |\n";
   RecordPrinter printer(1);
   printer.print_separator(context);

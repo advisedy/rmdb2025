@@ -26,18 +26,17 @@ class UpdateExecutor : public AbstractExecutor {
   SmManager *sm_manager_;
 
   void apply(RmRecord *record) {
-    for (auto &set : set_clauses_) {
+    for (auto &one : set_clauses_) {
       const ColMeta *col_meta = nullptr;
       for (auto &col : tab_.cols) {
-        if (col.name == set.lhs.col_name) {
+        if (col.name == one.lhs.col_name) {
           col_meta = &col;
           break;
         }
       }
+      assert(col_meta != nullptr);
 
-      set.rhs.init_raw(col_meta->len);
-
-      memcpy(record->data + col_meta->offset, set.rhs.raw->data, col_meta->len);
+      memcpy(record->data + col_meta->offset, one.rhs.raw->data, col_meta->len);
     }
   }
 
@@ -60,6 +59,9 @@ class UpdateExecutor : public AbstractExecutor {
       auto record = fh_->get_record(rid, context_);
       apply(record.get());
       fh_->update_record(rid, record->data, context_);
+      auto write_record =
+          new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *record);
+      context_->txn_->append_write_record(write_record);
     }
     return nullptr;
   }

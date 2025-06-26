@@ -30,6 +30,55 @@ class SeqScanExecutor : public AbstractExecutor {
 
   SmManager *sm_manager_;
 
+  std::unique_ptr<RmRecord> now_record_;
+
+  bool has_done{false};
+
+  // a>b返回1，=返回0，<返回-1
+  int compare(const char *a, const char *b, int col_len, ColType col_type) {
+    switch (col_type) {
+      case TYPE_INT: {
+        const int ai = *reinterpret_cast<const int *>(a);
+        const int bi = *reinterpret_cast<const int *>(b);
+        return (ai > bi) - (ai < bi);
+      }
+      case TYPE_FLOAT: {
+        const float af = *reinterpret_cast<const float *>(a);
+        const float bf = *reinterpret_cast<const float *>(b);
+        return (af > bf) - (af < bf);
+      }
+      case TYPE_STRING:
+        return memcmp(a, b, col_len);
+      default:
+        throw InternalError("Unexpected data type！");
+    }
+  }
+
+  // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
+  bool cmp_cond(const RmRecord *record, ColMeta col_meta,
+                const Condition &cond) {
+    auto lhs_off = record->data + col_meta.offset;
+
+    // 如果右边是一个val的话
+    if (cond.is_rhs_val) {
+    } else {
+    }
+    return true;
+  }
+
+  // 传递record，cols，conds去判断这个record是否可以
+  bool compareConds(const RmRecord *record, const std::vector<ColMeta> &cols,
+                    const std::vector<Condition> &conds) {
+    size_t siz = conds.size();
+    for (size_t i = 0; i < siz; i++) {
+      const Condition &cond = conds[i];
+      if (!cmp_cond(record, cols[i], cond)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
  public:
   SeqScanExecutor(SmManager *sm_manager, std::string tab_name,
                   std::vector<Condition> conds, Context *context) {
@@ -46,20 +95,42 @@ class SeqScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
   }
 
-  void beginTuple() override {}
-
-  void nextTuple() override { scan_->next(); }
-
-  std::unique_ptr<RmRecord> Next() override {
-    if (scan_->is_end()) {
-      return nullptr;
+  void beginTuple() override {
+    scan_ = std::make_unique<RmScan>(fh_);
+    for (; !scan_->is_end(); scan_->next()) {
+      rid_ = scan_->rid();
+      now_record_ = fh_->get_record(rid_, context_);
+      if (!compareConds(now_record_.get(), cols_, conds_)) {
+        continue;
+      } else {
+        return;
+      }
     }
-    auto record = fh_->get_record(rid_, context_);
-
-    nextTuple();
-
-    return record;
+    has_done = true;
   }
+
+  void nextTuple() override {
+    if (scan_->is_end()) {
+      has_done = true;
+      return;
+    }
+    scan_->next();
+    for (; !scan_->is_end(); scan_->next()) {
+      rid_ = scan_->rid();
+      now_record_ = fh_->get_record(rid_, context_);
+      if (!compareConds(now_record_.get(), cols_, conds_)) {
+        continue;
+      } else {
+        return;
+      }
+    }
+    has_done = true;
+  }
+
+  bool is_end() { return scan_->is_end() || has_done; }
+
+  const std::vector<ColMeta> &cols() const override { return cols_; }
+  std::unique_ptr<RmRecord> Next() override { return std::move(now_record_); }
 
   Rid &rid() override { return rid_; }
 };

@@ -71,6 +71,20 @@ struct Value {
       memcpy(raw->data, str_val.c_str(), str_val.size());
     }
   }
+
+  bool operator==(const Value &other) const {
+    if (type != other.type) return false;
+    switch (type) {
+      case TYPE_INT:
+        return int_val == other.int_val;
+      case TYPE_FLOAT:
+        return float_val == other.float_val;
+      case TYPE_STRING:
+        return str_val == other.str_val;
+      default:
+        return false;
+    }
+  }
 };
 
 enum CompOp { OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE };
