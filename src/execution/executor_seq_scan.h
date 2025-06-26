@@ -40,42 +40,101 @@ class SeqScanExecutor : public AbstractExecutor {
       case TYPE_INT: {
         const int ai = *reinterpret_cast<const int *>(a);
         const int bi = *reinterpret_cast<const int *>(b);
+        std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
+                  << std::endl;
         return (ai > bi) - (ai < bi);
       }
       case TYPE_FLOAT: {
         const float af = *reinterpret_cast<const float *>(a);
         const float bf = *reinterpret_cast<const float *>(b);
+        std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
+                  << std::endl;
         return (af > bf) - (af < bf);
       }
       case TYPE_STRING:
+        std::cout << "WHAT!?" << std::endl;
         return memcmp(a, b, col_len);
       default:
-        throw InternalError("Unexpected data type！");
+        throw InternalError("Unexpected data type!");
     }
   }
 
   // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
-  bool cmp_cond(const RmRecord *record, ColMeta col_meta,
-                const Condition &cond) {
-    auto lhs_off = record->data + col_meta.offset;
-
+  bool cmp_cond(const RmRecord *record, ColMeta col_meta, Condition &cond) {
+    RmRecord l_record = *record;
+    Condition r_cond = cond;
+    int l_offset = col_meta.offset;
+    // return false;
     // 如果右边是一个val的话
     if (cond.is_rhs_val) {
+      // 得到col_meta对应的值，然后进行比较
+
+      // 解决int与float的比较问题
+      //   if (cond.rhs_val.type != col_meta.type) {
+      //     if (col_meta.type == ColType::TYPE_INT) {
+      //       // 将record的value转化成float
+      //       l_record.SetData(record->data);
+      //       //   cond.rhs_val.set_int(val);
+      //       cond.rhs_val.init_raw(sizeof(int));
+      //     } else if (col_meta.type == ColType::TYPE_FLOAT) {
+      //       // 将cond的value转化成float
+      //       float val = cond.rhs_val.int_val;
+      //       cond.rhs_val.set_float(val);
+      //       cond.rhs_val.init_raw(sizeof(float));
+      //     }
+      //   }
+
+      const char *lhs_data = record->data + col_meta.offset;
+      const char *rhs_data = cond.rhs_val.raw->data;
+      //   std::cout << "81283123asda2***\n";
+      int cmp = compare(lhs_data, rhs_data, col_meta.len, col_meta.type);
+      switch (cond.op) {
+        case OP_EQ:
+          return cmp == 0;
+        case OP_NE:
+          return cmp != 0;
+        case OP_LT:
+          return cmp < 0;
+        case OP_GT:
+          return cmp > 0;
+        case OP_LE:
+          return cmp <= 0;
+        case OP_GE:
+          return cmp >= 0;
+        default:
+          throw InternalError("Unexpected op type!");
+      }
     } else {
+      // 如果右边是一个col的话
+      // TODO
+      // 得到col_meta对应的值，和cond对应的列，然后找到cond对应的列的值，然后进行比较
     }
-    return true;
+
+    return false;
   }
 
   // 传递record，cols，conds去判断这个record是否可以
   bool compareConds(const RmRecord *record, const std::vector<ColMeta> &cols,
-                    const std::vector<Condition> &conds) {
-    size_t siz = conds.size();
-    for (size_t i = 0; i < siz; i++) {
-      const Condition &cond = conds[i];
-      if (!cmp_cond(record, cols[i], cond)) {
+                    std::vector<Condition> &conds) {
+    for (size_t i = 0; i < conds.size(); i++) {
+      Condition &cond = conds[i];
+      bool fl = 0;
+      for (size_t j = 0; j < cols.size(); j++) {
+        if (cols[j].name != cond.lhs_col.col_name) {
+          continue;
+        }
+        if (!cmp_cond(record, cols[j], cond)) {
+          return false;
+        } else {
+          fl = 1;
+          break;
+        }
+      }
+      if (fl == 0) {
         return false;
       }
     }
+
     return true;
   }
 
