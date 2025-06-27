@@ -78,4 +78,6 @@ class ProjectionExecutor : public AbstractExecutor {
   bool is_end() const override { return prev_->is_end(); }
 
   std::string getType() override { return "ProjectionExecutor"; };
+
+  size_t tupleLen() const override { return len_; }
 };

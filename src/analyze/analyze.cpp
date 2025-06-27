@@ -93,8 +93,9 @@ std::shared_ptr<Query> Analyze::do_analyze(
     };
 
     */
-    std::cout << "update stmt\n";
+    // std::cout << "update stmt\n";
 
+    // TODO: 为什么修改了这些就够了 plan和这些的关系是啥
     for (auto &set : x->set_clauses) {
       SetClause one;
 
@@ -119,6 +120,7 @@ std::shared_ptr<Query> Analyze::do_analyze(
     query->tables.push_back(x->tab_name);
     get_clause(x->conds, query->conds);
     check_clause(query->tables, query->conds);
+
   } else if (auto x = std::dynamic_pointer_cast<ast::DeleteStmt>(parse)) {
     // 处理where条件
     get_clause(x->conds, query->conds);
