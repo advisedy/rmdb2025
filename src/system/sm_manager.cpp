@@ -171,59 +171,50 @@ void SmManager::show_tables(Context* context) {
   printer.print_separator(context);
   outfile.close();
 }
-// void SmManager::show_index(const std::string& table_name, Context* context) {
-//   std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
-//   RecordPrinter printer(3);
-//   std::vector<std::string> rec_str{table_name, "unique", ""};
-//   std::string format = "| " + table_name + " | unique | (";
+void SmManager::show_index(const std::string& table_name, Context* context) {
+  std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
+  RecordPrinter printer(3);
+  std::vector<std::string> rec_str{table_name, "unique", ""};
+  std::string format = "| " + table_name + " | unique | (";
 
-//   std::ostringstream cols_stream;
-//   for (const auto& index : db_.tabs_[table_name].indexes) {
-//     cols_stream << "(" << index.cols[0].name;
-//     outfile << format << index.cols[0].name;
-//     for (size_t i = 1; i < index.cols.size(); ++i) {
-//       cols_stream << "," << index.cols[i].name;
-//       outfile << "," << index.cols[i].name;
-//     }
-//     outfile << ") |\n";
-//     cols_stream << ")";
-//     rec_str[2] = cols_stream.str();
-//     printer.print_index(rec_str, context);
-//     // print(rec_str, context);
-//     cols_stream.str("");
-//   }
-// }
+  std::ostringstream cols_stream;
+  for (const auto& index : db_.tabs_[table_name].indexes) {
+    cols_stream << "(" << index.cols[0].name;
+    outfile << format << index.cols[0].name;
+    for (size_t i = 1; i < index.cols.size(); ++i) {
+      cols_stream << "," << index.cols[i].name;
+      outfile << "," << index.cols[i].name;
+    }
+    outfile << ") |\n";
+    cols_stream << ")";
+    rec_str[2] = cols_stream.str();
+    printer.print_index(rec_str, context);
+    // print(rec_str, context);
+    cols_stream.str("");
+  }
+}
 void SmManager::show_index(const std::string& tab_name, Context* context) {
   std::fstream outfile;
-
   outfile.open("output.txt", std::ios::out | std::ios::app);
-
-  auto it = db_.tabs_.find(tab_name);
-  if (it == db_.tabs_.end()) {
-    outfile.close();
-    return;
-  }
-  auto& table = it->second;
-  // std::cout << "111" << std::endl;
+  auto& table = db_.get_table(tab_name);
   RecordPrinter printer(3);
-  for (auto& index : table.indexes) {
-    // std::cout << "222" << std::endl;
-
+  for (const auto& index : table.indexes) {
     std::vector<std::string> strs;
-    outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
+    outfile << "| " << tab_name << " | unique | (";
     strs.push_back(tab_name);
     strs.push_back("unique");
-    std::string str("(");
+    std::string str;
+    str += "(";
     for (int i = 0; i < index.col_num; i++) {
       if (i != 0) {
         outfile << ",";
-        str.append(",");
+        str += ",";
       }
       outfile << index.cols[i].name;
-      str.append(index.cols[i].name);
+      str += index.cols[i].name;
     }
-    outfile << ") " << "|\n";
-    str.append(")");
+    outfile << ") |\n";
+    str += ")";
     strs.push_back(str);
     printer.print_index(strs, context);
   }
