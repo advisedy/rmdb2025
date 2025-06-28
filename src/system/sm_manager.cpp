@@ -172,43 +172,7 @@ void SmManager::show_tables(Context* context) {
   outfile.close();
 }
 void SmManager::show_index(const std::string& table_name, Context* context) {
-  auto print = [&](const std::vector<std::string>& indexs, Context* context) {
-    // assert(indexs.size() == num_cols);
-
-    // 预分配足够的空间
-    std::string buffer;
-    buffer.reserve(BUFFER_LENGTH);
-
-    // 拷贝
-    auto prev_offset = *context->offset_;
-    for (const auto& col : indexs) {
-      std::string ss = "| " + col + " ";
-      if (!context->ellipsis_ &&
-          *context->offset_ + RECORD_COUNT_LENGTH + ss.length() <
-              BUFFER_LENGTH) {
-        buffer.append(ss);
-        *context->offset_ += ss.length();
-      } else {
-        context->ellipsis_ = true;
-      }
-    }
-
-    std::string end_str = "|\n";
-    if (!context->ellipsis_ &&
-        *context->offset_ + RECORD_COUNT_LENGTH + end_str.length() <
-            BUFFER_LENGTH) {
-      buffer.append(end_str);
-      *context->offset_ += end_str.length();
-    }
-
-    // 一次性拷贝整个字符串
-    if (!buffer.empty()) {
-      memcpy(context->data_send_ + prev_offset, buffer.c_str(),
-             buffer.length());
-    }
-  };
-
-  std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
+   std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
   RecordPrinter printer(3);
   std::vector<std::string> rec_str{table_name, "unique", ""};
   std::string format = "| " + table_name + " | unique | (";
@@ -224,8 +188,8 @@ void SmManager::show_index(const std::string& table_name, Context* context) {
     outfile << ") |\n";
     cols_stream << ")";
     rec_str[2] = cols_stream.str();
-    // printer.print_indexs(rec_str, context);
-    print(rec_str, context);
+    printer.print_index(rec_str, context);
+    // print(rec_str, context);
     cols_stream.str("");
   }
 }
