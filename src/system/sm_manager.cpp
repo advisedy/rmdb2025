@@ -216,8 +216,8 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
     std::string str("(");
     for (int i = 0; i < index.col_num; i++) {
       if (i != 0) {
-        outfile << ", ";
-        str.append(", ");
+        outfile << ",";
+        str.append(",");
       }
       outfile << index.cols[i].name;
       str.append(index.cols[i].name);
