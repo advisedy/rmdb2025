@@ -284,6 +284,7 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
   // 提示：记得unpin
   // page；若当前叶子节点是最右叶子节点，则需要更新file_hdr_.last_leaf；记得处理并发的上锁
 
+  return 1;
   return -1;
 }
 

@@ -171,58 +171,99 @@ void SmManager::show_tables(Context* context) {
   printer.print_separator(context);
   outfile.close();
 }
+void SmManager::show_index(const std::string& table_name, Context* context) {
+  auto print = [&](const std::vector<std::string>& indexs, Context* context) {
+    // assert(indexs.size() == num_cols);
 
-void SmManager::show_index(const std::string& tab_name, Context* context) {
-  std::fstream outfile;
+    // 预分配足够的空间
+    std::string buffer;
+    buffer.reserve(BUFFER_LENGTH);
 
-  outfile.open("output.txt", std::ios::out | std::ios::app);
-  // printer.print_separator(context);
-  // printer.print_record({"INDEX"}, context);
-  // printer.print_separator(context);
-  auto it = db_.tabs_.find(tab_name);
-  if (it == db_.tabs_.end()) {
-    return;
-  }
-  // std::vector<std::string> strs;
-  // strs.push_back(tab_name);
-  // strs.push_back("unqiue");
-  // strs.push_back("(id)");
-  // RecordPrinter printer(strs.size());
-  // printer.print_record(strs, context);
-
-  auto& table = it->second;
-  // std::cout << "111" << std::endl;
-  for (auto& index : table.indexes) {
-    // std::cout << "222" << std::endl;
-
-    std::vector<std::string> strs;
-    outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
-    strs.push_back(tab_name);
-    strs.push_back("unique");
-    std::string str("(");
-    for (int i = 0; i < index.col_num; i++) {
-      if (i != 0) {
-        outfile << ", ";
-        str.append(", ");
+    // 拷贝
+    auto prev_offset = *context->offset_;
+    for (const auto& col : indexs) {
+      std::string ss = "| " + col + " ";
+      if (!context->ellipsis_ &&
+          *context->offset_ + RECORD_COUNT_LENGTH + ss.length() <
+              BUFFER_LENGTH) {
+        buffer.append(ss);
+        *context->offset_ += ss.length();
+      } else {
+        context->ellipsis_ = true;
       }
-      outfile << index.cols[i].name;
-      str.append(index.cols[i].name);
     }
-    outfile << ") " << "|\n";
-    str.append(")");
-    strs.push_back(str);
-    RecordPrinter printer(strs.size());
-    printer.print_record(strs, context);
-  }
 
-  // for (auto& entry : db_.tabs_) {
-  //   auto& tab = entry.second;
-  //   printer.print_record({tab.name}, context);
-  //   outfile << "| " << tab.name << " |\n";
-  // }
-  // printer.print_separator(context);
-  outfile.close();
+    std::string end_str = "|\n";
+    if (!context->ellipsis_ &&
+        *context->offset_ + RECORD_COUNT_LENGTH + end_str.length() <
+            BUFFER_LENGTH) {
+      buffer.append(end_str);
+      *context->offset_ += end_str.length();
+    }
+
+    // 一次性拷贝整个字符串
+    if (!buffer.empty()) {
+      memcpy(context->data_send_ + prev_offset, buffer.c_str(),
+             buffer.length());
+    }
+  };
+
+  std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
+  RecordPrinter printer(3);
+  std::vector<std::string> rec_str{table_name, "unique", ""};
+  std::string format = "| " + table_name + " | unique | (";
+
+  std::ostringstream cols_stream;
+  for (const auto& index : db_.tabs_[table_name].indexes) {
+    cols_stream << "(" << index.cols[0].name;
+    outfile << format << index.cols[0].name;
+    for (size_t i = 1; i < index.cols.size(); ++i) {
+      cols_stream << "," << index.cols[i].name;
+      outfile << "," << index.cols[i].name;
+    }
+    outfile << ") |\n";
+    cols_stream << ")";
+    rec_str[2] = cols_stream.str();
+    // printer.print_indexs(rec_str, context);
+    print(rec_str, context);
+    cols_stream.str("");
+  }
 }
+// void SmManager::show_index(const std::string& tab_name, Context* context) {
+//   std::fstream outfile;
+
+//   outfile.open("output.txt", std::ios::out | std::ios::app);
+
+//   auto it = db_.tabs_.find(tab_name);
+//   if (it == db_.tabs_.end()) {
+//     return;
+//   }
+//   auto& table = it->second;
+//   // std::cout << "111" << std::endl;
+//   for (auto& index : table.indexes) {
+//     // std::cout << "222" << std::endl;
+
+//     std::vector<std::string> strs;
+//     outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
+//     strs.push_back(tab_name);
+//     strs.push_back("unique");
+//     std::string str("(");
+//     for (int i = 0; i < index.col_num; i++) {
+//       if (i != 0) {
+//         outfile << ", ";
+//         str.append(", ");
+//       }
+//       outfile << index.cols[i].name;
+//       str.append(index.cols[i].name);
+//     }
+//     outfile << ") " << "|\n";
+//     str.append(")");
+//     strs.push_back(str);
+//     RecordPrinter printer(strs.size());
+//     printer.print_record(strs, context);
+//   }
+//   outfile.close();
+// }
 
 /**
  * @description: 显示表的元数据
@@ -347,32 +388,35 @@ void SmManager::create_index(const std::string& tab_name,
 
   table.indexes.push_back(std::move(index_meta));
   auto filename = ix_manager_->get_index_name(tab_name, cols);
-  ihs_.emplace(filename, ix_manager_->open_index(tab_name, cols));
+  auto ih = ix_manager_->open_index(tab_name, cols);
+  ihs_[filename] = std::move(ih);
 
   // B+树
   auto& filehandle = fhs_[tab_name];
   auto scan = std::make_unique<RmScan>(filehandle.get());
   auto& tree = ihs_[filename];
-  // auto tree = ix_manager_->open_index(tab_name, cols);
-  auto key = std::make_unique<char>(len);
+
+  char* key = new char[len];
 
   for (; !scan->is_end(); scan->next()) {
     auto rid = scan->rid();
     auto record = filehandle->get_record(rid, context);
     int offset = 0;
     for (auto& col_meta : cols) {
-      memcpy(key.get() + offset, record->data + col_meta.offset, col_meta.len);
+      memcpy(key + offset, record->data + col_meta.offset, col_meta.len);
       offset += col_meta.len;
     }
-    auto res = tree->insert_entry(key.get(), rid, context->txn_);
-    // if (res == IX_NO_PAGE) {
-    //   ix_manager_->close_index(tree.get());
-    //   ix_manager_->destroy_index(tab_name, cols);
-    //   table.indexes.pop_back();
-    //   ihs_.erase(filename);
-    //   return;
-    // }
+    auto res = tree->insert_entry(key, rid, context->txn_);
+    if (res == IX_NO_PAGE) {
+      ix_manager_->close_index(tree.get());
+      ix_manager_->destroy_index(tab_name, cols);
+      table.indexes.pop_back();
+      ihs_.erase(filename);
+      delete[] key;
+      return;
+    }
   }
+  delete[] key;
 
   flush_meta();
 }
