@@ -365,14 +365,13 @@ void SmManager::create_index(const std::string& tab_name,
       offset += col_meta.len;
     }
     auto res = tree->insert_entry(key.get(), rid, context->txn_);
-    if (res == IX_NO_PAGE) {
-      ix_manager_->close_index(tree.get());
-      ix_manager_->destroy_index(tab_name, cols);
-      table.indexes.pop_back();
-      ihs_.erase(filename);
-      // disk_manager_->destroy_file(filename);
-      return;
-    }
+    // if (res == IX_NO_PAGE) {
+    //   ix_manager_->close_index(tree.get());
+    //   ix_manager_->destroy_index(tab_name, cols);
+    //   table.indexes.pop_back();
+    //   ihs_.erase(filename);
+    //   return;
+    // }
   }
 
   flush_meta();
