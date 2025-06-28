@@ -172,7 +172,7 @@ void SmManager::show_tables(Context* context) {
   outfile.close();
 }
 void SmManager::show_index(const std::string& table_name, Context* context) {
-   std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
+  std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
   RecordPrinter printer(3);
   std::vector<std::string> rec_str{table_name, "unique", ""};
   std::string format = "| " + table_name + " | unique | (";
@@ -204,6 +204,7 @@ void SmManager::show_index(const std::string& table_name, Context* context) {
 //   }
 //   auto& table = it->second;
 //   // std::cout << "111" << std::endl;
+//   RecordPrinter printer(3);
 //   for (auto& index : table.indexes) {
 //     // std::cout << "222" << std::endl;
 
@@ -223,8 +224,7 @@ void SmManager::show_index(const std::string& table_name, Context* context) {
 //     outfile << ") " << "|\n";
 //     str.append(")");
 //     strs.push_back(str);
-//     RecordPrinter printer(strs.size());
-//     printer.print_record(strs, context);
+//     printer.print_index(strs, context);
 //   }
 //   outfile.close();
 // }
