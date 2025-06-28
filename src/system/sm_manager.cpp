@@ -261,7 +261,7 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
     str.append(")");
     strs.push_back(str);
     RecordPrinter printer(strs.size());
-    printer.print_record(strs, context);
+    printer.print_index(strs, context);
   }
   outfile.close();
 }
