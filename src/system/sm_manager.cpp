@@ -296,6 +296,14 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
     throw TableNotFoundError(tab_name);
   }
 
+  auto& table = db_.get_table(tab_name);
+  for (auto& index : table.indexes) {
+    auto& cols = index.cols;
+    drop_index(tab_name, cols, context);
+  }
+
+  auto& filehanle = fhs_[tab_name];
+  rm_manager_->close_file(filehanle.get());
   rm_manager_->destroy_file(tab_name);
   db_.tabs_.erase(tab_name);
 
@@ -326,7 +334,7 @@ void SmManager::create_index(const std::string& tab_name,
     return;
   }
   ix_manager_->create_index(tab_name, cols);
-
+  // std::cout << "create index 2\n";
   IndexMeta index_meta;
   index_meta.cols = cols;
   index_meta.tab_name = tab_name;
@@ -344,8 +352,8 @@ void SmManager::create_index(const std::string& tab_name,
   // B+树
   auto& filehandle = fhs_[tab_name];
   auto scan = std::make_unique<RmScan>(filehandle.get());
-
-  auto tree = ix_manager_->open_index(tab_name, cols);
+  auto& tree = ihs_[filename];
+  // auto tree = ix_manager_->open_index(tab_name, cols);
   auto key = std::make_unique<char>(len);
 
   for (; !scan->is_end(); scan->next()) {
@@ -390,6 +398,22 @@ void SmManager::drop_index(const std::string& tab_name,
   drop_index(tab_name, cols, context);
 }
 
+bool cmp_vector(const std::vector<ColMeta>& v1,
+                const std::vector<ColMeta>& v2) {
+  if (v1.size() != v2.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < v1.size(); i++) {
+    if (v1[i].name != v2[i].name) {
+      return false;
+    }
+    if (v1[i].type != v2[i].type) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * @description: 删除索引
  * @param {string&} tab_name 表名称
@@ -415,10 +439,14 @@ void SmManager::drop_index(const std::string& tab_name,
   auto& table = db_.get_table(tab_name);
   for (size_t i = 0; i < table.indexes.size(); i++) {
     auto& index = table.indexes[i];
-    if (index.cols == cols) {
+    if (!cmp_vector(cols, index.cols)) {
       table.indexes.erase(table.indexes.begin() + i);
       break;
     }
+    // if (index.cols == cols) {
+    // table.indexes.erase(table.indexes.begin() + i);
+    // break;
+    // }
   }
   ihs_.erase(it);
   flush_meta();

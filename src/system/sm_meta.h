@@ -129,7 +129,7 @@ struct TabMeta {
   }
 
   ColMeta get_colmeta(const std::string &col_name) {
-    for (auto &col : cols) {
+    for (auto col : cols) {
       if (col.name == col_name) {
         return col;
       }

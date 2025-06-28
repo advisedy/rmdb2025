@@ -138,7 +138,11 @@ void DiskManager::create_file(const std::string &path) {
   if (is_dir(path) == true) {
     throw FileExistsError(path);
   }
-  if (::open(path.data(), O_CREAT, 0644) < 0) {
+  int fd = ::open(path.data(), O_CREAT, 0644);
+  if (fd < 0) {
+    throw UnixError();
+  }
+  if (::close(fd) < 0) {
     throw UnixError();
   }
 }
@@ -154,6 +158,7 @@ void DiskManager::destroy_file(const std::string &path) {
   if (!is_file(path)) {
     throw FileNotFoundError(path);
   }
+
   if (::unlink(path.data()) < 0) {
     throw FileNotClosedError(path);
   }
