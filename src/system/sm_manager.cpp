@@ -171,28 +171,28 @@ void SmManager::show_tables(Context* context) {
   printer.print_separator(context);
   outfile.close();
 }
-void SmManager::show_index(const std::string& table_name, Context* context) {
-  std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
-  RecordPrinter printer(3);
-  std::vector<std::string> rec_str{table_name, "unique", ""};
-  std::string format = "| " + table_name + " | unique | (";
+// void SmManager::show_index(const std::string& table_name, Context* context) {
+//   std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
+//   RecordPrinter printer(3);
+//   std::vector<std::string> rec_str{table_name, "unique", ""};
+//   std::string format = "| " + table_name + " | unique | (";
 
-  std::ostringstream cols_stream;
-  for (const auto& index : db_.tabs_[table_name].indexes) {
-    cols_stream << "(" << index.cols[0].name;
-    outfile << format << index.cols[0].name;
-    for (size_t i = 1; i < index.cols.size(); ++i) {
-      cols_stream << "," << index.cols[i].name;
-      outfile << "," << index.cols[i].name;
-    }
-    outfile << ") |\n";
-    cols_stream << ")";
-    rec_str[2] = cols_stream.str();
-    printer.print_index(rec_str, context);
-    // print(rec_str, context);
-    cols_stream.str("");
-  }
-}
+//   std::ostringstream cols_stream;
+//   for (const auto& index : db_.tabs_[table_name].indexes) {
+//     cols_stream << "(" << index.cols[0].name;
+//     outfile << format << index.cols[0].name;
+//     for (size_t i = 1; i < index.cols.size(); ++i) {
+//       cols_stream << "," << index.cols[i].name;
+//       outfile << "," << index.cols[i].name;
+//     }
+//     outfile << ") |\n";
+//     cols_stream << ")";
+//     rec_str[2] = cols_stream.str();
+//     printer.print_index(rec_str, context);
+//     // print(rec_str, context);
+//     cols_stream.str("");
+//   }
+// }
 void SmManager::show_index(const std::string& tab_name, Context* context) {
   std::fstream outfile;
   outfile.open("output.txt", std::ios::out | std::ios::app);
