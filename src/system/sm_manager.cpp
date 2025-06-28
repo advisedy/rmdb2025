@@ -172,7 +172,6 @@ void SmManager::show_tables(Context* context) {
   outfile.close();
 }
 
-// TODO 关于printer的内容没有修改好
 void SmManager::show_index(const std::string& tab_name, Context* context) {
   std::fstream outfile;
 
@@ -191,8 +190,11 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
   // RecordPrinter printer(strs.size());
   // printer.print_record(strs, context);
 
-  auto table = it->second;
+  auto& table = it->second;
+  // std::cout << "111" << std::endl;
   for (auto& index : table.indexes) {
+    // std::cout << "222" << std::endl;
+
     std::vector<std::string> strs;
     outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
     strs.push_back(tab_name);
@@ -208,6 +210,7 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
     }
     outfile << ") " << "|\n";
     str.append(")");
+    strs.push_back(str);
     RecordPrinter printer(strs.size());
     printer.print_record(strs, context);
   }
@@ -308,7 +311,63 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
  */
 void SmManager::create_index(const std::string& tab_name,
                              const std::vector<std::string>& col_names,
-                             Context* context) {}
+                             Context* context) {
+  if (!db_.is_table(tab_name)) {
+    throw TableNotFoundError(tab_name);
+  }
+  std::vector<ColMeta> cols;
+  auto& table = db_.get_table(tab_name);
+  for (auto& name : col_names) {
+    cols.push_back(std::move(table.get_colmeta(name)));
+  }
+  // std::cout << "push22" << std::endl;
+
+  if (ix_manager_->exists(tab_name, cols)) {
+    return;
+  }
+  ix_manager_->create_index(tab_name, cols);
+
+  IndexMeta index_meta;
+  index_meta.cols = cols;
+  index_meta.tab_name = tab_name;
+  index_meta.col_num = cols.size();
+  int len = 0;
+  for (auto& col : cols) {
+    len += col.len;
+  }
+  index_meta.col_tot_len = len;
+
+  table.indexes.push_back(std::move(index_meta));
+  auto filename = ix_manager_->get_index_name(tab_name, cols);
+  ihs_.emplace(filename, ix_manager_->open_index(tab_name, cols));
+
+  // B+树
+  auto& filehandle = fhs_[tab_name];
+  auto scan = std::make_unique<RmScan>(filehandle.get());
+
+  auto tree = ix_manager_->open_index(tab_name, cols);
+  auto key = std::make_unique<char>(len);
+
+  for (; !scan->is_end(); scan->next()) {
+    auto rid = scan->rid();
+    auto record = filehandle->get_record(rid, context);
+    int offset = 0;
+    for (auto& col_meta : cols) {
+      memcpy(key.get() + offset, record->data + col_meta.offset, col_meta.len);
+      offset += col_meta.len;
+    }
+    auto res = tree->insert_entry(key.get(), rid, context->txn_);
+    if (res == INVALID_PAGE_ID) {
+      ix_manager_->destroy_index(tab_name, cols);
+      table.indexes.pop_back();
+      ihs_.erase(filename);
+      // disk_manager_->destroy_file(filename);
+      return;
+    }
+  }
+
+  flush_meta();
+}
 
 /**
  * @description: 删除索引
@@ -318,7 +377,18 @@ void SmManager::create_index(const std::string& tab_name,
  */
 void SmManager::drop_index(const std::string& tab_name,
                            const std::vector<std::string>& col_names,
-                           Context* context) {}
+                           Context* context) {
+  if (!db_.is_table(tab_name)) {
+    throw TableNotFoundError(tab_name);
+  }
+  std::vector<ColMeta> cols;
+  auto& table = db_.get_table(tab_name);
+  for (auto& name : col_names) {
+    cols.push_back(std::move(table.get_colmeta(name)));
+  }
+
+  drop_index(tab_name, cols, context);
+}
 
 /**
  * @description: 删除索引
@@ -328,5 +398,28 @@ void SmManager::drop_index(const std::string& tab_name,
  */
 void SmManager::drop_index(const std::string& tab_name,
                            const std::vector<ColMeta>& cols, Context* context) {
-
+  if (!db_.is_table(tab_name)) {
+    throw TableNotFoundError(tab_name);
+  }
+  if (!ix_manager_->exists(tab_name, cols)) {
+    return;
+  }
+  auto ix_name = ix_manager_->get_index_name(tab_name, cols);
+  auto it = ihs_.find(ix_name);
+  if (it == ihs_.end()) {
+    return;
+  }
+  auto& ih = it->second;
+  ix_manager_->close_index(ih.get());
+  ix_manager_->destroy_index(tab_name, cols);
+  auto& table = db_.get_table(tab_name);
+  for (size_t i = 0; i < table.indexes.size(); i++) {
+    auto& index = table.indexes[i];
+    if (index.cols == cols) {
+      table.indexes.erase(table.indexes.begin() + i);
+      break;
+    }
+  }
+  ihs_.erase(it);
+  flush_meta();
 }

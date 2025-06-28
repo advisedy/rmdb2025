@@ -128,6 +128,15 @@ struct TabMeta {
     return pos;
   }
 
+  ColMeta get_colmeta(const std::string &col_name) {
+    for (auto &col : cols) {
+      if (col.name == col_name) {
+        return col;
+      }
+    }
+    return {};
+  }
+
   friend std::ostream &operator<<(std::ostream &os, const TabMeta &tab) {
     os << tab.name << '\n' << tab.cols.size() << '\n';
     for (auto &col : tab.cols) {
