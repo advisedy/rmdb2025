@@ -171,99 +171,100 @@ void SmManager::show_tables(Context* context) {
   printer.print_separator(context);
   outfile.close();
 }
-void SmManager::show_index(const std::string& table_name, Context* context) {
-  auto print = [&](const std::vector<std::string>& indexs, Context* context) {
-    // assert(indexs.size() == num_cols);
+// void SmManager::show_index(const std::string& table_name, Context* context) {
+//   auto print = [&](const std::vector<std::string>& indexs, Context* context)
+//   {
+//     // assert(indexs.size() == num_cols);
 
-    // 预分配足够的空间
-    std::string buffer;
-    buffer.reserve(BUFFER_LENGTH);
+//     // 预分配足够的空间
+//     std::string buffer;
+//     buffer.reserve(BUFFER_LENGTH);
 
-    // 拷贝
-    auto prev_offset = *context->offset_;
-    for (const auto& col : indexs) {
-      std::string ss = "| " + col + " ";
-      if (!context->ellipsis_ &&
-          *context->offset_ + RECORD_COUNT_LENGTH + ss.length() <
-              BUFFER_LENGTH) {
-        buffer.append(ss);
-        *context->offset_ += ss.length();
-      } else {
-        context->ellipsis_ = true;
-      }
-    }
-
-    std::string end_str = "|\n";
-    if (!context->ellipsis_ &&
-        *context->offset_ + RECORD_COUNT_LENGTH + end_str.length() <
-            BUFFER_LENGTH) {
-      buffer.append(end_str);
-      *context->offset_ += end_str.length();
-    }
-
-    // 一次性拷贝整个字符串
-    if (!buffer.empty()) {
-      memcpy(context->data_send_ + prev_offset, buffer.c_str(),
-             buffer.length());
-    }
-  };
-
-  std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
-  RecordPrinter printer(3);
-  std::vector<std::string> rec_str{table_name, "unique", ""};
-  std::string format = "| " + table_name + " | unique | (";
-
-  std::ostringstream cols_stream;
-  for (const auto& index : db_.tabs_[table_name].indexes) {
-    cols_stream << "(" << index.cols[0].name;
-    outfile << format << index.cols[0].name;
-    for (size_t i = 1; i < index.cols.size(); ++i) {
-      cols_stream << "," << index.cols[i].name;
-      outfile << "," << index.cols[i].name;
-    }
-    outfile << ") |\n";
-    cols_stream << ")";
-    rec_str[2] = cols_stream.str();
-    // printer.print_indexs(rec_str, context);
-    print(rec_str, context);
-    cols_stream.str("");
-  }
-}
-// void SmManager::show_index(const std::string& tab_name, Context* context) {
-//   std::fstream outfile;
-
-//   outfile.open("output.txt", std::ios::out | std::ios::app);
-
-//   auto it = db_.tabs_.find(tab_name);
-//   if (it == db_.tabs_.end()) {
-//     return;
-//   }
-//   auto& table = it->second;
-//   // std::cout << "111" << std::endl;
-//   for (auto& index : table.indexes) {
-//     // std::cout << "222" << std::endl;
-
-//     std::vector<std::string> strs;
-//     outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
-//     strs.push_back(tab_name);
-//     strs.push_back("unique");
-//     std::string str("(");
-//     for (int i = 0; i < index.col_num; i++) {
-//       if (i != 0) {
-//         outfile << ", ";
-//         str.append(", ");
+//     // 拷贝
+//     auto prev_offset = *context->offset_;
+//     for (const auto& col : indexs) {
+//       std::string ss = "| " + col + " ";
+//       if (!context->ellipsis_ &&
+//           *context->offset_ + RECORD_COUNT_LENGTH + ss.length() <
+//               BUFFER_LENGTH) {
+//         buffer.append(ss);
+//         *context->offset_ += ss.length();
+//       } else {
+//         context->ellipsis_ = true;
 //       }
-//       outfile << index.cols[i].name;
-//       str.append(index.cols[i].name);
 //     }
-//     outfile << ") " << "|\n";
-//     str.append(")");
-//     strs.push_back(str);
-//     RecordPrinter printer(strs.size());
-//     printer.print_record(strs, context);
+
+//     std::string end_str = "|\n";
+//     if (!context->ellipsis_ &&
+//         *context->offset_ + RECORD_COUNT_LENGTH + end_str.length() <
+//             BUFFER_LENGTH) {
+//       buffer.append(end_str);
+//       *context->offset_ += end_str.length();
+//     }
+
+//     // 一次性拷贝整个字符串
+//     if (!buffer.empty()) {
+//       memcpy(context->data_send_ + prev_offset, buffer.c_str(),
+//              buffer.length());
+//     }
+//   };
+
+//   std::ofstream outfile("output.txt", std::ios::out | std::ios::app);
+//   RecordPrinter printer(3);
+//   std::vector<std::string> rec_str{table_name, "unique", ""};
+//   std::string format = "| " + table_name + " | unique | (";
+
+//   std::ostringstream cols_stream;
+//   for (const auto& index : db_.tabs_[table_name].indexes) {
+//     cols_stream << "(" << index.cols[0].name;
+//     outfile << format << index.cols[0].name;
+//     for (size_t i = 1; i < index.cols.size(); ++i) {
+//       cols_stream << "," << index.cols[i].name;
+//       outfile << "," << index.cols[i].name;
+//     }
+//     outfile << ") |\n";
+//     cols_stream << ")";
+//     rec_str[2] = cols_stream.str();
+//     // printer.print_indexs(rec_str, context);
+//     print(rec_str, context);
+//     cols_stream.str("");
 //   }
-//   outfile.close();
 // }
+void SmManager::show_index(const std::string& tab_name, Context* context) {
+  std::fstream outfile;
+
+  outfile.open("output.txt", std::ios::out | std::ios::app);
+
+  auto it = db_.tabs_.find(tab_name);
+  if (it == db_.tabs_.end()) {
+    return;
+  }
+  auto& table = it->second;
+  // std::cout << "111" << std::endl;
+  for (auto& index : table.indexes) {
+    // std::cout << "222" << std::endl;
+
+    std::vector<std::string> strs;
+    outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
+    strs.push_back(tab_name);
+    strs.push_back("unique");
+    std::string str("(");
+    for (int i = 0; i < index.col_num; i++) {
+      if (i != 0) {
+        outfile << ", ";
+        str.append(", ");
+      }
+      outfile << index.cols[i].name;
+      str.append(index.cols[i].name);
+    }
+    outfile << ") " << "|\n";
+    str.append(")");
+    strs.push_back(str);
+    RecordPrinter printer(strs.size());
+    printer.print_record(strs, context);
+  }
+  outfile.close();
+}
 
 /**
  * @description: 显示表的元数据
