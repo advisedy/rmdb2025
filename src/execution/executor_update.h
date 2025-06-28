@@ -67,9 +67,9 @@ class UpdateExecutor : public AbstractExecutor {
       auto record = fh_->get_record(rid, context_);
       apply(record.get());
       fh_->update_record(rid, record->data, context_);
-      auto write_record =
-          new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *record);
-      context_->txn_->append_write_record(write_record);
+      // auto write_record =
+      //     new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *record);
+      // context_->txn_->append_write_record(write_record);
     }
     return nullptr;
   }

@@ -92,6 +92,10 @@ void QlManager::run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id,
         sm_manager_->desc_table(x->tab_name_, context);
         break;
       }
+      case T_ShowIndex: {
+        sm_manager_->show_index(x->tab_name_, context);
+        break;
+      }
       case T_Transaction_begin: {
         // 显示开启一个事务
         context->txn_->set_txn_mode(true);
@@ -153,7 +157,6 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
   std::fstream outfile;
 
   //   outfile.open("output.txt", std::ios::out | std::ios::app);
-
   outfile.open("output.txt", std::ios::out | std::ios::app);
   outfile << "|";
   for (int i = 0; i < captions.size(); ++i) {
@@ -211,4 +214,5 @@ void QlManager::run_dml(std::unique_ptr<AbstractExecutor> exec) {
   std::cout << exec->getType() << std::endl;
   std::cout << "------------" << std::endl;
   exec->Next();
+  return;
 }

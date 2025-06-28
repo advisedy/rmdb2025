@@ -172,6 +172,55 @@ void SmManager::show_tables(Context* context) {
   outfile.close();
 }
 
+// TODO 关于printer的内容没有修改好
+void SmManager::show_index(const std::string& tab_name, Context* context) {
+  std::fstream outfile;
+
+  outfile.open("output.txt", std::ios::out | std::ios::app);
+  // printer.print_separator(context);
+  // printer.print_record({"INDEX"}, context);
+  // printer.print_separator(context);
+  auto it = db_.tabs_.find(tab_name);
+  if (it == db_.tabs_.end()) {
+    return;
+  }
+  // std::vector<std::string> strs;
+  // strs.push_back(tab_name);
+  // strs.push_back("unqiue");
+  // strs.push_back("(id)");
+  // RecordPrinter printer(strs.size());
+  // printer.print_record(strs, context);
+
+  auto table = it->second;
+  for (auto& index : table.indexes) {
+    std::vector<std::string> strs;
+    outfile << "| " << tab_name << " | " << "unique" << " | " << "( ";
+    strs.push_back(tab_name);
+    strs.push_back("unique");
+    std::string str("(");
+    for (int i = 0; i < index.col_num; i++) {
+      if (i != 0) {
+        outfile << ", ";
+        str.append(", ");
+      }
+      outfile << index.cols[i].name;
+      str.append(index.cols[i].name);
+    }
+    outfile << ") " << "|\n";
+    str.append(")");
+    RecordPrinter printer(strs.size());
+    printer.print_record(strs, context);
+  }
+
+  // for (auto& entry : db_.tabs_) {
+  //   auto& tab = entry.second;
+  //   printer.print_record({tab.name}, context);
+  //   outfile << "| " << tab.name << " |\n";
+  // }
+  // printer.print_separator(context);
+  outfile.close();
+}
+
 /**
  * @description: 显示表的元数据
  * @param {string&} tab_name 表名称

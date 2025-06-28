@@ -31,7 +31,6 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
   std::unique_ptr<RmRecord> rd1_;
 
  public:
-  // 把左右交换了
   NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left,
                          std::unique_ptr<AbstractExecutor> right,
                          std::vector<Condition> conds) {
