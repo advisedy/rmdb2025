@@ -173,6 +173,32 @@ class IxNodeHandle {
     assert(rid_idx < page_hdr->num_key);
     return rid_idx;
   }
+
+  /*
+
+  inline int ix_compare(const char *a, const char *b,
+                      const std::vector<ColType> &col_types,
+                      const std::vector<int> &col_lens) {
+  int offset = 0;
+  for (size_t i = 0; i < col_types.size(); ++i) {
+    int res = ix_compare(a + offset, b + offset, col_types[i], col_lens[i]);
+    if (res != 0) return res;
+    offset += col_lens[i];
+  }
+  return 0;
+}
+  */
+  int compare_key(const char *a, const char *b) {
+    return ix_compare(a, b, file_hdr->col_types_, file_hdr->col_lens_);
+  }
+
+  bool have_key(const char *key) {
+    auto pos = lower_bound(key);
+    if (pos >= page_hdr->num_key || (compare_key(key, get_key(pos)) != 0)) {
+      return false;
+    }
+    return true;
+  }
 };
 
 /* B+树 */
