@@ -292,4 +292,7 @@ class IxIndexHandle {
 
   // for index test
   Rid get_rid(const Iid &iid) const;
+
+  //   void set_prev_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
+  //   void set_next_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
 };
