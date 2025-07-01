@@ -102,7 +102,7 @@ void *client_handler(void *sock_fd) {
   std::cout << output;
 
   int cnt = 0;
-  int lim = 6;
+  int lim = -1;
   dfs(0, "create table warehouse (w_id int, name char(8));");
   dfs(1, "insert into warehouse values (10 , 'qweruiop');");
   dfs(2, "insert into warehouse values (534, 'asdfhjkl');");
