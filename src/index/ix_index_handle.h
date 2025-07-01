@@ -10,9 +10,9 @@ See the Mulan PSL v2 for more details. */
 
 #pragma once
 
+#include "execution/executor_cond_help.h"
 #include "ix_defs.h"
 #include "transaction/transaction.h"
-
 enum class Operation {
   FIND = 0,
   INSERT,
@@ -21,31 +21,12 @@ enum class Operation {
 
 static const bool binary_search = false;
 
-inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
-  switch (type) {
-    case TYPE_INT: {
-      int ia = *(int *)a;
-      int ib = *(int *)b;
-      return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
-    }
-    case TYPE_FLOAT: {
-      float fa = *(float *)a;
-      float fb = *(float *)b;
-      return (fa < fb) ? -1 : ((fa > fb) ? 1 : 0);
-    }
-    case TYPE_STRING:
-      return memcmp(a, b, col_len);
-    default:
-      throw InternalError("Unexpected data type");
-  }
-}
-
 inline int ix_compare(const char *a, const char *b,
                       const std::vector<ColType> &col_types,
                       const std::vector<int> &col_lens) {
   int offset = 0;
   for (size_t i = 0; i < col_types.size(); ++i) {
-    int res = ix_compare(a + offset, b + offset, col_types[i], col_lens[i]);
+    int res = EC::compare(a + offset, b + offset, col_types[i]);
     if (res != 0) return res;
     offset += col_lens[i];
   }
@@ -132,7 +113,7 @@ class IxNodeHandle {
 
   bool leaf_lookup(const char *key, Rid **value);
 
-  int insert(const char *key, const Rid &value);
+  std::pair<int, int> insert(const char *key, const Rid &value);
 
   // 用于在结点中的指定位置插入单个键值对
   void insert_pair(int pos, const char *key, const Rid &rid) {
@@ -141,7 +122,7 @@ class IxNodeHandle {
 
   void erase_pair(int pos);
 
-  int remove(const char *key);
+  std::pair<int, int> remove(const char *key);
 
   /**
    * @brief used in internal node to remove the last key in root node, and
@@ -188,7 +169,7 @@ class IxNodeHandle {
   return 0;
 }
   */
-  int compare_key(const char *a, const char *b) {
+  int compare_key(const char *a, const char *b) const {
     return ix_compare(a, b, file_hdr->col_types_, file_hdr->col_lens_);
   }
 
@@ -239,6 +220,7 @@ class IxIndexHandle {
                                                  bool find_first = false);
 
   // for insert
+  // OK
   page_id_t insert_entry(const char *key, const Rid &value,
                          Transaction *transaction);
 

@@ -80,4 +80,6 @@ class ProjectionExecutor : public AbstractExecutor {
   std::string getType() override { return "ProjectionExecutor"; };
 
   size_t tupleLen() const override { return len_; }
+
+  std::string dfs() override { return prev_->getType(); }
 };

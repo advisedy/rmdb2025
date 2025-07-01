@@ -7,29 +7,19 @@
 #include "system/sm_meta.h"
 class ExeCom {
  private:
-  // a>b返回1，=返回0，<返回-1
-  static int compare(const char *a, const char *b, int col_len,
-                     ColType col_type) {
-    switch (col_type) {
-      case TYPE_INT: {
-        const int ai = *reinterpret_cast<const int *>(a);
-        const int bi = *reinterpret_cast<const int *>(b);
-        std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
-                  << std::endl;
-        return (ai > bi) - (ai < bi);
-      }
-      case TYPE_FLOAT: {
-        const float af = *reinterpret_cast<const float *>(a);
-        const float bf = *reinterpret_cast<const float *>(b);
-        std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
-                  << std::endl;
-        return (af > bf) - (af < bf);
-      }
-      case TYPE_STRING:
-        std::cout << "WHAT!?" << std::endl;
-        return memcmp(a, b, col_len);
-      default:
-        throw InternalError("Unexpected data type!");
+  static int compare_strings(const char *a, int len_a, const char *b,
+                             int len_b) {
+    int min_len = len_a < len_b ? len_a : len_b;
+    int result = memcmp(a, b, min_len);
+    if (result != 0) {
+      return result;
+    }
+    if (len_a < len_b) {
+      return -1;
+    } else if (len_a > len_b) {
+      return 1;
+    } else {
+      return 0;
     }
   }
 
@@ -48,9 +38,13 @@ class ExeCom {
       char *rhs_data = cond.rhs_val.raw->data;
 
       Value l_v, r_v;
-
+      int data_size = col_meta.len;
+      int data_size2 = col_meta.len;
+      ColType data_type = col_meta.type;
       // 解决int与float的比较问题
       if (cond.rhs_val.type != col_meta.type) {
+        data_size = sizeof(float);
+        data_type = ColType::TYPE_FLOAT;
         if (col_meta.type == ColType::TYPE_INT) {
           // 将record的value转化成float
           int a = *reinterpret_cast<const int *>(lhs_data);
@@ -66,10 +60,15 @@ class ExeCom {
         }
       }
 
+      if (col_meta.type == ColType::TYPE_STRING) {
+        data_size = strlen(lhs_data);
+        data_size2 = strlen(rhs_data);
+      }
+
       //   char *lhs_data = record->data + col_meta.offset;
       //   char *rhs_data = cond.rhs_val.raw->data;
       //   std::cout << "81283123asda2***\n";
-      int cmp = compare(lhs_data, rhs_data, col_meta.len, col_meta.type);
+      int cmp = compare(lhs_data, rhs_data, data_type);
       switch (cond.op) {
         case OP_EQ:
           return cmp == 0;
@@ -94,6 +93,7 @@ class ExeCom {
       char *lhs_data = record->data + col_meta.offset;
       char *rhs_data = record->data + col_meta2.offset;
       int data_size = col_meta.len;
+      int data_size2 = col_meta.len;
       ColType data_type = col_meta.type;
       Value l_v, r_v;
 
@@ -115,13 +115,18 @@ class ExeCom {
           rhs_data = r_v.raw->data;
         }
       }
+
+      if (col_meta.type == ColType::TYPE_STRING) {
+        data_size = strlen(lhs_data);
+        data_size2 = strlen(rhs_data);
+      }
       //   if (lhs_data == nullptr) {
       //     std::cout << "L" << std::endl;
       //   }
       //   if (rhs_data == nullptr) {
       //     std::cout << "R\n";
       //   }
-      int cmp = compare(lhs_data, rhs_data, data_size, data_type);
+      int cmp = compare(lhs_data, rhs_data, data_type);
       switch (cond.op) {
         case OP_EQ:
           return cmp == 0;
@@ -162,6 +167,33 @@ class ExeCom {
   }
 
  public:
+  // a>b返回1，=返回0，<返回-1
+  static int compare(const char *a, const char *b, ColType col_type) {
+    switch (col_type) {
+      case TYPE_INT: {
+        const int ai = *reinterpret_cast<const int *>(a);
+        const int bi = *reinterpret_cast<const int *>(b);
+        // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
+        //           << std::endl;
+        return (ai > bi) - (ai < bi);
+      }
+      case TYPE_FLOAT: {
+        const float af = *reinterpret_cast<const float *>(a);
+        const float bf = *reinterpret_cast<const float *>(b);
+        // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
+        //           << std::endl;
+        return (af > bf) - (af < bf);
+      }
+      case TYPE_STRING:
+        // std::cout << "WHAT!?" << std::endl;
+        // return memcmp(a, b, col_len);
+        return compare_strings(a, strlen(a), b, strlen(b));
+
+      default:
+        throw InternalError("Unexpected data type!");
+    }
+  }
+
   // 传递record，cols，conds去判断这个record是否可以
   // 传递的是当前的record，还有当前record都拥有的cols，还有conds
   static bool compareConds(const RmRecord *record,

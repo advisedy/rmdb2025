@@ -93,6 +93,9 @@ class IndexScanExecutor : public AbstractExecutor {
   }
 
   void nextTuple() override {
+    if (scan_->is_end()) {
+      return;
+    }
     scan_->next();
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();

@@ -55,4 +55,6 @@ class AbstractExecutor {
     }
     return pos;
   }
+
+  virtual std::string dfs() { return {}; }
 };

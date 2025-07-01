@@ -76,6 +76,13 @@ void SetTransaction(txn_id_t *txn_id, Context *context) {
   }
 }
 
+std::string te[10];
+
+void dfs(int x, std::string s) { te[x] = s; }
+void dfs2(int &a, int i, char *data_recv) {
+  memcpy(data_recv, te[i].data(), te[i].size());
+  a = te[i].size();
+}
 void *client_handler(void *sock_fd) {
   int fd = *((int *)sock_fd);
   pthread_mutex_unlock(sockfd_mutex);
@@ -94,11 +101,26 @@ void *client_handler(void *sock_fd) {
       "establish client connection, sockfd: " + std::to_string(fd) + "\n";
   std::cout << output;
 
+  int cnt = 0;
+  int lim = 6;
+  dfs(0, "create table warehouse (w_id int, name char(8));");
+  dfs(1, "insert into warehouse values (10 , 'qweruiop');");
+  dfs(2, "insert into warehouse values (534, 'asdfhjkl');");
+  dfs(3, "insert into warehouse values (100,'qwerghjk');");
+  dfs(4, "insert into warehouse values (500,'bgtyhnmj');");
+  dfs(5, "create index warehouse(w_id);");
+  dfs(6, "select * from warehouse where w_id = 10;");
+
   while (true) {
     std::cout << "Waiting for request..." << std::endl;
     memset(data_recv, 0, BUFFER_LENGTH);
 
-    i_recvBytes = read(fd, data_recv, BUFFER_LENGTH);
+    if (cnt <= lim) {
+      dfs2(i_recvBytes, cnt, data_recv);
+      cnt++;
+    } else {
+      i_recvBytes = read(fd, data_recv, BUFFER_LENGTH);
+    }
 
     if (i_recvBytes == 0) {
       std::cout << "Maybe the client has closed" << std::endl;

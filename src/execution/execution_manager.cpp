@@ -167,9 +167,16 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
   // Print records
   size_t num_rec = 0;
 
-  std::cout << "------------" << std::endl;
-  std::cout << executorTreeRoot->getType() << std::endl;
-  std::cout << "------------" << std::endl;
+  if (executorTreeRoot->getType() == "ProjectionExecutor") {
+    std::cout << "------------" << std::endl;
+    std::cout << executorTreeRoot->getType() << " " << executorTreeRoot->dfs()
+              << std::endl;
+    std::cout << "------------" << std::endl;
+  } else {
+    std::cout << "------------" << std::endl;
+    std::cout << executorTreeRoot->getType() << std::endl;
+    std::cout << "------------" << std::endl;
+  }
 
   // 执行query_plan
   for (executorTreeRoot->beginTuple();
@@ -211,9 +218,16 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
 
 // 执行DML语句
 void QlManager::run_dml(std::unique_ptr<AbstractExecutor> exec) {
-  std::cout << "------------" << std::endl;
-  std::cout << exec->getType() << std::endl;
-  std::cout << "------------" << std::endl;
+  if (exec->getType() == "ProjectionExecutor") {
+    std::cout << "------------" << std::endl;
+    std::cout << exec->getType() << " " << exec->dfs() << std::endl;
+    std::cout << "------------" << std::endl;
+  } else {
+    std::cout << "------------" << std::endl;
+    std::cout << exec->getType() << std::endl;
+    std::cout << "------------" << std::endl;
+  }
+
   exec->Next();
   return;
 }

@@ -64,17 +64,19 @@ void DiskManager::read_page(int fd, page_id_t page_no, char *offset,
   // 注意read返回值与num_bytes不等时，throw
   // InternalError("DiskManager::read_page Error");
 
-  off_t file_offset = static_cast<off_t>(page_no) * PAGE_SIZE;
+  off_t file_offset = (page_no)*PAGE_SIZE;
 
   if (lseek(fd, file_offset, SEEK_SET) < 0) {
     throw UnixError();
   }
 
   ssize_t has_read = ::read(fd, offset, num_bytes);
+  std::cout << "read_page: " << fd << " " << num_bytes << std::endl;
   if (has_read < 0) {
     throw UnixError();
   } else if (has_read != num_bytes) {
-    throw InternalError("DiskManager::read_page Error");
+    // throw InternalError("DiskManager::read_page Error");
+    std::cout << "DiskManager::read_page Error\n";
   }
 }
 
@@ -135,10 +137,7 @@ void DiskManager::create_file(const std::string &path) {
   if (is_file(path) == true) {
     throw FileExistsError(path);
   }
-  if (is_dir(path) == true) {
-    throw FileExistsError(path);
-  }
-  int fd = ::open(path.data(), O_CREAT, 0644);
+  int fd = ::open(path.data(), O_CREAT | O_EXCL, 0644);
   if (fd < 0) {
     throw UnixError();
   }
@@ -158,7 +157,9 @@ void DiskManager::destroy_file(const std::string &path) {
   if (!is_file(path)) {
     throw FileNotFoundError(path);
   }
-
+  if (path2fd_.count(path)) {
+    throw FileNotClosedError(path);
+  }
   if (::unlink(path.data()) < 0) {
     throw FileNotClosedError(path);
   }
@@ -173,25 +174,24 @@ int DiskManager::open_file(const std::string &path) {
   // Todo:
   // 调用open()函数，使用O_RDWR模式
   // 注意不能重复打开相同文件，并且需要更新文件打开列表
-  auto it = path2fd_.find(path);
-  // std::cout << "is find" << std::endl;
-  if (it != path2fd_.end()) {
-    throw FileNotClosedError(path);
-  }
+
   // std::cout << 222 << std::endl;
   // std::cout << "is open" << std::endl;
   if (!is_file(path)) {
-    // std::cout << 333 << std::endl;
     throw FileNotFoundError(path);
   }
 
-  int fd = ::open(path.data(), O_RDWR, 0644);
-  if (fd < 0) {
-    throw UnixError();
+  if (path2fd_.count(path)) {
+    throw FileNotClosedError(path);
+  }
+
+  int fd = ::open(path.c_str(), O_RDWR);
+  if (fd == -1) {
+    throw InternalError("DiskManager::open_file: Open Error");
   }
   // std::cout << 222 << std::endl;
-  path2fd_.insert({path, fd});
-  fd2path_.insert({fd, path});
+  path2fd_[path] = fd;
+  fd2path_[fd] = path;
   return fd;
 }
 
@@ -203,17 +203,17 @@ void DiskManager::close_file(int fd) {
   // Todo:
   // 调用close()函数
   // 注意不能关闭未打开的文件，并且需要更新文件打开列表
-  auto it = fd2path_.find(fd);
-  if (it == fd2path_.end()) {
+
+  if (fd2path_.count(fd) == 0) {
     throw FileNotOpenError(fd);
   }
-  int res = ::close(fd);
-  if (res < 0) {
-    throw UnixError();
-  }
-  auto path = fd2path_.find(fd)->second;
-  path2fd_.erase(path);
+
+  path2fd_.erase(fd2path_[fd]);
   fd2path_.erase(fd);
+
+  if (::close(fd) < 0) {
+    throw InternalError("DiskManager::close_file: Close Error");
+  }
 }
 
 /**

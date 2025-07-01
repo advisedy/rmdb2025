@@ -35,7 +35,7 @@ std::unique_ptr<RmRecord> RmFileHandle::get_record(const Rid& rid,
       std::make_unique<RmRecord>(page_handle.file_hdr->record_size, data);
 
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
-  return record_ptr;
+  return std::move(record_ptr);
 }
 
 auto RmFileHandle::check() -> int {

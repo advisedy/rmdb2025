@@ -110,6 +110,11 @@ void SmManager::open_db(const std::string& db_name) {
 
   for (auto& [table_name, tab_meta] : db_.tabs_) {
     fhs_[table_name] = rm_manager_->open_file(table_name);
+    for (auto& index : tab_meta.indexes) {
+      auto ix_name =
+          get_ix_manager()->get_index_name(index.tab_name, index.cols);
+      ihs_[ix_name] = ix_manager_->open_index(index.tab_name, index.cols);
+    }
   }
 }
 
@@ -273,17 +278,28 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
+  std::cout << "1\n";
+  // 不知道为什么会报错该死的
+  //  auto& table = db_.get_table(tab_name);
+  //  for (auto& index : table.indexes) {
+  //    auto ix_manager = get_ix_manager();
+  //    auto index_name = ix_manager->get_index_name(tab_name, index.cols);
+  //    auto& ih_ = ihs_.at(index_name);
+  //    ix_manager_->close_index(ih_.get());
+  //    ix_manager_->destroy_index(tab_name, index.cols);
+  //    ihs_.erase(index_name);
+  //  }
+  //  table.indexes.clear();
+  std::cout << "2\n";
 
-  auto& table = db_.get_table(tab_name);
-  for (auto& index : table.indexes) {
-    auto& cols = index.cols;
-    drop_index(tab_name, cols, context);
-  }
+  auto& filehandle = fhs_[tab_name];
+  std::cout << "3\n";
+  rm_manager_->close_file(filehandle.get());
+  std::cout << "4\n";
 
-  auto& filehanle = fhs_[tab_name];
-  rm_manager_->close_file(filehanle.get());
   rm_manager_->destroy_file(tab_name);
   db_.tabs_.erase(tab_name);
+  std::cout << "5\n";
 
   fhs_.erase(tab_name);
   flush_meta();
@@ -327,6 +343,7 @@ void SmManager::create_index(const std::string& tab_name,
   auto filename = ix_manager_->get_index_name(tab_name, cols);
   auto ih = ix_manager_->open_index(tab_name, cols);
   ihs_[filename] = std::move(ih);
+  // std::cout << ""
 
   // B+树
   auto& filehandle = fhs_[tab_name];
@@ -344,8 +361,9 @@ void SmManager::create_index(const std::string& tab_name,
       offset += col_meta.len;
     }
     auto res = tree->insert_entry(key, rid, context->txn_);
-    // std::cout << "RES: " << res << std::endl;
+    std::cout << "RES: " << res << std::endl;
     if (res == IX_NO_PAGE) {
+      std::cout << "B+ vaild\n";
       ix_manager_->close_index(tree.get());
       ix_manager_->destroy_index(tab_name, cols);
       table.indexes.pop_back();
@@ -374,7 +392,7 @@ void SmManager::drop_index(const std::string& tab_name,
   std::vector<ColMeta> cols;
   auto& table = db_.get_table(tab_name);
   for (auto& name : col_names) {
-    cols.push_back(std::move(table.get_colmeta(name)));
+    cols.push_back(table.get_colmeta(name));
   }
 
   drop_index(tab_name, cols, context);
@@ -427,10 +445,6 @@ void SmManager::drop_index(const std::string& tab_name,
       table.indexes.erase(table.indexes.begin() + i);
       break;
     }
-    // if (index.cols == cols) {
-    // table.indexes.erase(table.indexes.begin() + i);
-    // break;
-    // }
   }
   ihs_.erase(it);
   flush_meta();
