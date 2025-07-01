@@ -344,6 +344,7 @@ void SmManager::create_index(const std::string& tab_name,
       offset += col_meta.len;
     }
     auto res = tree->insert_entry(key, rid, context->txn_);
+    // std::cout << "RES: " << res << std::endl;
     if (res == IX_NO_PAGE) {
       ix_manager_->close_index(tree.get());
       ix_manager_->destroy_index(tab_name, cols);
@@ -407,11 +408,13 @@ void SmManager::drop_index(const std::string& tab_name,
     throw TableNotFoundError(tab_name);
   }
   if (!ix_manager_->exists(tab_name, cols)) {
+    std::cout << "no exist index\n";
     return;
   }
   auto ix_name = ix_manager_->get_index_name(tab_name, cols);
   auto it = ihs_.find(ix_name);
   if (it == ihs_.end()) {
+    std::cout << "no index handle \n";
     return;
   }
   auto& ih = it->second;

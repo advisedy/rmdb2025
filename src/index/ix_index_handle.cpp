@@ -261,12 +261,14 @@ std::pair<IxNodeHandle *, bool> IxIndexHandle::find_leaf_page(
   // 3. 找到包含该key值的叶子结点停止查找，并返回叶子节点
 
   auto *node_handle = fetch_node(file_hdr_->root_page_);
+  std::cout << "findleaf_root_page" << file_hdr_->root_page_ << std::endl;
   if (node_handle == nullptr) {
     return std::make_pair(nullptr, false);
   }
   while (!node_handle->is_leaf_page()) {
     buffer_pool_manager_->unpin_page(node_handle->get_page_id(), false);
     auto next_page_id = node_handle->internal_lookup(key);
+    std::cout << "next: " << next_page_id << std::endl;
     // delete node_handle;
     node_handle = fetch_node(next_page_id);
   }
@@ -432,7 +434,7 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
   // 3. 如果结点已满，分裂结点，并把新结点的相关信息插入父节点
   // 提示：记得unpin
   // page；若当前叶子节点是最右叶子节点，则需要更新file_hdr_.last_leaf；记得处理并发的上锁
-
+  // return 1;
   std::unique_lock<std::mutex> lock(root_latch_);
   auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
 
@@ -457,6 +459,7 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
   }
 
   buffer_pool_manager_->unpin_page(node->get_page_id(), true);
+  std::cout << "insert_entry end\n";
   return node->get_page_no();
 }
 
