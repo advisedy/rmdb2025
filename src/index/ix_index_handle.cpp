@@ -106,12 +106,12 @@ page_id_t IxNodeHandle::internal_lookup(const char *key) {
   // 1. 查找当前非叶子节点中目标key所在孩子节点（子树）的位置
   // 2. 获取该孩子节点（子树）所在页面的编号
   // 3. 返回页面编号
-  std::cout << "internal1\n";
-  auto pos = upper_bound(key) - 1;
-  std::cout << "internal2 " << pos << std::endl;
-
-  auto *rid = get_rid(pos);
-  return rid->page_no;
+  // std::cout << "internal1\n";
+  // auto pos = upper_bound(key) - 1;
+  // std::cout << "internal2 " << pos << std::endl;
+  return value_at(upper_bound(key) - 1);
+  // auto *rid = get_rid(pos);
+  // return rid->page_no;
   //   return -1;
 }
 
@@ -139,7 +139,7 @@ void IxNodeHandle::insert_pairs(int pos, const char *key, const Rid *rid,
   // 4. 更新当前节点的键数量
 
   // pos不合法
-  if (pos < 0 || pos > page_hdr->num_key) {
+  if (pos < 0 || pos > get_size()) {
     return;
   }
 
@@ -215,7 +215,8 @@ void IxNodeHandle::erase_pair(int pos) {
   int num = page_hdr->num_key - pos - 1;
   memset(cur_key, 0, key_len);
   memmove(cur_key, cur_key + key_len, key_len * num);
-  memmove(cur_rid, cur_rid + rid_len, rid_len * num);
+  memmove(cur_rid, cur_rid + 1,
+          rid_len * num);  // TMD所以这个地方也有问题，应该是+1啊!!!
   page_hdr->num_key -= 1;
 }
 

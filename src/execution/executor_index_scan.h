@@ -71,16 +71,75 @@ class IndexScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
   }
 
+  void set_min(char *key, int pos) { SV::set_min(key, pos, conds_, cols_); }
+  void set_max(char *key, int pos) { SV::set_max(key, pos, conds_, cols_); }
+
   void beginTuple() override {
     std::string ix_name = sm_manager_->get_ix_manager()->get_index_name(
         index_meta_.tab_name, index_meta_.cols);
 
-    auto &ix = sm_manager_->ihs_[ix_name];
+    auto &tree = sm_manager_->ihs_[ix_name];
 
-    auto lower = ix->leaf_begin();
-    auto upper = ix->leaf_end();
+    auto lower = tree->leaf_begin();
+    auto upper = tree->leaf_end();
 
-    scan_ = std::make_unique<IxScan>(ix.get(), lower, upper,
+    int pos = -1;
+
+    for (int i = 0; i < conds_.size(); i++) {
+      auto &cond = conds_[i];
+      if (cond.op != OP_EQ) {
+        pos = i;
+        break;
+      }
+    }
+    int len = index_meta_.col_tot_len;
+    char *key = new char[len];
+    // 全是等号
+    if (pos == -1) {
+      pos = conds_.size();
+      set_min(key, pos);
+      lower = tree->lower_bound(key);
+      set_max(key, pos);
+      upper = tree->upper_bound(key);
+    } else {
+      switch (conds_[pos].op) {
+        case OP_GE:
+          set_min(key, pos + 1);
+          lower = tree->lower_bound(key);
+          set_max(key, pos);
+          upper = tree->upper_bound(key);
+          break;
+        case OP_GT:
+          set_max(key, pos + 1);
+          lower = tree->upper_bound(key);
+          set_max(key, pos);
+          upper = tree->upper_bound(key);
+          break;
+        case OP_LE:
+          set_max(key, pos + 1);
+          upper = tree->upper_bound(key);
+          set_min(key, pos);
+          lower = tree->lower_bound(key);
+          break;
+        case OP_LT:
+          set_min(key, pos + 1);
+          upper = tree->lower_bound(key);
+          if (pos > 0) {
+            set_min(key, pos);
+            lower = tree->lower_bound(key);
+          }
+          //   lower = tree->leaf_begin();
+          //   upper = tree->leaf_end();
+          break;
+        default:
+          assert(1 == 0);
+          break;
+      }
+    }
+
+    delete[] key;
+
+    scan_ = std::make_unique<IxScan>(tree.get(), lower, upper,
                                      sm_manager_->get_bpm());
 
     for (; !scan_->is_end(); scan_->next()) {

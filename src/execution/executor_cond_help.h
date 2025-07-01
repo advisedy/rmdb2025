@@ -255,3 +255,60 @@ class ExeCom {
 };
 
 using EC = ExeCom;
+
+class SetValue {
+  static constexpr int mmin_int = INT32_MIN;
+
+  static constexpr int mmax_int = INT32_MAX;
+
+  static constexpr float mmin_float = __FLT_MIN__;
+  static constexpr float mmax_float = __FLT_MAX__;
+
+  static constexpr int mmin_c = 0;
+  static constexpr int mmax_c = 255;
+
+ public:
+  static void set_min(char *&key, int pos, std::vector<Condition> &conds,
+                      std::vector<ColMeta> &cols) {
+    int off = 0;
+    for (int i = 0; i < pos; i++) {
+      auto cond = conds[i];
+      memcpy(key + off, cond.rhs_val.raw->data, cond.rhs_val.raw->size);
+      off += cond.rhs_val.raw->size;
+    }
+    for (int i = pos; i < cols.size(); i++) {
+      auto col = cols[i];
+      if (col.type == TYPE_INT) {
+        memcpy(key + off, &mmin_int, sizeof(int));
+      } else if (col.type == TYPE_FLOAT) {
+        memcpy(key + off, &mmin_float, sizeof(float));
+      } else if (col.type == TYPE_STRING) {
+        memset(key + off, mmin_c, col.len);
+      }
+      off += col.len;
+    }
+  }
+
+  static void set_max(char *&key, int pos, std::vector<Condition> &conds,
+                      std::vector<ColMeta> &cols) {
+    int off = 0;
+    for (int i = 0; i < pos; i++) {
+      auto cond = conds[i];
+      memcpy(key + off, cond.rhs_val.raw->data, cond.rhs_val.raw->size);
+      off += cond.rhs_val.raw->size;
+    }
+    for (int i = pos; i < cols.size(); i++) {
+      auto col = cols[i];
+      if (col.type == TYPE_INT) {
+        memcpy(key + off, &mmax_int, sizeof(int));
+      } else if (col.type == TYPE_FLOAT) {
+        memcpy(key + off, &mmax_float, sizeof(float));
+      } else if (col.type == TYPE_STRING) {
+        memset(key + off, mmax_c, col.len);
+      }
+      off += col.len;
+    }
+  }
+};
+
+using SV = SetValue;

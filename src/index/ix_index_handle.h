@@ -175,10 +175,14 @@ class IxNodeHandle {
 
   bool have_key(const char *key) {
     auto pos = lower_bound(key);
-    if (pos >= page_hdr->num_key || (compare_key(key, get_key(pos)) != 0)) {
-      return false;
+    if (pos < get_size() && (compare_key(key, get_key(pos)) == 0)) {
+      return true;
     }
-    return true;
+    return false;
+    // if (pos >= page_hdr->num_key || (compare_key(key, get_key(pos)) != 0)) {
+    // return false;
+    // }
+    // return true;
   }
 };
 
