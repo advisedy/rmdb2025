@@ -15,20 +15,43 @@ See the Mulan PSL v2 for more details. */
  * @todo 加上读锁（需要使用缓冲池得到page）
  */
 void IxScan::next() {
-  assert(!is_end());
-  IxNodeHandle *node = ih_->fetch_node(iid_.page_no);
-  assert(node->is_leaf_page());
-  assert(iid_.slot_no < node->get_size());
-  // increment slot no
-  //   std::cout << "next\n";
+  //   assert(!is_end());
+  //   IxNodeHandle *node = ih_->fetch_node(iid_.page_no);
+  //   assert(node->is_leaf_page());
+  //   assert(iid_.slot_no < node->get_size());
+  //   // increment slot no
+  //   //   std::cout << "next\n";
+  //   iid_.slot_no++;
+  //   if (iid_.page_no != ih_->file_hdr_->last_leaf_ &&
+  //       iid_.slot_no == node->get_size()) {
+  //     // go to next leaf
+  //     iid_.slot_no = 0;
+  //     iid_.page_no = node->get_next_leaf();
+  //   }
+  //   bpm_->unpin_page(node->get_page_id(), false);
   iid_.slot_no++;
-  if (iid_.page_no != ih_->file_hdr_->last_leaf_ &&
-      iid_.slot_no == node->get_size()) {
+  if (current_page_no != ih_->file_hdr_->last_leaf_ &&
+      iid_.slot_no == current_node->get_size()) {
     // go to next leaf
     iid_.slot_no = 0;
-    iid_.page_no = node->get_next_leaf();
+    iid_.page_no = current_node->get_next_leaf();
+    current_page_no = iid_.page_no;
+    // unpin !
+    bpm_->unpin_page(current_node->get_page_id(), false);
+    delete current_node;
+    current_node = ih_->fetch_node(current_page_no);
   }
-  bpm_->unpin_page(node->get_page_id(), false);
+  // // delete current_node;
+  if (is_end()) {
+    if (is_allocated_) {
+      bpm_->unpin_page(current_node->get_page_id(), false);
+      delete current_node;
+    }
+    is_allocated_ = false;
+  }
 }
 
-Rid IxScan::rid() const { return ih_->get_rid(iid_); }
+Rid IxScan::rid() const {
+  //   return ih_->get_rid(iid_);
+  return *current_node->get_rid(iid_.slot_no);
+}
