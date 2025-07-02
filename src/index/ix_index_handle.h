@@ -26,13 +26,12 @@ inline int ix_compare(const char *a, const char *b,
                       const std::vector<int> &col_lens) {
   int offset = 0;
   for (size_t i = 0; i < col_types.size(); ++i) {
-    int res = EC::compare(a + offset, b + offset, col_types[i]);
+    int res = EC::compare(a + offset, b + offset, col_types[i], col_lens[i]);
     if (res != 0) return res;
     offset += col_lens[i];
   }
   return 0;
 }
-
 /* 管理B+树中的每个节点 */
 class IxNodeHandle {
   friend class IxIndexHandle;
