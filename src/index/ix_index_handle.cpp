@@ -150,6 +150,9 @@ void IxNodeHandle::insert_pairs(int pos, const char *key, const Rid *rid,
  *
  * @param (key, value) 要插入的键值对
  * @return int 键值对数量 int 插入的位置
+ *
+ *
+ * 调用：insert_entry
  */
 std::pair<int, int> IxNodeHandle::insert(const char *key, const Rid &value) {
   // Todo:
@@ -198,6 +201,9 @@ void IxNodeHandle::erase_pair(int pos) {
  *
  * @param key 要删除的键值对key值
  * @return 完成删除操作后的键值对数量 / 移除位置
+ *
+ * 调用：delete_entry
+ *
  */
 std::pair<int, int> IxNodeHandle::remove(const char *key) {
   // Todo:
@@ -239,6 +245,10 @@ IxIndexHandle::IxIndexHandle(DiskManager *disk_manager,
  * @note need to Unlatch and unpin the leaf node outside!
  * 注意：用了FindLeafPage之后一定要unlatch叶结点，否则下次latch该结点会堵塞！
  */
+/*
+调用：insert_entry
+
+*/
 std::pair<IxNodeHandle *, bool> IxIndexHandle::find_leaf_page(
     const char *key, Operation operation, Transaction *transaction,
     bool find_first) {
@@ -304,6 +314,11 @@ bool IxIndexHandle::get_value(const char *key, std::vector<Rid> *result,
  * 注意：本函数执行完毕后，原node和new node都需要在函数外面进行unpin
  */
 // TODO OK!
+
+/*
+调用：insert_entry
+
+*/
 IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
   // Todo:
   // 1. 将原结点的键值对平均分配，右半部分分裂为新的右兄弟结点
@@ -367,6 +382,10 @@ IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
  * @note 本函数执行完毕后，new node和old node都需要在函数外面进行unpin
  */
 
+/*
+
+调用：insert_entry
+*/
 void IxIndexHandle::insert_into_parent(IxNodeHandle *old_node, const char *key,
                                        IxNodeHandle *new_node,
                                        Transaction *transaction) {
@@ -527,6 +546,8 @@ bool IxIndexHandle::delete_entry(const char *key, Transaction *transaction) {
  * @note User needs to first find the sibling of input page.
  * If sibling's size + input page's size >= 2 * page's minsize, then
  * redistribute. Otherwise, merge(Coalesce).
+ *
+ * delete_entry
  */
 bool IxIndexHandle::coalesce_or_redistribute(IxNodeHandle *node,
                                              Transaction *transaction,
@@ -581,6 +602,10 @@ bool IxIndexHandle::coalesce_or_redistribute(IxNodeHandle *node,
   return true;
 }
 
+/*
+
+coalesce_or_redistribute
+*/
 bool IxIndexHandle::adjust_root(IxNodeHandle *old_root_node) {
   // Todo:
   // 1.
@@ -664,6 +689,8 @@ bool IxIndexHandle::adjust_root(IxNodeHandle *old_root_node) {
  * index=0，则neighbor是node后继结点，表示：node(left)      neighbor(right)
  * index>0，则neighbor是node前驱结点，表示：neighbor(left)  node(right)
  * 注意更新parent结点的相关kv对
+ *
+ * coalesce_or_redistribute
  */
 void IxIndexHandle::redistribute(IxNodeHandle *bro, IxNodeHandle *node,
                                  IxNodeHandle *parent, int index) {
@@ -957,6 +984,9 @@ IxNodeHandle *IxIndexHandle::create_node() {
  * @brief 从node开始更新其父节点的第一个key，一直向上更新直到根节点
  *
  * @param node
+ *
+ * 调用：insert_entry
+ * delete_entry
  */
 void IxIndexHandle::maintain_parent(IxNodeHandle *node) {
   IxNodeHandle *curr = node;
