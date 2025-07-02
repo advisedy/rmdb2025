@@ -93,7 +93,9 @@ class UpdateExecutor : public AbstractExecutor {
                  index.cols[i].len);
           off += index.cols[i].len;
         }
-        if (tree->have_key(key, context_->txn_)) {
+        Rid new_rid;
+        bool res = tree->have_key(key, new_rid, context_->txn_);
+        if (res && new_rid == rid) {
           delete[] key;
           throw InternalError("update error");
         }

@@ -184,12 +184,12 @@ class IxNodeHandle {
 
   int Compare(const char *a, const char *b) const { return compare_key(a, b); }
 
-  bool have_key(const char *key) {
+  int have_key(const char *key) {
     auto pos = lower_bound(key);
     if (pos < get_size() && (compare_key(key, get_key(pos)) == 0)) {
-      return true;
+      return pos;
     }
-    return false;
+    return -1;
     // if (pos >= page_hdr->num_key || (compare_key(key, get_key(pos)) != 0)) {
     // return false;
     // }
@@ -267,7 +267,7 @@ class IxIndexHandle {
 
   Iid leaf_begin() const;
 
-  bool have_key(const char *key, Transaction *transaction);
+  bool have_key(const char *key, Rid &value, Transaction *transaction);
 
  private:
   // 辅助函数
