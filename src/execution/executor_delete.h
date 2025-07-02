@@ -59,6 +59,8 @@ class DeleteExecutor : public AbstractExecutor {
         if (tree->have_key(key, context_->txn_)) {
           delete[] key;
           throw InternalError("delete error 没有");
+        } else {
+          tree->delete_entry(key, context_->txn_);
         }
         delete[] key;
       }
