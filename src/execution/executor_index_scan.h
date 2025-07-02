@@ -124,10 +124,10 @@ class IndexScanExecutor : public AbstractExecutor {
         case OP_LT:
           set_min(key, pos + 1);
           upper = tree->lower_bound(key);
-          if (pos > 0) {
-            set_min(key, pos);
-            lower = tree->lower_bound(key);
-          }
+          //   if (pos > 0) {
+          set_min(key, pos);
+          lower = tree->lower_bound(key);
+          //   }
           //   lower = tree->leaf_begin();
           //   upper = tree->leaf_end();
           break;
