@@ -20,7 +20,7 @@ void IxScan::next() {
   assert(node->is_leaf_page());
   assert(iid_.slot_no < node->get_size());
   // increment slot no
-  std::cout << "next\n";
+  //   std::cout << "next\n";
   iid_.slot_no++;
   if (iid_.page_no != ih_->file_hdr_->last_leaf_ &&
       iid_.slot_no == node->get_size()) {
