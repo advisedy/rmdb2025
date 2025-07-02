@@ -10,13 +10,9 @@ See the Mulan PSL v2 for more details. */
 
 #pragma once
 
-#include <readline/readline.h>
-
-#include <optional>
-
+#include "execution/executor_cond_help.h"
 #include "ix_defs.h"
 #include "transaction/transaction.h"
-
 enum class Operation {
   FIND = 0,
   INSERT,
@@ -25,37 +21,17 @@ enum class Operation {
 
 static const bool binary_search = false;
 
-inline int ix_compare(const char *a, const char *b, ColType type, int col_len) {
-  switch (type) {
-    case TYPE_INT: {
-      int ia = *(int *)a;
-      int ib = *(int *)b;
-      return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
-    }
-    case TYPE_FLOAT: {
-      float fa = *(float *)a;
-      float fb = *(float *)b;
-      return (fa < fb) ? -1 : ((fa > fb) ? 1 : 0);
-    }
-    case TYPE_STRING:
-      return memcmp(a, b, col_len);
-    default:
-      throw InternalError("Unexpected data type");
-  }
-}
-
 inline int ix_compare(const char *a, const char *b,
                       const std::vector<ColType> &col_types,
                       const std::vector<int> &col_lens) {
   int offset = 0;
   for (size_t i = 0; i < col_types.size(); ++i) {
-    int res = ix_compare(a + offset, b + offset, col_types[i], col_lens[i]);
+    int res = EC::compare(a + offset, b + offset, col_types[i], col_lens[i]);
     if (res != 0) return res;
     offset += col_lens[i];
   }
   return 0;
 }
-
 /* 管理B+树中的每个节点 */
 class IxNodeHandle {
   friend class IxIndexHandle;
@@ -80,11 +56,9 @@ class IxNodeHandle {
     rids = reinterpret_cast<Rid *>(keys + file_hdr->keys_size_);
   }
 
-  inline bool isSafe(Operation operation);
+  int get_size() { return page_hdr->num_key; }
 
-  inline int get_size() { return page_hdr->num_key; }
-
-  inline void set_size(int size) { page_hdr->num_key = size; }
+  void set_size(int size) { page_hdr->num_key = size; }
 
   int get_max_size() { return file_hdr->btree_order_ + 1; }
 
@@ -97,41 +71,35 @@ class IxNodeHandle {
 
   page_id_t get_page_no() { return page->get_page_id().page_no; }
 
-  inline PageId get_page_id() { return page->get_page_id(); }
+  PageId get_page_id() { return page->get_page_id(); }
 
   page_id_t get_next_leaf() { return page_hdr->next_leaf; }
 
   page_id_t get_prev_leaf() { return page_hdr->prev_leaf; }
 
-  inline page_id_t get_parent_page_no() { return page_hdr->parent; }
+  page_id_t get_parent_page_no() { return page_hdr->parent; }
 
-  inline bool is_leaf_page() { return page_hdr->is_leaf; }
+  bool is_leaf_page() { return page_hdr->is_leaf; }
 
-  inline bool is_internal_page() { return !page_hdr->is_leaf; }
+  bool is_internal_page() { return !is_leaf_page(); }
 
-  inline bool is_root_page() { return get_parent_page_no() == IX_NO_PAGE; }
+  bool is_root_page() { return get_parent_page_no() == INVALID_PAGE_ID; }
 
-  inline void set_next_leaf(page_id_t page_no) {
-    page_hdr->next_leaf = page_no;
-  }
+  void set_next_leaf(page_id_t page_no) { page_hdr->next_leaf = page_no; }
 
-  inline void set_prev_leaf(page_id_t page_no) {
-    page_hdr->prev_leaf = page_no;
-  }
+  void set_prev_leaf(page_id_t page_no) { page_hdr->prev_leaf = page_no; }
 
-  inline void set_parent_page_no(page_id_t parent) {
-    page_hdr->parent = parent;
-  }
+  void set_parent_page_no(page_id_t parent) { page_hdr->parent = parent; }
 
-  inline char *get_key(int key_idx) const {
+  char *get_key(int key_idx) const {
     return keys + key_idx * file_hdr->col_tot_len_;
   }
 
-  inline Rid *get_rid(int rid_idx) const { return &rids[rid_idx]; }
+  Rid *get_rid(int rid_idx) const { return &rids[rid_idx]; }
 
-  inline char *get_last_key() { get_key(get_size() - 1); }
+  char *get_last_key() { return get_key(get_size() - 1); }
 
-  inline Rid *get_last_rid() { get_rid(get_size() - 1); }
+  Rid *get_last_rid() { return get_rid(get_size() - 1); }
 
   void set_key(int key_idx, const char *key) {
     memcpy(keys + key_idx * file_hdr->col_tot_len_, key,
@@ -152,13 +120,13 @@ class IxNodeHandle {
 
   std::pair<int, int> insert(const char *key, const Rid &value);
 
+  void insert_pair(int pos, const char *key, const Rid *rid) {
+    insert_pairs(pos, key, rid, 1);
+  }
+
   // 用于在结点中的指定位置插入单个键值对
   void insert_pair(int pos, const char *key, const Rid &rid) {
     insert_pairs(pos, key, &rid, 1);
-  }
-
-  void insert_pair(int pos, const char *key, const Rid *rid) {
-    insert_pairs(pos, key, rid, 1);
   }
 
   void erase_pair(int pos);
@@ -186,7 +154,6 @@ class IxNodeHandle {
    * @return int
    */
   int find_child(IxNodeHandle *child) {
-    // TODO：优化为什么不二分
     int rid_idx;
     for (rid_idx = 0; rid_idx < page_hdr->num_key; rid_idx++) {
       if (get_rid(rid_idx)->page_no == child->get_page_no()) {
@@ -196,15 +163,52 @@ class IxNodeHandle {
     assert(rid_idx < page_hdr->num_key);
     return rid_idx;
   }
+  bool is_full() { return get_size() >= get_max_size(); }
+  /*
 
-  inline int Compare(const char *a, const char *b) const {
+  inline int ix_compare(const char *a, const char *b,
+                      const std::vector<ColType> &col_types,
+                      const std::vector<int> &col_lens) {
+  int offset = 0;
+  for (size_t i = 0; i < col_types.size(); ++i) {
+    int res = ix_compare(a + offset, b + offset, col_types[i], col_lens[i]);
+    if (res != 0) return res;
+    offset += col_lens[i];
+  }
+  return 0;
+}
+  */
+  int compare_key(const char *a, const char *b) const {
     return ix_compare(a, b, file_hdr->col_types_, file_hdr->col_lens_);
   }
 
-  inline bool isFull() { return page_hdr->num_key == get_max_size(); }
+  int Compare(const char *a, const char *b) const { return compare_key(a, b); }
+
+  bool have_key(const char *key) {
+    auto pos = lower_bound(key);
+    if (pos < get_size() && (compare_key(key, get_key(pos)) == 0)) {
+      return true;
+    }
+    return false;
+    // if (pos >= page_hdr->num_key || (compare_key(key, get_key(pos)) != 0)) {
+    // return false;
+    // }
+    // return true;
+  }
 };
 
 /* B+树 */
+
+/*
+他的作用：
+1.
+2.
+3.
+4.
+5.
+6.
+
+*/
 class IxIndexHandle {
   friend class IxScan;
   friend class IxManager;
@@ -230,10 +234,8 @@ class IxIndexHandle {
                                                  Transaction *transaction,
                                                  bool find_first = false);
 
-  // check unique
-  bool is_unique(const char *key, Rid &value, Transaction *transaction);
-
   // for insert
+  // OK
   page_id_t insert_entry(const char *key, const Rid &value,
                          Transaction *transaction);
 
@@ -248,7 +250,6 @@ class IxIndexHandle {
   bool coalesce_or_redistribute(IxNodeHandle *node,
                                 Transaction *transaction = nullptr,
                                 bool *root_is_latched = nullptr);
-
   bool adjust_root(IxNodeHandle *old_root_node);
 
   void redistribute(IxNodeHandle *neighbor_node, IxNodeHandle *node,
@@ -291,7 +292,10 @@ class IxIndexHandle {
   // for index test
   Rid get_rid(const Iid &iid) const;
 
-  inline int Compare(const char *a, const char *b) const {
+  int compare_key(const char *a, const char *b) const {
     return ix_compare(a, b, file_hdr_->col_types_, file_hdr_->col_lens_);
   }
+  int Compare(const char *a, const char *b) const { return compare_key(a, b); }
+  //   void set_prev_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
+  //   void set_next_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
 };
