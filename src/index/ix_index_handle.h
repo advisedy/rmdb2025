@@ -82,6 +82,8 @@ class IxNodeHandle {
 
   bool is_leaf_page() { return page_hdr->is_leaf; }
 
+  bool is_internal_page() { return !is_leaf_page(); }
+
   bool is_root_page() { return get_parent_page_no() == INVALID_PAGE_ID; }
 
   void set_next_leaf(page_id_t page_no) { page_hdr->next_leaf = page_no; }
@@ -95,6 +97,10 @@ class IxNodeHandle {
   }
 
   Rid *get_rid(int rid_idx) const { return &rids[rid_idx]; }
+
+  char *get_last_key() { return get_key(get_size() - 1); }
+
+  Rid *get_last_rid() { return get_rid(get_size() - 1); }
 
   void set_key(int key_idx, const char *key) {
     memcpy(keys + key_idx * file_hdr->col_tot_len_, key,
@@ -114,6 +120,10 @@ class IxNodeHandle {
   bool leaf_lookup(const char *key, Rid **value);
 
   std::pair<int, int> insert(const char *key, const Rid &value);
+
+  void insert_pair(int pos, const char *key, const Rid *rid) {
+    insert_pairs(pos, key, rid, 1);
+  }
 
   // 用于在结点中的指定位置插入单个键值对
   void insert_pair(int pos, const char *key, const Rid &rid) {
@@ -154,7 +164,7 @@ class IxNodeHandle {
     assert(rid_idx < page_hdr->num_key);
     return rid_idx;
   }
-
+  bool is_full() { return get_size() >= get_max_size(); }
   /*
 
   inline int ix_compare(const char *a, const char *b,
@@ -279,6 +289,9 @@ class IxIndexHandle {
   // for index test
   Rid get_rid(const Iid &iid) const;
 
+  int compare_key(const char *a, const char *b) const {
+    return ix_compare(a, b, file_hdr_->col_types_, file_hdr_->col_lens_);
+  }
   //   void set_prev_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
   //   void set_next_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
 };
