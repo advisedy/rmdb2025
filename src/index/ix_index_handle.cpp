@@ -33,9 +33,9 @@ int IxNodeHandle::lower_bound(const char *target) const {
   // 可以采用多种查找方式，如顺序遍历、二分查找等；使用ix_compare()函数进行比较
   int l = -1, r = page_hdr->num_key;
 
-  while (l + 1 != r) {
+  while (l + 1 < r) {
     int mid = (l + r) / 2;
-    if (compare_key(target, get_key(mid)) < 0) {
+    if (compare_key(get_key(mid), target) < 0) {
       l = mid;
     } else {
       r = mid;
@@ -57,12 +57,10 @@ int IxNodeHandle::upper_bound(const char *target) const {
   // 提示:
   // 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
   int l = 0, r = page_hdr->num_key;
-  if (l >= r) {
-    return 1;
-  }
-  while (l + 1 != r) {
+
+  while (l + 1 < r) {
     int mid = (l + r) / 2;
-    if (compare_key(target, get_key(mid)) <= 0) {
+    if (compare_key(get_key(mid), target) <= 0) {
       l = mid;
     } else {
       r = mid;
@@ -214,6 +212,7 @@ void IxNodeHandle::erase_pair(int pos) {
   auto rid_len = sizeof(Rid);
   int num = page_hdr->num_key - pos - 1;
   memset(cur_key, 0, key_len);
+  memset(cur_rid, 0, rid_len);
   memmove(cur_key, cur_key + key_len, key_len * num);
   memmove(cur_rid, cur_rid + 1,
           rid_len * num);  // TMD所以这个地方也有问题，应该是+1啊!!!
