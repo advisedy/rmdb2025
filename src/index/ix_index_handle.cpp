@@ -19,29 +19,22 @@ IxFileHdr这个里面存了key的cols，所以我们结合这个可以得到key
 
 */
 
-/**
- * @brief 在当前node中查找第一个>=target的key_idx
- *
- * @return
- * key_idx，范围为[0,num_key)，如果返回的key_idx=num_key，则表示target大于最后一个key
- * @note 返回key index（同时也是rid index），作为slot no
- */
 int IxNodeHandle::lower_bound(const char *target) const {
   // Todo:
   // 查找当前节点中第一个大于等于target的key，并返回key的位置给上层
   // 提示:
   // 可以采用多种查找方式，如顺序遍历、二分查找等；使用ix_compare()函数进行比较
-  int l = -1, r = page_hdr->num_key;
-
-  while (l + 1 < r) {
-    int mid = (l + r) / 2;
-    if (compare_key(get_key(mid), target) < 0) {
-      l = mid;
-    } else {
+  int l = 0, r = page_hdr->num_key;
+  while (l < r) {
+    int mid = l + r >> 1;
+    int cmp = Compare(target, get_key(mid));
+    if (cmp <= 0) {
       r = mid;
+    } else {
+      l = mid + 1;
     }
   }
-  return r;
+  return l;
 }
 
 /**
@@ -56,18 +49,17 @@ int IxNodeHandle::upper_bound(const char *target) const {
   // 查找当前节点中第一个大于target的key，并返回key的位置给上层
   // 提示:
   // 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
-  int l = 0, r = page_hdr->num_key;
-
-  while (l + 1 < r) {
-    int mid = (l + r) / 2;
-    if (compare_key(get_key(mid), target) <= 0) {
-      l = mid;
-    } else {
+  int l = 1, r = page_hdr->num_key;
+  while (l < r) {
+    int mid = l + r >> 1;
+    int cmp = Compare(target, get_key(mid));
+    if (cmp < 0) {
       r = mid;
+    } else {
+      l = mid + 1;
     }
-    // std::cout << l << " " << r << std::endl;
   }
-  return r;
+  return l;
 }
 
 /**
@@ -84,13 +76,11 @@ bool IxNodeHandle::leaf_lookup(const char *key, Rid **value) {
   // 2. 判断目标key是否存在
   // 3. 如果存在，获取key对应的Rid，并赋值给传出参数value
   // 提示：可以调用lower_bound()和get_rid()函数。
-  if (!have_key(key)) {
+  int pos = lower_bound(key);
+  if (pos == page_hdr->num_key || Compare(key, get_key(pos))) {
     return false;
   }
-  auto pos = lower_bound(key);
-  auto *rid = get_rid(pos);
-  *value = rid;
-
+  *value = get_rid(pos);
   return true;
 }
 
@@ -104,13 +94,7 @@ page_id_t IxNodeHandle::internal_lookup(const char *key) {
   // 1. 查找当前非叶子节点中目标key所在孩子节点（子树）的位置
   // 2. 获取该孩子节点（子树）所在页面的编号
   // 3. 返回页面编号
-  // std::cout << "internal1\n";
-  // auto pos = upper_bound(key) - 1;
-  // std::cout << "internal2 " << pos << std::endl;
   return value_at(upper_bound(key) - 1);
-  // auto *rid = get_rid(pos);
-  // return rid->page_no;
-  //   return -1;
 }
 
 /**
@@ -135,30 +119,28 @@ void IxNodeHandle::insert_pairs(int pos, const char *key, const Rid *rid,
   // 2. 通过key获取n个连续键值对的key值，并把n个key值插入到pos位置
   // 3. 通过rid获取n个连续键值对的rid值，并把n个rid值插入到pos位置
   // 4. 更新当前节点的键数量
-
-  // pos不合法
-  if (pos < 0 || pos > get_size()) {
-    return;
+  // 检查 pos 的合法性
+  if (pos < 0 || pos > page_hdr->num_key) {
+    throw IndexEntryNotFoundError();
   }
 
-  int num = page_hdr->num_key - pos;
-  int key_len = file_hdr->col_tot_len_;
-  auto cur_key = get_key(pos);
-  // std::cout << "here2 1\n";
-  if (num) {
-    memmove(cur_key + key_len * n, cur_key, key_len * num);
-  }
-  memcpy(cur_key, key, key_len * n);
+  // 获取当前键和 RID 的指针
+  auto &&cur_key = get_key(pos);
+  auto &&cur_rid = get_rid(pos);
+  auto &&num_keys = page_hdr->num_key;
+  auto &&cols_len = file_hdr->col_tot_len_;
 
-  unsigned long rid_len = sizeof(Rid);
-  auto cur_rid = get_rid(pos);
-  if (num) {
-    // memmove(cur_rid + rid_len * n, cur_rid, rid_len * num);
-    // 我超了，这个地方是加n，不是加n*rid_len啊!!!!!!!!!!!!!
-    memmove(cur_rid + n, cur_rid, rid_len * num);
+  // 腾出 (num_keys - pos) 个空间
+  if (pos < num_keys) {
+    memmove(cur_key + n * cols_len, cur_key, (num_keys - pos) * cols_len);
+    memmove(cur_rid + n, cur_rid, (num_keys - pos) * sizeof(Rid));
   }
-  memcpy(cur_rid, rid, rid_len * n);
 
+  // 拷贝 n 个键值对
+  memcpy(cur_key, key, n * cols_len);
+  memcpy(cur_rid, rid, n * sizeof(Rid));
+
+  // 更新键数量
   page_hdr->num_key += n;
 }
 
@@ -167,7 +149,7 @@ void IxNodeHandle::insert_pairs(int pos, const char *key, const Rid *rid,
  * 函数返回插入后的键值对数量
  *
  * @param (key, value) 要插入的键值对
- * @return int 键值对数量
+ * @return int 键值对数量 int 插入的位置
  */
 std::pair<int, int> IxNodeHandle::insert(const char *key, const Rid &value) {
   // Todo:
@@ -175,21 +157,12 @@ std::pair<int, int> IxNodeHandle::insert(const char *key, const Rid &value) {
   // 2. 如果key重复则不插入
   // 3. 如果key不重复则插入键值对
   // 4. 返回完成插入操作之后的键值对数量
-  std::cout << "here1 0\n";
-
-  if (!have_key(key)) {
-    std::cout << "here1 1\n";
-
-    auto pos = lower_bound(key);
-    std::cout << "here1 3\n";
-
-    // insert_pairs(pos, key, &value, 1);
-    insert_pair(pos, key, value);
-    return {page_hdr->num_key, pos};
+  auto &&pos = lower_bound(key);
+  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
+    return {page_hdr->num_key, -1};
   }
-  return {page_hdr->num_key, -1};
-
-  std::cout << "here1 2\n";
+  insert_pair(pos, key, value);
+  return {page_hdr->num_key, pos};
 }
 
 /**
@@ -203,39 +176,39 @@ void IxNodeHandle::erase_pair(int pos) {
   // 2. 删除该位置的rid
   // 3. 更新结点的键值对数量
   if (pos < 0 || pos >= page_hdr->num_key) {
-    return;
+    throw IndexEntryNotFoundError();
   }
 
-  auto *cur_key = get_key(pos);
-  auto *cur_rid = get_rid(pos);
-  auto key_len = file_hdr->col_tot_len_;
-  auto rid_len = sizeof(Rid);
-  int num = page_hdr->num_key - pos - 1;
-  memset(cur_key, 0, key_len);
-  memset(cur_rid, 0, rid_len);
-  memmove(cur_key, cur_key + key_len, key_len * num);
-  memmove(cur_rid, cur_rid + 1,
-          rid_len * num);  // TMD所以这个地方也有问题，应该是+1啊!!!
-  page_hdr->num_key -= 1;
+  // 获取当前键和 RID 的指针
+  auto &&cur_key = get_key(pos);
+  auto &&cur_rid = get_rid(pos);
+  auto &&num_keys = page_hdr->num_key;
+  auto &&cols_len = file_hdr->col_tot_len_;
+
+  // 腾出 1 个空间
+  memmove(cur_key, cur_key + cols_len, (num_keys - pos - 1) * cols_len);
+  memmove(cur_rid, cur_rid + 1, (num_keys - pos - 1) * sizeof(Rid));
+
+  // 更新键数量
+  --page_hdr->num_key;
 }
 
 /**
  * @brief 用于在结点中删除指定key的键值对。函数返回删除后的键值对数量
  *
  * @param key 要删除的键值对key值
- * @return 完成删除操作后的键值对数量
+ * @return 完成删除操作后的键值对数量 / 移除位置
  */
 std::pair<int, int> IxNodeHandle::remove(const char *key) {
   // Todo:
   // 1. 查找要删除键值对的位置
   // 2. 如果要删除的键值对存在，删除键值对
   // 3. 返回完成删除操作后的键值对数量
-  auto pos = lower_bound(key);
-  if (compare_key(key, get_key(pos)) == 0) {
+  auto &&pos = lower_bound(key);
+  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
     erase_pair(pos);
-    return {page_hdr->num_key, pos};
   }
-  return {page_hdr->num_key, -1};
+  return {page_hdr->num_key, pos};
 }
 
 IxIndexHandle::IxIndexHandle(DiskManager *disk_manager,
@@ -275,11 +248,11 @@ std::pair<IxNodeHandle *, bool> IxIndexHandle::find_leaf_page(
   // 3. 找到包含该key值的叶子结点停止查找，并返回叶子节点
 
   auto *node_handle = fetch_node(file_hdr_->root_page_);
-  std::cout << "findleaf_root_page" << file_hdr_->root_page_ << std::endl;
+  // std::cout << "findleaf_root_page" << file_hdr_->root_page_ << std::endl;
   // if (node_handle == nullptr) {
   //   return std::make_pair(nullptr, false);
   // }
-  std::cout << "is_leaf：" << node_handle->is_leaf_page() << std::endl;
+  // std::cout << "is_leaf：" << node_handle->is_leaf_page() << std::endl;
   while (!node_handle->is_leaf_page()) {
     auto next_page_id = node_handle->internal_lookup(key);
     buffer_pool_manager_->unpin_page(node_handle->get_page_id(), false);
@@ -330,6 +303,7 @@ bool IxIndexHandle::get_value(const char *key, std::vector<Rid> *result,
  * @note need to unpin the new node outside
  * 注意：本函数执行完毕后，原node和new node都需要在函数外面进行unpin
  */
+// TODO OK!
 IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
   // Todo:
   // 1. 将原结点的键值对平均分配，右半部分分裂为新的右兄弟结点
@@ -342,10 +316,11 @@ IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
 
   auto *new_node = create_node();
 
+  int pos = node->get_min_size();
+
+  new_node->page_hdr->num_key = 0;
   new_node->page_hdr->is_leaf = node->page_hdr->is_leaf;
   new_node->page_hdr->parent = node->page_hdr->parent;
-  new_node->page_hdr->num_key = 0;
-  int pos = node->get_min_size();
   new_node->insert_pairs(0, node->get_key(pos), node->get_rid(pos),
                          node->get_size() - pos);
   node->set_size(pos);
@@ -367,6 +342,7 @@ IxNodeHandle *IxIndexHandle::split(IxNodeHandle *node) {
     return new_node;
   }
 
+  // if (new_node->is_internal_page())
   for (int i = 0; i < new_node->get_size(); i++) {
     maintain_child(new_node, i);
   }

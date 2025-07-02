@@ -182,6 +182,8 @@ class IxNodeHandle {
     return ix_compare(a, b, file_hdr->col_types_, file_hdr->col_lens_);
   }
 
+  int Compare(const char *a, const char *b) const { return compare_key(a, b); }
+
   bool have_key(const char *key) {
     auto pos = lower_bound(key);
     if (pos < get_size() && (compare_key(key, get_key(pos)) == 0)) {
@@ -291,6 +293,7 @@ class IxIndexHandle {
   int compare_key(const char *a, const char *b) const {
     return ix_compare(a, b, file_hdr_->col_types_, file_hdr_->col_lens_);
   }
+  int Compare(const char *a, const char *b) const { return compare_key(a, b); }
   //   void set_prev_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
   //   void set_next_leaf(IxNodeHandle *node, IxNodeHandle *node2) {}
 };
