@@ -75,6 +75,7 @@ class UpdateExecutor : public AbstractExecutor {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
       auto new_record = std::make_unique<RmRecord>(record->size);
+      new_record->SetData(record->data);
       apply(new_record.get());
 
       // 检测key是否已经存在
@@ -88,7 +89,7 @@ class UpdateExecutor : public AbstractExecutor {
         char *key = new char[len];
         int off = 0;
         for (size_t i = 0; i < index.col_num; i++) {
-          memcpy(key + off, record->data + index.cols[i].offset,
+          memcpy(key + off, new_record->data + index.cols[i].offset,
                  index.cols[i].len);
           off += index.cols[i].len;
         }
@@ -114,7 +115,7 @@ class UpdateExecutor : public AbstractExecutor {
         delete[] new_key;
       }
 
-      fh_->update_record(rid, record->data, context_);
+      fh_->update_record(rid, new_record->data, context_);
       // auto write_record =
       //     new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *record);
       // context_->txn_->append_write_record(write_record);
