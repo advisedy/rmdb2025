@@ -73,6 +73,8 @@ class InsertExecutor : public AbstractExecutor {
       delete[] key;
     }
 
+    rid_ = fh_->insert_record(rec.data, context_);
+
     // Insert into index
     for (size_t i = 0; i < tab_.indexes.size(); ++i) {
       auto &index = tab_.indexes[i];
@@ -91,7 +93,6 @@ class InsertExecutor : public AbstractExecutor {
     }
 
     // Insert into record file
-    rid_ = fh_->insert_record(rec.data, context_);
 
     auto *write_record =
         new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
