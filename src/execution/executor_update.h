@@ -95,7 +95,7 @@ class UpdateExecutor : public AbstractExecutor {
         }
         Rid new_rid;
         bool res = tree->have_key(key, new_rid, context_->txn_);
-        if (res && new_rid == rid) {
+        if (res && new_rid != rid) {
           delete[] key;
           throw InternalError("update error");
         }
