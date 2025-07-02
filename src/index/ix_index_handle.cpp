@@ -992,3 +992,17 @@ void IxIndexHandle::maintain_child(IxNodeHandle *node, int child_idx) {
     buffer_pool_manager_->unpin_page(child->get_page_id(), true);
   }
 }
+
+bool IxIndexHandle::have_key(const char *key, Transaction *transaction) {
+  auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
+  bool res;
+  int pos = node->lower_bound(key);
+  if (pos < node->get_size() && Compare(node->get_key(pos), key) == 0) {
+    res = false;
+  } else {
+    res = true;
+  }
+  // bool res = node->have_key(key);
+  buffer_pool_manager_->unpin_page(node->get_page_id(), false);
+  return res;
+}
