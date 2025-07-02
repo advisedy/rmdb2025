@@ -48,6 +48,15 @@ class UpdateExecutor : public AbstractExecutor {
     }
   }
 
+  // 把record的值赋给key
+  void set_value(char *key, RmRecord *record, IndexMeta &index) {
+    int off = 0;
+    for (auto &col : index.cols) {
+      memcpy(key + off, record->data + col.offset, col.len);
+      off += col.len;
+    }
+  }
+
  public:
   UpdateExecutor(SmManager *sm_manager, const std::string &tab_name,
                  std::vector<SetClause> set_clauses,
@@ -65,7 +74,46 @@ class UpdateExecutor : public AbstractExecutor {
   std::unique_ptr<RmRecord> Next() override {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
-      apply(record.get());
+      auto new_record = std::make_unique<RmRecord>(record->size);
+      apply(new_record.get());
+
+      // 检测key是否已经存在
+      for (size_t i = 0; i < tab_.indexes.size(); i++) {
+        IndexMeta index = tab_.indexes[i];
+        auto ix_manager = sm_manager_->get_ix_manager();
+        auto ix_name = ix_manager->get_index_name(tab_name_, index.cols);
+        auto *tree = sm_manager_->ihs_.at(ix_name).get();
+
+        int len = index.col_tot_len;
+        char *key = new char[len];
+        int off = 0;
+        for (size_t i = 0; i < index.col_num; i++) {
+          memcpy(key + off, record->data + index.cols[i].offset,
+                 index.cols[i].len);
+          off += index.cols[i].len;
+        }
+        if (tree->have_key(key, context_->txn_)) {
+          delete[] key;
+          throw InternalError("update error");
+        }
+        delete[] key;
+      }
+
+      for (auto &index : tab_.indexes) {
+        auto ix_manager = sm_manager_->get_ix_manager();
+        auto ix_name = ix_manager->get_index_name(tab_name_, index.cols);
+        auto *tree = sm_manager_->ihs_.at(ix_name).get();
+        int len = index.col_tot_len;
+        char *key = new char[len];
+        char *new_key = new char[len];
+        set_value(key, record.get(), index);
+        set_value(new_key, new_record.get(), index);
+        tree->delete_entry(key, context_->txn_);
+        tree->insert_entry(new_key, rid, context_->txn_);
+        delete[] key;
+        delete[] new_key;
+      }
+
       fh_->update_record(rid, record->data, context_);
       // auto write_record =
       //     new WriteRecord(WType::UPDATE_TUPLE, tab_name_, rid, *record);

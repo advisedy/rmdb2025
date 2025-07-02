@@ -41,6 +41,28 @@ class DeleteExecutor : public AbstractExecutor {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
 
+      // 检测key是否已经存在
+      for (size_t i = 0; i < tab_.indexes.size(); i++) {
+        IndexMeta index = tab_.indexes[i];
+        auto ix_manager = sm_manager_->get_ix_manager();
+        auto ix_name = ix_manager->get_index_name(tab_name_, index.cols);
+        auto *tree = sm_manager_->ihs_.at(ix_name).get();
+
+        int len = index.col_tot_len;
+        char *key = new char[len];
+        int off = 0;
+        for (size_t i = 0; i < index.col_num; i++) {
+          memcpy(key + off, record->data + index.cols[i].offset,
+                 index.cols[i].len);
+          off += index.cols[i].len;
+        }
+        if (tree->have_key(key, context_->txn_)) {
+          delete[] key;
+          throw InternalError("delete error 没有");
+        }
+        delete[] key;
+      }
+
       fh_->delete_record(rid, context_);
 
       auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid);

@@ -1049,3 +1049,10 @@ void IxIndexHandle::maintain_child(IxNodeHandle *node, int child_idx) {
     buffer_pool_manager_->unpin_page(child->get_page_id(), true);
   }
 }
+
+bool IxIndexHandle::have_key(const char *key, Transaction *transaction) {
+  auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
+  bool res = node->have_key(key);
+  buffer_pool_manager_->unpin_page(node->get_page_id(), false);
+  return res;
+}
