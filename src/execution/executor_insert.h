@@ -51,8 +51,6 @@ class InsertExecutor : public AbstractExecutor {
       val.init_raw(col.len);
       memcpy(rec.data + col.offset, val.raw->data, col.len);
     }
-    // Insert into record file
-    rid_ = fh_->insert_record(rec.data, context_);
 
     // 检测key是否已经存在
     for (size_t i = 0; i < tab_.indexes.size(); i++) {
@@ -91,6 +89,9 @@ class InsertExecutor : public AbstractExecutor {
       }
       ih->insert_entry(key, rid_, context_->txn_);
     }
+
+    // Insert into record file
+    rid_ = fh_->insert_record(rec.data, context_);
 
     auto *write_record =
         new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
