@@ -136,6 +136,9 @@ class IndexScanExecutor : public AbstractExecutor {
     } else {
       int pos = conds2_.size() - 1;
       switch (conds2_.back().op) {
+        case OP_EQ:
+
+          break;
         case OP_GE:
           //   set_min(key, pos + 1);
           //   lower = tree->lower_bound(key);
