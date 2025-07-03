@@ -171,7 +171,7 @@ class IndexScanExecutor : public AbstractExecutor {
           //   upper = tree->leaf_end();
           break;
         default:
-          //   assert(0);
+          assert(0);
           break;
       }
     }
