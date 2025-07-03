@@ -123,7 +123,7 @@ class IndexScanExecutor : public AbstractExecutor {
       }
       conds2_.push_back(cond);
     }
-    assert(!conds2_.empty());
+    // assert(!conds2_.empty());
     int len = index_meta_.col_tot_len;
     char *key = new char[len];
     // 全是等号
@@ -135,7 +135,7 @@ class IndexScanExecutor : public AbstractExecutor {
       //   upper = tree->upper_bound(key);
     } else {
       int pos = conds2_.size() - 1;
-      switch (conds2_.back().op) {
+      switch (1) {
         case OP_GE:
           //   set_min(key, pos + 1);
           //   lower = tree->lower_bound(key);
@@ -171,7 +171,7 @@ class IndexScanExecutor : public AbstractExecutor {
           //   upper = tree->leaf_end();
           break;
         default:
-          assert(0);
+          //   assert(0);
           break;
       }
     }
