@@ -174,8 +174,7 @@ class IndexScanExecutor : public AbstractExecutor {
             set_min(key, pos);
             lower = tree->lower_bound(key);
           }
-          //   lower = tree->leaf_begin();
-          //   upper = tree->leaf_end();
+
           break;
         default:
           assert(0);
