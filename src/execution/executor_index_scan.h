@@ -146,34 +146,34 @@ class IndexScanExecutor : public AbstractExecutor {
         case OP_GE:
           set_min(key, pos + 1);
           lower = tree->lower_bound(key);
-          if (pos > 0) {
-            set_max(key, pos);
-            upper = tree->upper_bound(key);
-          }
+          //   if (pos > 0) {
+          set_max(key, pos);
+          upper = tree->upper_bound(key);
+          //   }
           break;
         case OP_GT:
           set_max(key, pos + 1);
           lower = tree->upper_bound(key);
-          if (pos > 0) {
-            set_max(key, pos);
-            upper = tree->upper_bound(key);
-          }
+          //   if (pos > 0) {
+          set_max(key, pos);
+          upper = tree->upper_bound(key);
+          //   }
           break;
         case OP_LE:
           set_max(key, pos + 1);
           upper = tree->upper_bound(key);
-          if (pos > 0) {
-            set_min(key, pos);
-            lower = tree->lower_bound(key);
-          }
+          //   if (pos > 0) {
+          set_min(key, pos);
+          lower = tree->lower_bound(key);
+          //   }
           break;
         case OP_LT:
           set_min(key, pos + 1);
           upper = tree->lower_bound(key);
-          if (pos > 0) {
-            set_min(key, pos);
-            lower = tree->lower_bound(key);
-          }
+          //   if (pos > 0) {
+          set_min(key, pos);
+          lower = tree->lower_bound(key);
+          //   }
 
           break;
         default:
