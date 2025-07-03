@@ -298,9 +298,20 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   // std::cout << "4\n";
 
   rm_manager_->destroy_file(tab_name);
-  db_.tabs_.erase(tab_name);
-  // std::cout << "5\n";
 
+  // std::vector<ColMeta> index;
+  auto& table = db_.get_table(tab_name);
+  for (size_t i = 0; i < table.indexes.size(); i++) {
+    auto index = table.indexes[i];
+    auto ix_name = ix_manager_->get_index_name(tab_name, index.cols);
+    auto* ix_handle = get_index_handle(index);
+    if (ihs_.count(ix_name)) {
+      ix_manager_->close_index(ix_handle);
+    }
+    ix_manager_->destroy_index(tab_name, index.cols);
+    ihs_.erase(ix_name);
+  }
+  db_.tabs_.erase(tab_name);
   fhs_.erase(tab_name);
   flush_meta();
 }
