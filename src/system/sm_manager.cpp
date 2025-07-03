@@ -15,10 +15,10 @@ See the Mulan PSL v2 for more details. */
 
 #include <fstream>
 
+#include "execution/executor_cond_help.h"
 #include "index/ix.h"
 #include "record/rm.h"
 #include "record_printer.h"
-
 /**
  * @description: 判断是否为一个文件夹
  * @return {bool} 返回是否为一个文件夹
@@ -290,16 +290,16 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   //    ihs_.erase(index_name);
   //  }
   //  table.indexes.clear();
-  std::cout << "2\n";
+  // std::cout << "2\n";
 
   auto& filehandle = fhs_[tab_name];
-  std::cout << "3\n";
+  // std::cout << "3\n";
   rm_manager_->close_file(filehandle.get());
-  std::cout << "4\n";
+  // std::cout << "4\n";
 
   rm_manager_->destroy_file(tab_name);
   db_.tabs_.erase(tab_name);
-  std::cout << "5\n";
+  // std::cout << "5\n";
 
   fhs_.erase(tab_name);
   flush_meta();
@@ -317,10 +317,12 @@ void SmManager::create_index(const std::string& tab_name,
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
+  int len = 0;
   std::vector<ColMeta> cols;
   auto& table = db_.get_table(tab_name);
   for (auto& name : col_names) {
-    cols.push_back(std::move(table.get_colmeta(name)));
+    cols.push_back(table.get_colmeta(name));
+    len += cols.back().len;
   }
   // std::cout << "push22" << std::endl;
 
@@ -329,51 +331,39 @@ void SmManager::create_index(const std::string& tab_name,
   }
   ix_manager_->create_index(tab_name, cols);
   // std::cout << "create index 2\n";
+
+  // std::cout << ""
+  auto filename = ix_manager_->get_index_name(tab_name, cols);
+
   IndexMeta index_meta;
   index_meta.cols = cols;
   index_meta.tab_name = tab_name;
   index_meta.col_num = cols.size();
-  int len = 0;
-  for (auto& col : cols) {
-    len += col.len;
-  }
   index_meta.col_tot_len = len;
-
-  table.indexes.push_back(std::move(index_meta));
-  auto filename = ix_manager_->get_index_name(tab_name, cols);
-  auto ih = ix_manager_->open_index(tab_name, cols);
-  ihs_[filename] = std::move(ih);
-  // std::cout << ""
 
   // B+树
   auto& filehandle = fhs_[tab_name];
-  auto scan = std::make_unique<RmScan>(filehandle.get());
-  auto& tree = ihs_[filename];
+  auto tree = ix_manager_->open_index(tab_name, cols);
 
   char* key = new char[len];
-
+  auto scan = std::make_unique<RmScan>(filehandle.get());
   for (; !scan->is_end(); scan->next()) {
     auto rid = scan->rid();
     auto record = filehandle->get_record(rid, context);
-    int offset = 0;
-    for (auto& col_meta : cols) {
-      memcpy(key + offset, record->data + col_meta.offset, col_meta.len);
-      offset += col_meta.len;
-    }
+    SV::set_value(key, record.get(), index_meta);
     auto res = tree->insert_entry(key, rid, context->txn_);
-    std::cout << "RES: " << res << std::endl;
     if (res == IX_NO_PAGE) {
-      std::cout << "B+ vaild\n";
       ix_manager_->close_index(tree.get());
       ix_manager_->destroy_index(tab_name, cols);
-      table.indexes.pop_back();
-      ihs_.erase(filename);
+
       delete[] key;
-      return;
+      throw InternalError("create index error : 重复");
     }
   }
   delete[] key;
 
+  table.indexes.push_back(index_meta);
+  ihs_[filename] = std::move(tree);
   flush_meta();
 }
 
