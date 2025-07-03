@@ -300,17 +300,20 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   rm_manager_->destroy_file(tab_name);
 
   // std::vector<ColMeta> index;
-  auto& table = db_.get_table(tab_name);
-  for (size_t i = 0; i < table.indexes.size(); i++) {
-    auto index = table.indexes[i];
-    auto ix_name = ix_manager_->get_index_name(tab_name, index.cols);
-    auto* ix_handle = get_index_handle(index);
-    if (ihs_.count(ix_name)) {
-      ix_manager_->close_index(ix_handle);
-    }
-    ix_manager_->destroy_index(tab_name, index.cols);
-    ihs_.erase(ix_name);
-  }
+
+  // auto& table = db_.get_table(tab_name);
+  // for (size_t i = 0; i < table.indexes.size(); i++) {
+  //   auto index = table.indexes[i];
+  //   auto ix_name = ix_manager_->get_index_name(tab_name, index.cols);
+  //   auto* ix_handle = get_index_handle(index);
+  //   if (ihs_.count(ix_name)) {
+  //     ix_manager_->close_index(ix_handle);
+  //   }
+  //   ix_manager_->destroy_index(tab_name, index.cols);
+  //   if (ihs_.count(ix_name)) {
+  //     ihs_.erase(ix_name);
+  //   }
+  // }
   db_.tabs_.erase(tab_name);
   fhs_.erase(tab_name);
   flush_meta();
@@ -328,6 +331,7 @@ void SmManager::create_index(const std::string& tab_name,
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
+
   int len = 0;
   std::vector<ColMeta> cols;
   auto& table = db_.get_table(tab_name);
@@ -335,11 +339,12 @@ void SmManager::create_index(const std::string& tab_name,
     cols.push_back(table.get_colmeta(name));
     len += cols.back().len;
   }
-  // std::cout << "push22" << std::endl;
 
   if (ix_manager_->exists(tab_name, cols)) {
-    return;
+    // return;
+    throw IndexExistsError(tab_name, col_names);
   }
+
   ix_manager_->create_index(tab_name, cols);
   // std::cout << "create index 2\n";
 
@@ -363,18 +368,12 @@ void SmManager::create_index(const std::string& tab_name,
     auto record = filehandle->get_record(rid, context);
     SV::set_value(key, record.get(), index_meta);
     auto res = tree->insert_entry(key, rid, context->txn_);
-    if (res == IX_NO_PAGE) {
-      ix_manager_->close_index(tree.get());
-      ix_manager_->destroy_index(tab_name, cols);
-
-      delete[] key;
-      throw InternalError("create index error : 重复");
-    }
   }
   delete[] key;
 
   table.indexes.push_back(index_meta);
   ihs_[filename] = std::move(tree);
+
   flush_meta();
 }
 
@@ -390,13 +389,17 @@ void SmManager::drop_index(const std::string& tab_name,
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
-  std::vector<ColMeta> cols;
-  auto& table = db_.get_table(tab_name);
-  for (auto& name : col_names) {
-    cols.push_back(table.get_colmeta(name));
+  auto table = db_.get_table(tab_name);
+  if (!table.is_index(col_names)) {
+    throw IndexNotFoundError(tab_name, col_names);
   }
-
-  drop_index(tab_name, cols, context);
+  auto ix_name = ix_manager_->get_index_name(tab_name, col_names);
+  if (ihs_.count(ix_name)) {
+    ix_manager_->close_index(ihs_[ix_name].get());
+  }
+  ix_manager_->destroy_index(tab_name, col_names);
+  table.indexes.erase(table.get_index_meta(col_names));
+  ihs_.erase(ix_name);
 }
 
 bool cmp_vector(const std::vector<ColMeta>& v1,
@@ -423,32 +426,11 @@ bool cmp_vector(const std::vector<ColMeta>& v1,
  */
 void SmManager::drop_index(const std::string& tab_name,
                            const std::vector<ColMeta>& cols, Context* context) {
-  if (!db_.is_table(tab_name)) {
-    throw TableNotFoundError(tab_name);
+  std::vector<std::string> col_names;
+  for (auto col : cols) {
+    col_names.push_back(col.name);
   }
-  if (!ix_manager_->exists(tab_name, cols)) {
-    std::cout << "no exist index\n";
-    return;
-  }
-  auto ix_name = ix_manager_->get_index_name(tab_name, cols);
-  auto it = ihs_.find(ix_name);
-  if (it == ihs_.end()) {
-    std::cout << "no index handle \n";
-    return;
-  }
-  auto& ih = it->second;
-  ix_manager_->close_index(ih.get());
-  ix_manager_->destroy_index(tab_name, cols);
-  auto& table = db_.get_table(tab_name);
-  for (size_t i = 0; i < table.indexes.size(); i++) {
-    auto& index = table.indexes[i];
-    if (cmp_vector(cols, index.cols)) {
-      table.indexes.erase(table.indexes.begin() + i);
-      break;
-    }
-  }
-  ihs_.erase(it);
-  flush_meta();
+  drop_index(tab_name, col_names, context);
 }
 
 IxIndexHandle* SmManager::get_index_handle(const std::string& tab_name,
