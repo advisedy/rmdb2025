@@ -49,7 +49,8 @@ class DeleteExecutor : public AbstractExecutor {
         char *key = new char[len];
         SV::set_value(key, record.get(), index);
 
-        tree->delete_entry(key, context_->txn_);
+        // tree->delete_entry(key, context_->txn_);
+        tree->delete_entry(key, nullptr);
 
         delete[] key;
       }
