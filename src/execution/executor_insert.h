@@ -45,11 +45,27 @@ class InsertExecutor : public AbstractExecutor {
       auto &col = tab_.cols[i];
       auto &val = values_[i];
       if (col.type != val.type) {
-        throw IncompatibleTypeError(coltype2str(col.type),
-                                    coltype2str(val.type));
+        if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
+          throw IncompatibleTypeError(coltype2str(col.type),
+                                      coltype2str(val.type));
+        }
+        if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
+        } else {
+          throw IncompatibleTypeError(coltype2str(col.type),
+                                      coltype2str(val.type));
+        }
       }
-      val.init_raw(col.len);
-      memcpy(rec.data + col.offset, val.raw->data, col.len);
+
+      if (col.type != val.type) {
+        // val是整数，要把他转换成小数类型
+        Value tem;
+        tem.set_float(val.int_val);
+        tem.init_raw(sizeof(float));
+        memcpy(rec.data + col.offset, tem.raw->data, col.len);
+      } else {
+        val.init_raw(col.len);
+        memcpy(rec.data + col.offset, val.raw->data, col.len);
+      }
     }
 
     // 检测key是否已经存在
