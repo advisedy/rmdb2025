@@ -72,7 +72,6 @@ class InsertExecutor : public AbstractExecutor {
     // Insert into index
     for (size_t i = 0; i < tab_.indexes.size(); ++i) {
       auto &index = tab_.indexes[i];
-      IndexMeta index = tab_.indexes[i];
       auto *tree = sm_manager_->get_index_handle(index);
       int len = index.col_tot_len;
       char *key = new char[len];
