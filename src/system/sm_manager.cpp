@@ -301,6 +301,7 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
 
   // std::vector<ColMeta> index;
 
+  // 不理解为什么会WA
   auto& table = db_.get_table(tab_name);
   for (size_t i = 0; i < table.indexes.size(); i++) {
     auto index = table.indexes[i];
@@ -309,7 +310,9 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
     if (ihs_.count(ix_name)) {
       ix_manager_->close_index(ix_handle);
     }
-    ix_manager_->destroy_index(tab_name, index.cols);
+    if (disk_manager_->is_file(ix_name)) {
+      ix_manager_->destroy_index(tab_name, index.cols);
+    }
     if (ihs_.count(ix_name)) {
       ihs_.erase(ix_name);
     }
