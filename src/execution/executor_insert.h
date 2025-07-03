@@ -55,17 +55,10 @@ class InsertExecutor : public AbstractExecutor {
     // 检测key是否已经存在
     for (size_t i = 0; i < tab_.indexes.size(); i++) {
       IndexMeta index = tab_.indexes[i];
-      auto ix_manager = sm_manager_->get_ix_manager();
-      auto ix_name = ix_manager->get_index_name(tab_name_, index.cols);
-      auto *tree = sm_manager_->ihs_.at(ix_name).get();
-
+      auto *tree = sm_manager_->get_index_handle(index);
       int len = index.col_tot_len;
       char *key = new char[len];
-      int off = 0;
-      for (size_t i = 0; i < index.col_num; i++) {
-        memcpy(key + off, rec.data + index.cols[i].offset, index.cols[i].len);
-        off += index.cols[i].len;
-      }
+      SV::set_value(key, &rec, index);
       Rid new_rid;
       if (tree->have_key(key, new_rid, context_->txn_)) {
         delete[] key;
@@ -79,25 +72,19 @@ class InsertExecutor : public AbstractExecutor {
     // Insert into index
     for (size_t i = 0; i < tab_.indexes.size(); ++i) {
       auto &index = tab_.indexes[i];
-      auto ih = sm_manager_->ihs_
-                    .at(sm_manager_->get_ix_manager()->get_index_name(
-                        tab_name_, index.cols))
-                    .get();
-      char *key = new char[index.col_tot_len];
-      int offset = 0;
-      for (size_t i = 0; i < index.col_num; ++i) {
-        memcpy(key + offset, rec.data + index.cols[i].offset,
-               index.cols[i].len);
-        offset += index.cols[i].len;
-      }
-      ih->insert_entry(key, rid_, context_->txn_);
+      IndexMeta index = tab_.indexes[i];
+      auto *tree = sm_manager_->get_index_handle(index);
+      int len = index.col_tot_len;
+      char *key = new char[len];
+      SV::set_value(key, &rec, index);
+      tree->insert_entry(key, rid_, context_->txn_);
     }
 
     // Insert into record file
 
-    auto *write_record =
-        new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
-    context_->txn_->append_write_record(write_record);
+    // auto *write_record =
+    //     new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
+    // context_->txn_->append_write_record(write_record);
 
     return nullptr;
   }

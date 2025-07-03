@@ -41,23 +41,6 @@ class DeleteExecutor : public AbstractExecutor {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
 
-      // 检测key是否已经存在
-      // for (size_t i = 0; i < tab_.indexes.size(); i++) {
-      //   IndexMeta index = tab_.indexes[i];
-      //   auto *tree = sm_manager_->get_index_handle(index);
-
-      //   int len = index.col_tot_len;
-      //   char *key = new char[len];
-      //   SV::set_value(key, record.get(), index);
-
-      //   Rid new_rid;
-      //   if (!tree->have_key(key, new_rid, context_->txn_)) {
-      //     delete[] key;
-      //     throw InternalError("delete error 没有");
-      //   }
-      //   delete[] key;
-      // }
-
       for (size_t i = 0; i < tab_.indexes.size(); i++) {
         IndexMeta index = tab_.indexes[i];
         auto *tree = sm_manager_->get_index_handle(index);
@@ -73,8 +56,8 @@ class DeleteExecutor : public AbstractExecutor {
 
       fh_->delete_record(rid, context_);
 
-      auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid);
-      context_->txn_->append_write_record(write_record);
+      // auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_,
+      // rid); context_->txn_->append_write_record(write_record);
     }
 
     return nullptr;
