@@ -106,7 +106,9 @@ class IndexScanExecutor : public AbstractExecutor {
     // int pos = -1;
 
     conds2_.clear();
+
     bool flag = 0;
+    Condition last_cond;
     for (auto &index_col : index_meta_.cols) {
       int pos = get_cond_by_colname(conds_, index_col.name);
       if (pos == -1) {
@@ -115,12 +117,15 @@ class IndexScanExecutor : public AbstractExecutor {
       }
       auto cond = conds_[pos];
       if (cond.op != OP_EQ) {
+        last_cond = cond;
         flag = 1;
         break;
       }
       conds2_.push_back(cond);
     }
-
+    if (flag) {
+      conds2_.push_back(last_cond);
+    }
     // for (int i = 0; i < conds_.size(); i++) {
     //   auto &cond = conds_[i];
     //   if (cond.op != OP_EQ) {
@@ -139,11 +144,11 @@ class IndexScanExecutor : public AbstractExecutor {
       upper = tree->upper_bound(key);
     } else {
       int pos = conds2_.size() - 1;
-      switch (conds2_.back().op) {
+      switch (last_cond.op) {
         case OP_GE:
           set_min(key, pos + 1);
           lower = tree->lower_bound(key);
-          if (pos) {
+          if (pos > 0) {
             set_max(key, pos);
             upper = tree->upper_bound(key);
           }
@@ -151,7 +156,7 @@ class IndexScanExecutor : public AbstractExecutor {
         case OP_GT:
           set_max(key, pos + 1);
           lower = tree->upper_bound(key);
-          if (pos) {
+          if (pos > 0) {
             set_max(key, pos);
             upper = tree->upper_bound(key);
           }
@@ -159,7 +164,7 @@ class IndexScanExecutor : public AbstractExecutor {
         case OP_LE:
           set_max(key, pos + 1);
           upper = tree->upper_bound(key);
-          if (pos) {
+          if (pos > 0) {
             set_min(key, pos);
             lower = tree->lower_bound(key);
           }
@@ -167,7 +172,7 @@ class IndexScanExecutor : public AbstractExecutor {
         case OP_LT:
           set_min(key, pos + 1);
           upper = tree->lower_bound(key);
-          if (pos) {
+          if (pos > 0) {
             set_min(key, pos);
             lower = tree->lower_bound(key);
           }
