@@ -24,17 +24,18 @@ int IxNodeHandle::lower_bound(const char *target) const {
   // 查找当前节点中第一个大于等于target的key，并返回key的位置给上层
   // 提示:
   // 可以采用多种查找方式，如顺序遍历、二分查找等；使用ix_compare()函数进行比较
-  int l = 0, r = page_hdr->num_key;
-  while (l < r) {
+
+  int l = -1, r = page_hdr->num_key;
+
+  while (l + 1 < r) {
     int mid = l + r >> 1;
-    int cmp = Compare(target, get_key(mid));
-    if (cmp <= 0) {
-      r = mid;
+    if (compare_key(get_key(mid), target) < 0) {
+      l = mid;
     } else {
-      l = mid + 1;
+      r = mid;
     }
   }
-  return l;
+  return r;
 }
 
 /**
@@ -49,17 +50,17 @@ int IxNodeHandle::upper_bound(const char *target) const {
   // 查找当前节点中第一个大于target的key，并返回key的位置给上层
   // 提示:
   // 可以采用多种查找方式：顺序遍历、二分查找等；使用ix_compare()函数进行比较
-  int l = 1, r = page_hdr->num_key;
-  while (l < r) {
+  int l = 0, r = page_hdr->num_key;
+
+  while (l + 1 < r) {
     int mid = l + r >> 1;
-    int cmp = Compare(target, get_key(mid));
-    if (cmp < 0) {
-      r = mid;
+    if (compare_key(get_key(mid), target) <= 0) {
+      l = mid;
     } else {
-      l = mid + 1;
+      r = mid;
     }
   }
-  return l;
+  return r;
 }
 
 /**
@@ -76,8 +77,9 @@ bool IxNodeHandle::leaf_lookup(const char *key, Rid **value) {
   // 2. 判断目标key是否存在
   // 3. 如果存在，获取key对应的Rid，并赋值给传出参数value
   // 提示：可以调用lower_bound()和get_rid()函数。
-  int pos = lower_bound(key);
-  if (pos == page_hdr->num_key || Compare(key, get_key(pos))) {
+
+  int pos = have_key(key);
+  if (pos == -1) {
     return false;
   }
   *value = get_rid(pos);
@@ -124,23 +126,23 @@ void IxNodeHandle::insert_pairs(int pos, const char *key, const Rid *rid,
     throw IndexEntryNotFoundError();
   }
 
-  // 获取当前键和 RID 的指针
-  auto &&cur_key = get_key(pos);
-  auto &&cur_rid = get_rid(pos);
-  auto &&num_keys = page_hdr->num_key;
-  auto &&cols_len = file_hdr->col_tot_len_;
+  char *cur_key = get_key(pos);
+  Rid *cur_rid = get_rid(pos);
+  int num_keys = page_hdr->num_key;
+  int key_len = file_hdr->col_tot_len_;
+  int rid_len = sizeof(Rid);
+  int num = num_keys - pos;
 
-  // 腾出 (num_keys - pos) 个空间
-  if (pos < num_keys) {
-    memmove(cur_key + n * cols_len, cur_key, (num_keys - pos) * cols_len);
-    memmove(cur_rid + n, cur_rid, (num_keys - pos) * sizeof(Rid));
+  if (num) {
+    memmove(cur_key + n * key_len, cur_key, num * key_len);
   }
+  memcpy(cur_key, key, n * key_len);
 
-  // 拷贝 n 个键值对
-  memcpy(cur_key, key, n * cols_len);
-  memcpy(cur_rid, rid, n * sizeof(Rid));
+  if (num) {
+    memmove(cur_rid + n, cur_rid, num * rid_len);
+  }
+  memcpy(cur_rid, rid, n * rid_len);
 
-  // 更新键数量
   page_hdr->num_key += n;
 }
 
@@ -182,18 +184,15 @@ void IxNodeHandle::erase_pair(int pos) {
     throw IndexEntryNotFoundError();
   }
 
-  // 获取当前键和 RID 的指针
-  auto &&cur_key = get_key(pos);
-  auto &&cur_rid = get_rid(pos);
-  auto &&num_keys = page_hdr->num_key;
-  auto &&cols_len = file_hdr->col_tot_len_;
+  auto cur_key = get_key(pos);
+  auto cur_rid = get_rid(pos);
+  auto num_keys = page_hdr->num_key;
+  auto cols_len = file_hdr->col_tot_len_;
 
-  // 腾出 1 个空间
   memmove(cur_key, cur_key + cols_len, (num_keys - pos - 1) * cols_len);
   memmove(cur_rid, cur_rid + 1, (num_keys - pos - 1) * sizeof(Rid));
 
-  // 更新键数量
-  --page_hdr->num_key;
+  page_hdr->num_key -= 1;
 }
 
 /**
@@ -210,11 +209,17 @@ std::pair<int, int> IxNodeHandle::remove(const char *key) {
   // 1. 查找要删除键值对的位置
   // 2. 如果要删除的键值对存在，删除键值对
   // 3. 返回完成删除操作后的键值对数量
-  auto &&pos = lower_bound(key);
-  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
+
+  int pos = have_key(key);
+  if (pos != -1) {
     erase_pair(pos);
   }
-  return {page_hdr->num_key, pos};
+  return {get_size(), pos};
+  // auto &&pos = lower_bound(key);
+  // if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
+  // erase_pair(pos);
+  // }
+  // return {page_hdr->num_key, pos};
 }
 
 IxIndexHandle::IxIndexHandle(DiskManager *disk_manager,
