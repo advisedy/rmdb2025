@@ -86,4 +86,9 @@ class SmManager {
 
   void drop_index(const std::string& tab_name,
                   const std::vector<ColMeta>& col_names, Context* context);
+
+  IxIndexHandle* get_index_handle(const std::string& tab_name,
+                                  const std::vector<ColMeta>& cols);
+
+  IxIndexHandle* get_index_handle(const IndexMeta& index);
 };

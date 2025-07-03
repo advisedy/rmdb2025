@@ -449,3 +449,15 @@ void SmManager::drop_index(const std::string& tab_name,
   ihs_.erase(it);
   flush_meta();
 }
+
+IxIndexHandle* SmManager::get_index_handle(const std::string& tab_name,
+                                           const std::vector<ColMeta>& cols) {
+  std::string ix_name = ix_manager_->get_index_name(tab_name, cols);
+  auto* tree = ihs_.at(ix_name).get();
+  return tree;
+}
+
+IxIndexHandle* SmManager::get_index_handle(const IndexMeta& index) {
+  // std::string name = index.tab_name;
+  return get_index_handle(index.tab_name, index.cols);
+}
