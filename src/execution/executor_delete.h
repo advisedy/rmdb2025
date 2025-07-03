@@ -57,7 +57,7 @@ class DeleteExecutor : public AbstractExecutor {
           off += index.cols[i].len;
         }
         Rid new_rid;
-        if (tree->have_key(key, new_rid, context_->txn_)) {
+        if (!tree->have_key(key, new_rid, context_->txn_)) {
           delete[] key;
           throw InternalError("delete error 没有");
         }

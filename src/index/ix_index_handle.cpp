@@ -456,7 +456,7 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
   auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
 
   if (node == nullptr) {
-    std::cout << "find shibai\n";
+    // std::cout << "find shibai\n";
 
     buffer_pool_manager_->unpin_page(node->get_page_id(), false);
     return INVALID_PAGE_ID;
@@ -464,11 +464,11 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
 
   int prev_nums = node->get_size();
   auto [nums, pos] = node->insert(key, value);
-  std::cout << "here0\n";
+  // std::cout << "here0\n";
 
   if (prev_nums == nums) {
     // 插入的ket重复了
-    std::cout << "重复\n";
+    // std::cout << "重复\n";
     buffer_pool_manager_->unpin_page(node->get_page_id(), false);
     return INVALID_PAGE_ID;
   }
@@ -479,12 +479,12 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
 
   page_id_t res;
   if (nums >= node->get_max_size()) {
-    std::cout << "here1\n";
+    // std::cout << "here1\n";
     auto new_node = split(node);
-    std::cout << "here2\n";
+    // std::cout << "here2\n";
 
     insert_into_parent(node, new_node->get_key(0), new_node, transaction);
-    std::cout << "here3\n";
+    // std::cout << "here3\n";
 
     if (!node->have_key(key)) {
       res = new_node->get_page_no();
@@ -495,10 +495,10 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
     buffer_pool_manager_->unpin_page(node->get_page_id(), true);
     return res;
   }
-  std::cout << "here4\n";
+  // std::cout << "here4\n";
   res = node->get_page_no();
   buffer_pool_manager_->unpin_page(node->get_page_id(), true);
-  std::cout << "insert_entry end\n";
+  // std::cout << "insert_entry end\n";
   return res;
 }
 
