@@ -108,6 +108,7 @@ class IndexScanExecutor : public AbstractExecutor {
     conds2_.clear();
 
     bool flag = 0;
+    bool flag2 = 0;
     Condition last_cond;
     for (auto &index_col : index_meta_.cols) {
       int pos = get_cond_by_colname(conds_, index_col.name);
@@ -119,11 +120,12 @@ class IndexScanExecutor : public AbstractExecutor {
       if (cond.op != OP_EQ) {
         last_cond = cond;
         flag = 1;
+        flag2 = 1;
         break;
       }
       conds2_.push_back(cond);
     }
-    if (flag) {
+    if (flag2) {
       conds2_.push_back(last_cond);
     }
     // for (int i = 0; i < conds_.size(); i++) {
@@ -144,7 +146,7 @@ class IndexScanExecutor : public AbstractExecutor {
       upper = tree->upper_bound(key);
     } else {
       int pos = conds2_.size() - 1;
-      switch (last_cond.op) {
+      switch (conds2_.back().op) {
         case OP_GE:
           set_min(key, pos + 1);
           lower = tree->lower_bound(key);
