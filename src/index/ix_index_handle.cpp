@@ -1076,7 +1076,7 @@ void IxIndexHandle::maintain_child(IxNodeHandle *node, int child_idx) {
 
 bool IxIndexHandle::have_key(const char *key, Rid &value,
                              Transaction *transaction) {
-  // std::unique_lock<std::mutex> lock(root_latch_);
+  std::unique_lock<std::mutex> lock(root_latch_);
   auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
 
   int res = node->have_key(key);
