@@ -123,7 +123,7 @@ class IndexScanExecutor : public AbstractExecutor {
       }
       conds2_.push_back(cond);
     }
-    // assert(!conds2_.empty());
+    assert(!conds2_.empty());
     int len = index_meta_.col_tot_len;
     char *key = new char[len];
     // 全是等号
