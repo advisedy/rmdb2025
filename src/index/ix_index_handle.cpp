@@ -422,8 +422,8 @@ void IxIndexHandle::insert_into_parent(IxNodeHandle *old_node, const char *key,
                           {old_node->get_page_no(), -1});
     new_root->insert_pair(1, new_node->get_key(0),
                           {new_node->get_page_no(), -1});
-    buffer_pool_manager_->unpin_page(new_node->get_page_id(), true);
-    delete new_node;
+    // buffer_pool_manager_->unpin_page(new_node->get_page_id(), true);
+    // delete new_node;
     return;
   }
 
@@ -514,6 +514,7 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
   // std::cout << "here4\n";
   res = node->get_page_no();
   buffer_pool_manager_->unpin_page(node->get_page_id(), true);
+  delete node;
   // std::cout << "insert_entry end\n";
   return res;
 }
