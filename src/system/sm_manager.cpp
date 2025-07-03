@@ -389,7 +389,7 @@ void SmManager::drop_index(const std::string& tab_name,
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
-  auto table = db_.get_table(tab_name);
+  auto& table = db_.get_table(tab_name);
   if (!table.is_index(col_names)) {
     throw IndexNotFoundError(tab_name, col_names);
   }
