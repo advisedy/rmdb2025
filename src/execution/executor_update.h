@@ -78,7 +78,9 @@ class UpdateExecutor : public AbstractExecutor {
 
         SV::set_value(key, new_record.get(), index);
         Rid new_rid;
-        bool res = tree->have_key(key, new_rid, context_->txn_);
+        bool res = tree->have_key(key, new_rid, nullptr);
+        // bool res = tree->have_key(key, new_rid, context_->txn_);
+
         if (res && (new_rid != rid)) {
           delete[] key;
           throw InternalError("update error");
@@ -93,8 +95,10 @@ class UpdateExecutor : public AbstractExecutor {
         char *new_key = new char[len];
         SV::set_value(key, record.get(), index);
         SV::set_value(new_key, new_record.get(), index);
-        tree->delete_entry(key, context_->txn_);
-        tree->insert_entry(new_key, rid, context_->txn_);
+        tree->delete_entry(key, nullptr);
+        tree->insert_entry(new_key, rid, nullptr);
+        // tree->delete_entry(key, context_->txn_);
+        // tree->insert_entry(new_key, rid, context_->txn_);
         delete[] key;
         delete[] new_key;
       }

@@ -60,10 +60,14 @@ class InsertExecutor : public AbstractExecutor {
       char *key = new char[len];
       SV::set_value(key, &rec, index);
       Rid new_rid;
-      if (tree->have_key(key, new_rid, context_->txn_)) {
+      if (tree->have_key(key, new_rid, nullptr)) {
         delete[] key;
         throw InternalError("insert error");
       }
+      // if (tree->have_key(key, new_rid, context_->txn_)) {
+      //   delete[] key;
+      //   throw InternalError("insert error");
+      // }
       delete[] key;
     }
 
@@ -76,7 +80,8 @@ class InsertExecutor : public AbstractExecutor {
       int len = index.col_tot_len;
       char *key = new char[len];
       SV::set_value(key, &rec, index);
-      tree->insert_entry(key, rid_, context_->txn_);
+      tree->insert_entry(key, rid_, nullptr);
+      // tree->insert_entry(key, rid_, context_->txn_);
     }
 
     // Insert into record file
