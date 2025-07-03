@@ -27,51 +27,51 @@ See the Mulan PSL v2 for more details. */
 bool Planner::get_index_cols(std::string tab_name,
                              std::vector<Condition> curr_conds,
                              std::vector<std::string> &index_col_names) {
-  //   if (curr_conds.empty()) {
-  //     return false;
-  //   }
-  //   std::unordered_map<std::string, int> fl;
-  //   for (auto cond : curr_conds) {
-  //     if (!cond.is_rhs_val) {
-  //       continue;
-  //     }
+  if (curr_conds.empty()) {
+    return false;
+  }
+  std::unordered_map<std::string, int> fl;
+  for (auto cond : curr_conds) {
+    if (!cond.is_rhs_val) {
+      continue;
+    }
 
-  //     if (cond.lhs_col.tab_name != tab_name) {
-  //       continue;
-  //     }
+    if (cond.lhs_col.tab_name != tab_name) {
+      continue;
+    }
 
-  //     if (cond.op == OP_NE) {
-  //       continue;
-  //     }
-  //     fl[cond.lhs_col.col_name] = true;
-  //   }
-  //   auto &table = sm_manager_->db_.get_table(tab_name);
+    if (cond.op == OP_NE) {
+      continue;
+    }
+    fl[cond.lhs_col.col_name] = true;
+  }
+  auto &table = sm_manager_->db_.get_table(tab_name);
 
-  //   int mmax = -1, pos = 0;
-  //   for (int i = 0; i < table.indexes.size(); i++) {
-  //     auto index = table.indexes[i];
-  //     int tem = 0;
-  //     for (auto col : index.cols) {
-  //       auto name = col.name;
-  //       if (fl.count(name) == 0) {
-  //         break;
-  //       }
-  //       tem++;
-  //     }
-  //     if (tem && tem > mmax) {
-  //       mmax = tem;
-  //       pos = i;
-  //     }
-  //   }
+  int mmax = -1, pos = 0;
+  for (int i = 0; i < table.indexes.size(); i++) {
+    auto index = table.indexes[i];
+    int tem = 0;
+    for (auto col : index.cols) {
+      auto name = col.name;
+      if (fl.count(name) == 0) {
+        break;
+      }
+      tem++;
+    }
+    if (tem && tem > mmax) {
+      mmax = tem;
+      pos = i;
+    }
+  }
 
-  //   if (mmax == -1) {
-  //     return false;
-  //   }
-  //   index_col_names.clear();
-  //   for (auto col : table.indexes[pos].cols) {
-  //     index_col_names.push_back(col.name);
-  //   }
-  //   return true;
+  if (mmax == -1) {
+    return false;
+  }
+  index_col_names.clear();
+  for (auto col : table.indexes[pos].cols) {
+    index_col_names.push_back(col.name);
+  }
+  return true;
 
   if (curr_conds.empty()) {
     return false;

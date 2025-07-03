@@ -1050,36 +1050,10 @@ void IxIndexHandle::maintain_child(IxNodeHandle *node, int child_idx) {
   }
 }
 
-// bool IxIndexHandle::have_key(const char *key, Rid &value,
-//                              Transaction *transaction) {
-//   auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
-//   int res = node->have_key(key);
-//   if (res != -1) {
-//     value = *node->get_rid(res);
-//   }
-//   buffer_pool_manager_->unpin_page(node->get_page_id(), false);
-//   return res;
-// }
-
 bool IxIndexHandle::have_key(const char *key, Rid &value,
                              Transaction *transaction) {
   std::unique_lock<std::mutex> lock(root_latch_);
   auto *node = find_leaf_page(key, Operation::FIND, transaction).first;
-
-  // auto *node_handle = fetch_node(file_hdr_->root_page_);
-  // std::cout << "findleaf_root_page" << file_hdr_->root_page_ << std::endl;
-  // if (node_handle == nullptr) {
-  //   return std::make_pair(nullptr, false);
-  // }
-  // std::cout << "is_leaf：" << node_handle->is_leaf_page() << std::endl;
-  // while (!node_handle->is_leaf_page()) {
-  // auto next_page_id = node_handle->internal_lookup(key);
-  // buffer_pool_manager_->unpin_page(node_handle->get_page_id(), false);
-  // std::cout << "next: " << next_page_id << std::endl;
-  // delete node_handle;
-  // node_handle = fetch_node(next_page_id);
-  // }
-  // auto *node = node_handle;
 
   int res = node->have_key(key);
   if (res != -1) {
