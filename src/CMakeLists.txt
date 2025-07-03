@@ -25,3 +25,4 @@ add_executable(unit_test unit_test.cpp)
 target_link_libraries(unit_test storage lru_replacer record gtest_main)  # add gtest
 
 add_executable(b_plus_tree_insert_test b_plus_tree_insert_test.cpp)
+target_link_libraries(b_plus_tree_insert_test gtest_main)
