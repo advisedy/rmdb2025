@@ -19,9 +19,10 @@ Mulan PSL v2 for more details. */
 
 class IndexScanExecutor : public AbstractExecutor {
  private:
-  std::string tab_name_;              // 表名称
-  TabMeta tab_;                       // 表的元数据
-  std::vector<Condition> conds_;      // 扫描条件
+  std::string tab_name_;          // 表名称
+  TabMeta tab_;                   // 表的元数据
+  std::vector<Condition> conds_;  // 扫描条件
+  std::vector<Condition> conds2_;
   RmFileHandle *fh_;                  // 表的数据文件句柄
   std::vector<ColMeta> cols_;         // 需要读取的字段
   size_t len_;                        // 选取出来的一条记录的长度
@@ -71,8 +72,27 @@ class IndexScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
   }
 
-  void set_min(char *key, int pos) { SV::set_min(key, pos, conds_, cols_); }
-  void set_max(char *key, int pos) { SV::set_max(key, pos, conds_, cols_); }
+  void set_min(char *key, int pos) {
+    SV::set_min(key, pos, conds2_, index_meta_.cols);
+  }
+  void set_max(char *key, int pos) {
+    SV::set_max(key, pos, conds2_, index_meta_.cols);
+  }
+
+  // 获取conds中我们想要的那一个cond
+  int get_cond_by_colname(const std::vector<Condition> &conds,
+                          const std::string &name) {
+    for (int i = 0; i < conds.size(); i++) {
+      if (conds[i].lhs_col.col_name != name) {
+        continue;
+      }
+      if (conds[i].lhs_col.tab_name != tab_name_) {
+        continue;
+      }
+      return i;
+    }
+    return -1;
+  }
 
   void beginTuple() override {
     std::string ix_name = sm_manager_->get_ix_manager()->get_index_name(
@@ -83,26 +103,43 @@ class IndexScanExecutor : public AbstractExecutor {
     auto lower = tree->leaf_begin();
     auto upper = tree->leaf_end();
 
-    int pos = -1;
+    // int pos = -1;
 
-    for (int i = 0; i < conds_.size(); i++) {
-      auto &cond = conds_[i];
-      if (cond.op != OP_EQ) {
-        pos = i;
+    conds2_.clear();
+    bool flag = 0;
+    for (auto &index_col : index_meta_.cols) {
+      int pos = get_cond_by_colname(conds_, index_col.name);
+      if (pos == -1) {
+        flag = 1;
         break;
       }
+      auto cond = conds_[pos];
+      if (cond.op != OP_EQ) {
+        flag = 1;
+        break;
+      }
+      conds2_.push_back(cond);
     }
+
+    // for (int i = 0; i < conds_.size(); i++) {
+    //   auto &cond = conds_[i];
+    //   if (cond.op != OP_EQ) {
+    //     pos = i;
+    //     break;
+    //   }
+    // }
     int len = index_meta_.col_tot_len;
     char *key = new char[len];
     // 全是等号
-    if (pos == -1) {
-      pos = conds_.size();
+    if (!flag) {
+      int pos = conds2_.size();
       set_min(key, pos);
       lower = tree->lower_bound(key);
       set_max(key, pos);
       upper = tree->upper_bound(key);
     } else {
-      switch (conds_[pos].op) {
+      int pos = conds2_.size() - 1;
+      switch (conds2_.back().op) {
         case OP_GE:
           set_min(key, pos + 1);
           lower = tree->lower_bound(key);
