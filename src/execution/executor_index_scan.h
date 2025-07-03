@@ -70,6 +70,7 @@ class IndexScanExecutor : public AbstractExecutor {
       }
     }
     fed_conds_ = conds_;
+    conds2_.clear();
   }
 
   void set_min(char *key, int pos) {
@@ -105,11 +106,8 @@ class IndexScanExecutor : public AbstractExecutor {
 
     // int pos = -1;
 
-    conds2_.clear();
-
     bool flag = 0;
-    bool flag2 = 0;
-    Condition last_cond;
+
     for (auto &index_col : index_meta_.cols) {
       int pos = get_cond_by_colname(conds_, index_col.name);
       if (pos == -1) {
@@ -118,16 +116,13 @@ class IndexScanExecutor : public AbstractExecutor {
       }
       auto cond = conds_[pos];
       if (cond.op != OP_EQ) {
-        last_cond = cond;
         flag = 1;
-        flag2 = 1;
+        conds2_.push_back(cond);
         break;
       }
       conds2_.push_back(cond);
     }
-    if (flag2) {
-      conds2_.push_back(last_cond);
-    }
+    assert(!conds2_.empty());
     // for (int i = 0; i < conds_.size(); i++) {
     //   auto &cond = conds_[i];
     //   if (cond.op != OP_EQ) {
