@@ -128,42 +128,42 @@ class IndexScanExecutor : public AbstractExecutor {
     // 全是等号
     if (!flag) {
       int pos = conds2_.size();
-      set_min(key, pos);
+      //   set_min(key, pos);
       lower = tree->lower_bound(key);
-      set_max(key, pos);
+      //   set_max(key, pos);
       upper = tree->upper_bound(key);
     } else {
       int pos = conds2_.size() - 1;
       switch (conds2_.back().op) {
         case OP_GE:
-          set_min(key, pos + 1);
+          //   set_min(key, pos + 1);
           lower = tree->lower_bound(key);
           if (pos > 0) {
-            set_max(key, pos);
+            // set_max(key, pos);
             upper = tree->upper_bound(key);
           }
           break;
         case OP_GT:
-          set_max(key, pos + 1);
+          //   set_max(key, pos + 1);
           lower = tree->upper_bound(key);
           if (pos > 0) {
-            set_max(key, pos);
+            // set_max(key, pos);
             upper = tree->upper_bound(key);
           }
           break;
         case OP_LE:
-          set_max(key, pos + 1);
+          //   set_max(key, pos + 1);
           upper = tree->upper_bound(key);
           if (pos > 0) {
-            set_min(key, pos);
+            // set_min(key, pos);
             lower = tree->lower_bound(key);
           }
           break;
         case OP_LT:
-          set_min(key, pos + 1);
+          //   set_min(key, pos + 1);
           upper = tree->lower_bound(key);
           if (pos > 0) {
-            set_min(key, pos);
+            // set_min(key, pos);
             lower = tree->lower_bound(key);
           }
           //   lower = tree->leaf_begin();
