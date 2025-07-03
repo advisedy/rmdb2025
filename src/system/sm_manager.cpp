@@ -317,6 +317,7 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   //     ihs_.erase(ix_name);
   //   }
   // }
+
   db_.tabs_.erase(tab_name);
   fhs_.erase(tab_name);
   flush_meta();
@@ -370,7 +371,8 @@ void SmManager::create_index(const std::string& tab_name,
     auto rid = scan->rid();
     auto record = filehandle->get_record(rid, context);
     SV::set_value(key, record.get(), index_meta);
-    auto res = tree->insert_entry(key, rid, context->txn_);
+    // auto res = tree->insert_entry(key, rid, context->txn_);
+    auto res = tree->insert_entry(key, rid, nullptr);
   }
   delete[] key;
 
