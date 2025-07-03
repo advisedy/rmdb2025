@@ -278,7 +278,7 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
-  std::cout << "1\n";
+  // std::cout << "1\n";
   // 不知道为什么会报错该死的
   //  auto& table = db_.get_table(tab_name);
   //  for (auto& index : table.indexes) {
@@ -291,32 +291,33 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   //  }
   //  table.indexes.clear();
   // std::cout << "2\n";
-
-  auto& filehandle = fhs_[tab_name];
-  // std::cout << "3\n";
-  rm_manager_->close_file(filehandle.get());
-  // std::cout << "4\n";
+  if (fhs_.count(tab_name)) {
+    auto& filehandle = fhs_[tab_name];
+    // std::cout << "3\n";
+    rm_manager_->close_file(filehandle.get());
+    // std::cout << "4\n";
+  }
 
   rm_manager_->destroy_file(tab_name);
 
   // std::vector<ColMeta> index;
 
   // 不理解为什么会WA
-  // auto& table = db_.get_table(tab_name);
-  // for (size_t i = 0; i < table.indexes.size(); i++) {
-  //   auto index = table.indexes[i];
-  //   auto ix_name = ix_manager_->get_index_name(tab_name, index.cols);
-  //   auto* ix_handle = get_index_handle(index);
-  //   if (ihs_.count(ix_name)) {
-  //     ix_manager_->close_index(ix_handle);
-  //   }
-  //   if (disk_manager_->is_file(ix_name)) {
-  //     ix_manager_->destroy_index(tab_name, index.cols);
-  //   }
-  //   if (ihs_.count(ix_name)) {
-  //     ihs_.erase(ix_name);
-  //   }
-  // }
+  auto& table = db_.get_table(tab_name);
+  for (size_t i = 0; i < table.indexes.size(); i++) {
+    auto index = table.indexes[i];
+    auto ix_name = ix_manager_->get_index_name(tab_name, index.cols);
+    auto* ix_handle = get_index_handle(index);
+    if (ihs_.count(ix_name)) {
+      ix_manager_->close_index(ix_handle);
+    }
+    if (disk_manager_->is_file(ix_name)) {
+      ix_manager_->destroy_index(tab_name, index.cols);
+    }
+    if (ihs_.count(ix_name)) {
+      ihs_.erase(ix_name);
+    }
+  }
 
   db_.tabs_.erase(tab_name);
   fhs_.erase(tab_name);
