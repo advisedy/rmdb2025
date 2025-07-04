@@ -103,7 +103,7 @@ class UpdateExecutor : public AbstractExecutor {
         delete[] new_key;
       }
 
-      // fh_->update_record(rid, new_record->data, context_);
+      fh_->update_record(rid, new_record->data, context_);
       // auto write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
       // rid,
       //                                     *record, *new_record);
