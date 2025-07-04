@@ -280,16 +280,16 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   }
   // std::cout << "1\n";
   // 不知道为什么会报错该死的
-  //  auto& table = db_.get_table(tab_name);
-  //  for (auto& index : table.indexes) {
-  //    auto ix_manager = get_ix_manager();
-  //    auto index_name = ix_manager->get_index_name(tab_name, index.cols);
-  //    auto& ih_ = ihs_.at(index_name);
-  //    ix_manager_->close_index(ih_.get());
-  //    ix_manager_->destroy_index(tab_name, index.cols);
-  //    ihs_.erase(index_name);
-  //  }
-  //  table.indexes.clear();
+  auto& table = db_.get_table(tab_name);
+  for (auto& index : table.indexes) {
+    auto ix_manager = get_ix_manager();
+    auto index_name = ix_manager->get_index_name(tab_name, index.cols);
+    auto& ih_ = ihs_.at(index_name);
+    ix_manager_->close_index(ih_.get());
+    ix_manager_->destroy_index(tab_name, index.cols);
+    ihs_.erase(index_name);
+  }
+  table.indexes.clear();
   // std::cout << "2\n";
   if (fhs_.count(tab_name)) {
     auto& filehandle = fhs_[tab_name];
