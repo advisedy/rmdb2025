@@ -102,11 +102,19 @@ class InsertExecutor : public AbstractExecutor {
 
     // Insert into record file
 
-    // auto *write_record =
-    //     new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
-    // if (context_ != nullptr && context_->txn_ != nullptr) {
-    //   context_->txn_->append_write_record(write_record);
-    // }
+    if (context_ != nullptr && context_->txn_ != nullptr) {
+      if (context_->txn_->get_txn_mode()) {
+        auto *write_record =
+            new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
+        context_->txn_->append_write_record(write_record);
+      }
+      InsertLogRecord *insert_log = new InsertLogRecord(
+          context_->txn_->get_transaction_id(), rec, rid_, tab_name_);
+      insert_log->prev_lsn_ = context_->txn_->get_prev_lsn();
+      context_->txn_->set_prev_lsn(
+          context_->log_mgr_->add_log_to_buffer(insert_log));
+      delete insert_log;
+    }
 
     return nullptr;
   }
