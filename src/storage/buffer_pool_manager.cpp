@@ -65,16 +65,15 @@ void BufferPoolManager::update_page(Page* page, PageId new_page_id,
   if (page->is_dirty()) {
     disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->get_data(),
                               PAGE_SIZE);
+    page->is_dirty_ = false;
   }
 
-  if (page->id_.page_no != INVALID_PAGE_ID) {
+  if (page_table_.count(page->id_)) {
     page_table_.erase(page->id_);
   }
+  page_table_[new_page_id] = new_frame_id;
   page->reset_memory();
-  page->pin_count_ = 0;
   page->id_ = new_page_id;
-  page->is_dirty_ = false;
-  page_table_.insert({new_page_id, new_frame_id});
   // page_table_[new_page_id] = new_frame_id;
 }
 
@@ -240,15 +239,21 @@ bool BufferPoolManager::delete_page(PageId page_id) {
   if (page->pin_count_ > 0) {
     return false;
   }
-  disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->get_data(),
-                            PAGE_SIZE);
-
-  page_table_.erase(page->id_);
+  disk_manager_->deallocate_page(page_id.page_no);
+  page_id.page_no = INVALID_PAGE_ID;
+  update_page(page, page_id, fid);
   free_list_.push_back(fid);
-  page->reset_memory();
-  page->is_dirty_ = false;
-  page->pin_count_ = 0;
-  page->id_.page_no = INVALID_PAGE_ID;
+
+  // disk_manager_->write_page(page->id_.fd, page->id_.page_no,
+  // page->get_data(),
+  //                           PAGE_SIZE);
+
+  // page_table_.erase(page->id_);
+  // free_list_.push_back(fid);
+  // page->reset_memory();
+  // page->is_dirty_ = false;
+  // page->pin_count_ = 0;
+  // page->id_.page_no = INVALID_PAGE_ID;
   return true;
 }
 
@@ -258,11 +263,14 @@ bool BufferPoolManager::delete_page(PageId page_id) {
  */
 void BufferPoolManager::flush_all_pages(int fd) {
   std::unique_lock<std::mutex> lock(latch_);
-
-  for (auto [pid, fid] : page_table_) {
-    Page* page = &pages_[fid];
-    disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->get_data(),
-                              PAGE_SIZE);
-    page->is_dirty_ = false;
+  for (size_t i = 0; i < pool_size_; i++) {
+    Page& page = pages_[i];
+    if (page.get_page_id().page_no != INVALID_PAGE_ID &&
+        page.get_page_id().fd == fd) {
+      disk_manager_->write_page(page.get_page_id().fd,
+                                page.get_page_id().page_no, page.get_data(),
+                                PAGE_SIZE);
+      page.is_dirty_ = false;
+    }
   }
 }
