@@ -99,7 +99,7 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   // 4. 把事务日志刷入磁盘中
   // 5. 更新事务状态
   // 如果需要支持MVCC请在上述过程中添加代码
-
+  std::unique_lock<std::mutex> lock(latch_);
   auto write_set_ptr = txn->get_write_set();
 
   if (write_set_ptr != nullptr) {
