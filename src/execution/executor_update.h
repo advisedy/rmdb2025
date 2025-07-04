@@ -107,17 +107,17 @@ class UpdateExecutor : public AbstractExecutor {
 
       if (context_ != nullptr && context_->txn_ != nullptr) {
         if (context_->txn_->get_txn_mode()) {
-          auto *write_record = new WriteRecord(WType::INSERT_TUPLE, tab_name_,
+          auto *write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
                                                rid, *record, *new_record);
           context_->txn_->append_write_record(write_record);
         }
-        UpdateLogRecord *insert_log =
+        UpdateLogRecord *update_log =
             new UpdateLogRecord(context_->txn_->get_transaction_id(), *record,
                                 *new_record, rid, tab_name_);
-        insert_log->prev_lsn_ = context_->txn_->get_prev_lsn();
+        update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
         context_->txn_->set_prev_lsn(
-            context_->log_mgr_->add_log_to_buffer(insert_log));
-        delete insert_log;
+            context_->log_mgr_->add_log_to_buffer(update_log));
+        delete update_log;
       }
 
       // auto write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,

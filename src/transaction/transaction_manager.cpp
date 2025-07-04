@@ -203,10 +203,11 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   txn->get_index_latch_page_set()->clear();
   // 刷盘 更新状态
 
-  auto* abort_record = new AbortLogRecord(txn->get_transaction_id());
+  AbortLogRecord* abort_record = new AbortLogRecord(txn->get_transaction_id());
   abort_record->prev_lsn_ = txn->get_prev_lsn();
   lsn_t lsn = log_manager->add_log_to_buffer(abort_record);
   txn->set_prev_lsn(lsn);
+  delete abort_record;
   log_manager->flush_log_to_disk();
   txn->set_state(TransactionState::ABORTED);
 }
