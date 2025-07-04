@@ -54,7 +54,9 @@ class IxManager {
 
     return index_name;
   }
-
+  std::string get_index_name(const IndexMeta &index) {
+    return get_index_name(index.tab_name, index.cols);
+  }
   bool exists(const std::string &filename,
               const std::vector<ColMeta> &index_cols) {
     auto ix_name = get_index_name(filename, index_cols);
