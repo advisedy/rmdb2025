@@ -102,11 +102,11 @@ class InsertExecutor : public AbstractExecutor {
 
     // Insert into record file
 
-    auto *write_record =
-        new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
-    if (context_ != nullptr && context_->txn_ != nullptr) {
-      context_->txn_->append_write_record(write_record);
-    }
+    // auto *write_record =
+    //     new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
+    // if (context_ != nullptr && context_->txn_ != nullptr) {
+    //   context_->txn_->append_write_record(write_record);
+    // }
 
     return nullptr;
   }

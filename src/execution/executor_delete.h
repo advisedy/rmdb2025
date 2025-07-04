@@ -57,11 +57,10 @@ class DeleteExecutor : public AbstractExecutor {
 
       fh_->delete_record(rid, context_);
 
-      auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid);
-      // context_->txn_->append_write_record(write_record);
-      if (context_ != nullptr && context_->txn_ != nullptr) {
-        context_->txn_->append_write_record(write_record);
-      }
+      // auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_,
+      // rid); if (context_ != nullptr && context_->txn_ != nullptr) {
+      //   context_->txn_->append_write_record(write_record);
+      // }
     }
 
     return nullptr;
