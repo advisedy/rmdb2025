@@ -105,27 +105,24 @@ class UpdateExecutor : public AbstractExecutor {
 
       fh_->update_record(rid, new_record->data, context_);
 
-      if (context_ != nullptr && context_->txn_ != nullptr) {
-        if (context_->txn_->get_txn_mode()) {
-          auto *write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
-                                               rid, *record, *new_record);
-          context_->txn_->append_write_record(write_record);
-        }
-        UpdateLogRecord *update_log =
-            new UpdateLogRecord(context_->txn_->get_transaction_id(), *record,
-                                *new_record, rid, tab_name_);
-        update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
-        context_->txn_->set_prev_lsn(
-            context_->log_mgr_->add_log_to_buffer(update_log));
-        delete update_log;
-      }
-
-      // auto write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
-      // rid,
-      //                                     *record, *new_record);
       // if (context_ != nullptr && context_->txn_ != nullptr) {
-      //   context_->txn_->append_write_record(write_record);
+      //   if (context_->txn_->get_txn_mode()) {
+      //     auto *write_record = new WriteRecord(WType::UPDATE_TUPLE,
+      //     tab_name_,
+      //                                          rid, *record, *new_record);
+      //     context_->txn_->append_write_record(write_record);
+      //   }
+      //   UpdateLogRecord *update_log =
+      //       new UpdateLogRecord(context_->txn_->get_transaction_id(),
+      //       *record,
+      //                           *new_record, rid, tab_name_);
+      //   update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
+      //   context_->txn_->set_prev_lsn(
+      //       context_->log_mgr_->add_log_to_buffer(update_log));
+      //   delete update_log;
       // }
+
+      LU::solve_update(context_, tab_name_, rid, *record, *new_record);
     }
     return nullptr;
   }

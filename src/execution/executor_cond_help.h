@@ -342,6 +342,39 @@ class LogUpdate {
       delete insert_log;
     }
   }
+  static void solve_delete(Context *context_, const std::string &tab_name_,
+                           Rid &rid, RmRecord &record) {
+    if (context_ != nullptr && context_->txn_ != nullptr) {
+      if (context_->txn_->get_txn_mode()) {
+        auto *write_record =
+            new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, record);
+        context_->txn_->append_write_record(write_record);
+      }
+      DeleteLogRecord *delete_log = new DeleteLogRecord(
+          context_->txn_->get_transaction_id(), record, rid, tab_name_);
+      delete_log->prev_lsn_ = context_->txn_->get_prev_lsn();
+      context_->txn_->set_prev_lsn(
+          context_->log_mgr_->add_log_to_buffer(delete_log));
+      delete delete_log;
+    }
+  }
+  static void solve_update(Context *context_, const std::string &tab_name_,
+                           Rid &rid, RmRecord &record, RmRecord &new_record) {
+    if (context_ != nullptr && context_->txn_ != nullptr) {
+      if (context_->txn_->get_txn_mode()) {
+        auto *write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
+                                             rid, record, new_record);
+        context_->txn_->append_write_record(write_record);
+      }
+      UpdateLogRecord *update_log =
+          new UpdateLogRecord(context_->txn_->get_transaction_id(), record,
+                              new_record, rid, tab_name_);
+      update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
+      context_->txn_->set_prev_lsn(
+          context_->log_mgr_->add_log_to_buffer(update_log));
+      delete update_log;
+    }
+  }
 };
 
 using LU = LogUpdate;

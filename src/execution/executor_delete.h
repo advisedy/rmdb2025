@@ -57,24 +57,21 @@ class DeleteExecutor : public AbstractExecutor {
 
       fh_->delete_record(rid, context_);
 
-      if (context_ != nullptr && context_->txn_ != nullptr) {
-        if (context_->txn_->get_txn_mode()) {
-          auto *write_record =
-              new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, *record);
-          context_->txn_->append_write_record(write_record);
-        }
-        DeleteLogRecord *delete_log = new DeleteLogRecord(
-            context_->txn_->get_transaction_id(), *record, rid, tab_name_);
-        delete_log->prev_lsn_ = context_->txn_->get_prev_lsn();
-        context_->txn_->set_prev_lsn(
-            context_->log_mgr_->add_log_to_buffer(delete_log));
-        delete delete_log;
-      }
-
-      // auto write_record = new WriteRecord(WType::DELETE_TUPLE, tab_name_,
-      // rid); if (context_ != nullptr && context_->txn_ != nullptr) {
-      //   context_->txn_->append_write_record(write_record);
+      // if (context_ != nullptr && context_->txn_ != nullptr) {
+      //   if (context_->txn_->get_txn_mode()) {
+      //     auto *write_record =
+      //         new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, *record);
+      //     context_->txn_->append_write_record(write_record);
+      //   }
+      //   DeleteLogRecord *delete_log = new DeleteLogRecord(
+      //       context_->txn_->get_transaction_id(), *record, rid, tab_name_);
+      //   delete_log->prev_lsn_ = context_->txn_->get_prev_lsn();
+      //   context_->txn_->set_prev_lsn(
+      //       context_->log_mgr_->add_log_to_buffer(delete_log));
+      //   delete delete_log;
       // }
+
+      LU::solve_delete(context_, tab_name_, rid, *record);
     }
 
     return nullptr;
