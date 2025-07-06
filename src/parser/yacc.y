@@ -21,7 +21,7 @@ using namespace ast;
 %define parse.error verbose
 
 // keywords
-%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY
+%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
@@ -161,6 +161,10 @@ dml:
     |   SELECT selector FROM tableList optWhereClause opt_order_clause
     {
         $$ = std::make_shared<SelectStmt>($2, $4, $5, $6);
+    }
+    |   SELECT selector FROM tableList ON whereClause opt_order_clause
+    {
+        $$ = std::make_shared<SelectStmt>($2, $4, $6, $7);
     }
     ;
 
@@ -362,6 +366,10 @@ tableList:
     |   tableList JOIN tbName
     {
         $$.push_back($3);
+    }
+    |   tableList SEMI JOIN tbName
+    {
+        $$.push_back("$$SEMI_JOIN_FLAG$$"+$4);
     }
     ;
 

@@ -161,6 +161,9 @@ class ExeCom {
       return cols[i];
     }
     // 不能走到这里
+    std::cout << "***************\n";
+    std::cout << tab_name << " " << name << "\n";
+    // assert(0);
     ColMeta tmp;
     tmp.len = -1;
     assert(tmp.len != -1);

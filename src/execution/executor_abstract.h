@@ -57,4 +57,6 @@ class AbstractExecutor {
   }
 
   virtual std::string dfs() { return {}; }
+
+  virtual bool is_error() { return false; }
 };

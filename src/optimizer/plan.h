@@ -87,6 +87,18 @@ class JoinPlan : public Plan {
     conds_ = std::move(conds);
     type = INNER_JOIN;
   }
+
+  JoinPlan(PlanTag tag, std::shared_ptr<Plan> left, std::shared_ptr<Plan> right,
+           std::vector<Condition> conds, JoinType jtype) {
+    Plan::tag = tag;
+    left_ = std::move(left);
+    right_ = std::move(right);
+    conds_ = std::move(conds);
+    type = jtype;
+  }
+
+  void set_join_type(JoinType jtype) { type = jtype; }
+
   ~JoinPlan() {}
   // 左节点
   std::shared_ptr<Plan> left_;

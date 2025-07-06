@@ -19,43 +19,55 @@ std::shared_ptr<Query> Analyze::do_analyze(
     std::shared_ptr<ast::TreeNode> parse) {
   std::shared_ptr<Query> query = std::make_shared<Query>();
   if (auto x = std::dynamic_pointer_cast<ast::SelectStmt>(parse)) {
-    /*
-    struct SelectStmt : public TreeNode {
-        std::vector<std::shared_ptr<Col>> cols;
-        std::vector<std::string> tabs;
-        std::vector<std::shared_ptr<BinaryExpr>> conds;
-        std::vector<std::shared_ptr<JoinExpr>> jointree;
-
-
-        bool has_sort;
-        std::shared_ptr<OrderBy> order;
-
-
-        SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
-                   std::vector<std::string> tabs_,
-                   std::vector<std::shared_ptr<BinaryExpr>> conds_,
-                   std::shared_ptr<OrderBy> order_) :
-                cols(std::move(cols_)), tabs(std::move(tabs_)),
-    conds(std::move(conds_)), order(std::move(order_)) { has_sort = (bool)order;
-                }
-    };
-    */
-
     // 处理表名
     query->tables = std::move(x->tabs);
-    /** TODO: 检查表是否存在 */
 
+    for (auto &table : query->tables) {
+      if (table.find("$$SEMI_JOIN_FLAG$$") == 0) {
+        table = table.substr(18);
+        std::string tb1, tb2;
+        tb1 = *query->tables.begin();
+        tb2 = table;
+
+        // query->semi_join_tables = {tb1, tb2};
+        query->is_semi_join = true;
+
+        break;
+      }
+    }
+
+    /** TODO: 检查表是否存在 */
     for (auto &table : query->tables) {
       if (!sm_manager_->db_.is_table(table)) {
         throw TableNotFoundError(table);
       }
     }
 
+    if (query->is_semi_join) {
+      for (auto &sv_sel_col : x->cols) {
+        TabCol sel_col = {.tab_name = sv_sel_col->tab_name,
+                          .col_name = sv_sel_col->col_name};
+        if (sel_col.tab_name == "") {
+          if (sm_manager_->db_.get_table(query->tables[0])
+                  .is_col(sel_col.col_name)) {
+            sel_col.tab_name = query->tables[0];
+          } else {
+            sel_col.tab_name = query->tables[1];
+          }
+        }
+        std::cout << "tabName: " << sel_col.tab_name
+                  << " colName: " << sel_col.col_name << std::endl;
+        query->cols.push_back(sel_col);
+      }
+    }
+
     // 处理target list，再target list中添加上表名，例如 a.id
-    for (auto &sv_sel_col : x->cols) {
-      TabCol sel_col = {.tab_name = sv_sel_col->tab_name,
-                        .col_name = sv_sel_col->col_name};
-      query->cols.push_back(sel_col);
+    if (query->cols.empty()) {
+      for (auto &sv_sel_col : x->cols) {
+        TabCol sel_col = {.tab_name = sv_sel_col->tab_name,
+                          .col_name = sv_sel_col->col_name};
+        query->cols.push_back(sel_col);
+      }
     }
 
     std::vector<ColMeta> all_cols;

@@ -201,6 +201,11 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
   auto conds = std::move(query->conds);
   std::shared_ptr<Plan> table_join_executors;
 
+  JoinType jtype = INNER_JOIN;
+  if (query->is_semi_join) {
+    jtype = SEMI_JOIN;
+  }
+
   int scantbl[tables.size()];
   for (size_t i = 0; i < tables.size(); i++) {
     scantbl[i] = -1;
@@ -224,13 +229,13 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
       if (enable_nestedloop_join && enable_sortmerge_join) {
         // 默认nested loop join
         table_join_executors = std::make_shared<JoinPlan>(
-            T_NestLoop, std::move(left), std::move(right), join_conds);
+            T_NestLoop, std::move(left), std::move(right), join_conds, jtype);
       } else if (enable_nestedloop_join) {
         table_join_executors = std::make_shared<JoinPlan>(
-            T_NestLoop, std::move(left), std::move(right), join_conds);
+            T_NestLoop, std::move(left), std::move(right), join_conds, jtype);
       } else if (enable_sortmerge_join) {
         table_join_executors = std::make_shared<JoinPlan>(
-            T_SortMerge, std::move(left), std::move(right), join_conds);
+            T_SortMerge, std::move(left), std::move(right), join_conds, jtype);
       } else {
         // error
         throw RMDBError("No join executor selected!");
@@ -267,7 +272,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
             std::move(right_need_to_join_executors), join_conds);
         table_join_executors = std::make_shared<JoinPlan>(
             T_NestLoop, std::move(temp_join_executors),
-            std::move(table_join_executors), std::vector<Condition>());
+            std::move(table_join_executors), std::vector<Condition>(), jtype);
       } else if (left_need_to_join_executors != nullptr ||
                  right_need_to_join_executors != nullptr) {
         if (isneedreverse) {
@@ -282,7 +287,7 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
         std::vector<Condition> join_conds{*it};
         table_join_executors = std::make_shared<JoinPlan>(
             T_NestLoop, std::move(left_need_to_join_executors),
-            std::move(table_join_executors), join_conds);
+            std::move(table_join_executors), join_conds, jtype);
       } else {
         push_conds(std::move(&(*it)), table_join_executors);
       }
@@ -298,10 +303,11 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
     if (scantbl[i] == -1) {
       table_join_executors = std::make_shared<JoinPlan>(
           T_NestLoop, std::move(table_scan_executors[i]),
-          std::move(table_join_executors), std::vector<Condition>());
+          std::move(table_join_executors), std::vector<Condition>(), jtype);
     }
   }
 
+  // semi_join更新
   return table_join_executors;
 }
 

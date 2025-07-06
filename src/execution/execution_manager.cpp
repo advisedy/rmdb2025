@@ -15,6 +15,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_insert.h"
 #include "executor_nestedloop_join.h"
 #include "executor_projection.h"
+#include "executor_semi_join.h"
 #include "executor_seq_scan.h"
 #include "executor_update.h"
 #include "index/ix.h"
@@ -176,6 +177,14 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
     std::cout << "------------" << std::endl;
     std::cout << executorTreeRoot->getType() << std::endl;
     std::cout << "------------" << std::endl;
+  }
+
+  // if(executorTreeRoot->getType() == "SemiJoinExecutor"){
+  // }
+
+  if (executorTreeRoot->is_error()) {
+    throw InternalError("semi join error");
+    return;
   }
 
   // 执行query_plan

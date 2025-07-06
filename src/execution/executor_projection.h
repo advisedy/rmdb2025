@@ -21,6 +21,7 @@ class ProjectionExecutor : public AbstractExecutor {
   std::vector<ColMeta> cols_;               // 需要投影的字段
   size_t len_;                              // 字段总长度
   std::vector<size_t> sel_idxs_;  // 每个投影的字段在原先表所有字段的索引
+  bool is_error_;
 
  public:
   ProjectionExecutor(std::unique_ptr<AbstractExecutor> prev,
@@ -41,6 +42,10 @@ class ProjectionExecutor : public AbstractExecutor {
     // std::cout << 111 << std::endl;
 
     len_ = curr_offset;
+
+    is_error_ = false;
+
+    // TODO check is_error
   }
 
   void beginTuple() override {
@@ -82,4 +87,6 @@ class ProjectionExecutor : public AbstractExecutor {
   size_t tupleLen() const override { return len_; }
 
   std::string dfs() override { return prev_->getType(); }
+
+  bool is_error() override { return is_error_; }
 };
