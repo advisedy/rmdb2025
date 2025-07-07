@@ -45,8 +45,8 @@ std::shared_ptr<Query> Analyze::do_analyze(
 
     if (query->is_semi_join) {
       for (auto &sv_sel_col : x->cols) {
-        TabCol sel_col = {.tab_name = sv_sel_col->tab_name,
-                          .col_name = sv_sel_col->col_name};
+        TabCol sel_col = {.tab_name = sv_sel_col->col->tab_name,
+                          .col_name = sv_sel_col->col->col_name};
         if (sel_col.tab_name == "") {
           if (sm_manager_->db_.get_table(query->tables[0])
                   .is_col(sel_col.col_name)) {
@@ -64,8 +64,8 @@ std::shared_ptr<Query> Analyze::do_analyze(
     // 处理target list，再target list中添加上表名，例如 a.id
     if (query->cols.empty()) {
       for (auto &sv_sel_col : x->cols) {
-        TabCol sel_col = {.tab_name = sv_sel_col->tab_name,
-                          .col_name = sv_sel_col->col_name};
+        TabCol sel_col = {.tab_name = sv_sel_col->col->tab_name,
+                          .col_name = sv_sel_col->col->col_name};
         query->cols.push_back(sel_col);
       }
     }

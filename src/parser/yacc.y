@@ -21,8 +21,9 @@ using namespace ast;
 %define parse.error verbose
 
 // keywords
-%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON
+%token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON 
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
+AS MIN MAX AVG SUM COUNT
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -41,10 +42,10 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %type <sv_expr> expr
 %type <sv_val> value
 %type <sv_vals> valueList
-%type <sv_str> tbName colName
+%type <sv_str> tbName colName asClause other_name
 %type <sv_strs> tableList colNameList
 %type <sv_col> col
-%type <sv_cols> colList selector
+%type <sv_cols> colList 
 %type <sv_set_clause> setClause
 %type <sv_set_clauses> setClauses
 %type <sv_cond> condition
@@ -52,7 +53,8 @@ WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_CO
 %type <sv_orderby>  order_clause opt_order_clause
 %type <sv_orderby_dir> opt_asc_desc
 %type <sv_setKnobType> set_knob_type
-
+%type <sv_acol>  select_one
+%type <sv_acols>  selector
 %%
 start:
         stmt ';'
@@ -346,12 +348,61 @@ setClause:
     }
     ;
 
+asClause:
+        AS other_name
+    {
+        $$ = $2;
+    }
+    | 
+    {
+        $$="";
+    }
+    ;
+
+select_one:
+        col asClause
+    {
+        $$ = std::make_shared<ACol>($1,AggType::NO,$2);
+    }
+    |   MAX '(' col ')' asClause
+    {
+        $$ = std::make_shared<ACol>($3, AggType::MAX, $5);
+    }
+    |   MIN '(' col ')' asClause
+    {
+        $$ = std::make_shared<ACol>($3, AggType::MIN, $5);
+    }
+    |   SUM '(' col ')' asClause
+    {
+        $$ = std::make_shared<ACol>($3, AggType::SUM, $5);
+    }
+    |   COUNT '(' '*' ')' asClause
+    {
+        $$ = std::make_shared<ACol>(std::make_shared<Col>("", ""), AggType::COUNT, $5);
+    }
+    |   COUNT '(' col ')' asClause
+    {
+        $$ = std::make_shared<ACol>($3, AggType::COUNT, $5);
+    }
+    |   AVG '(' col ')' asClause
+    {
+        $$ = std::make_shared<ACol>($3, AggType::AVG, $5);
+    }
+    
+    ;
 selector:
         '*'
     {
         $$ = {};
     }
-    |   colList
+    |   select_one
+    {
+        $$ = std::vector<std::shared_ptr<ACol>>{$1};
+    }
+    |   selector ',' select_one
+    {
+        $$.push_back($3);
+    }
     ;
 
 tableList:
@@ -402,4 +453,6 @@ set_knob_type:
 tbName: IDENTIFIER;
 
 colName: IDENTIFIER;
+
+other_name: IDENTIFIER;
 %%

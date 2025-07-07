@@ -24,6 +24,8 @@ enum OrderByDir { OrderBy_DEFAULT, OrderBy_ASC, OrderBy_DESC };
 
 enum SetKnobType { EnableNestLoop, EnableSortMerge };
 
+enum AggType { COUNT, MAX, MIN, SUM, AVG, NO };
+
 // Base class for tree nodes
 struct TreeNode {
   virtual ~TreeNode() = default;  // enable polymorphism
@@ -132,9 +134,24 @@ struct BoolLit : public Value {
 struct Col : public Expr {
   std::string tab_name;
   std::string col_name;
-
   Col(std::string tab_name_, std::string col_name_)
       : tab_name(std::move(tab_name_)), col_name(std::move(col_name_)) {}
+};
+
+struct ACol : public Expr {
+  std::shared_ptr<Col> col;
+  AggType atype;
+  std::string other_name;
+
+  ACol(std::shared_ptr<Col> col_) : col(std::move(col_)), atype(AggType::NO) {}
+
+  ACol(std::shared_ptr<Col> col_, AggType type_)
+      : col(std::move(col_)), atype(std::move(type_)) {}
+
+  ACol(std::shared_ptr<Col> col_, AggType type_, std::string other_name_)
+      : col(std::move(col_)),
+        atype(std::move(type_)),
+        other_name(other_name_) {}
 };
 
 struct SetClause : public TreeNode {
@@ -207,7 +224,7 @@ struct JoinExpr : public TreeNode {
 };
 
 struct SelectStmt : public TreeNode {
-  std::vector<std::shared_ptr<Col>> cols;
+  std::vector<std::shared_ptr<ACol>> cols;
   std::vector<std::string> tabs;
   std::vector<std::shared_ptr<BinaryExpr>> conds;
   std::vector<std::shared_ptr<JoinExpr>> jointree;
@@ -215,7 +232,7 @@ struct SelectStmt : public TreeNode {
   bool has_sort;
   std::shared_ptr<OrderBy> order;
 
-  SelectStmt(std::vector<std::shared_ptr<Col>> cols_,
+  SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
              std::vector<std::string> tabs_,
              std::vector<std::shared_ptr<BinaryExpr>> conds_,
              std::shared_ptr<OrderBy> order_)
@@ -271,6 +288,9 @@ struct SemValue {
   std::shared_ptr<OrderBy> sv_orderby;
 
   SetKnobType sv_setKnobType;
+
+  std::shared_ptr<ACol> sv_acol;
+  std::vector<std::shared_ptr<ACol>> sv_acols;
 };
 
 extern std::shared_ptr<ast::TreeNode> parse_tree;

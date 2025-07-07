@@ -87,6 +87,11 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "BY" {  return BY;  }
 "ASC" { return ASC; }
 "ON" {return ON;}
+"MAX" {return MAX;}
+"MIN" {return MIN;}
+"COUNT" {return COUNT;}
+"AVG" {return AVG;}
+"SUM" {return SUM;}
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }
 "ENABLE_SORTMERGE" { return ENABLE_SORTMERGE; }
 "TRUE" { 
