@@ -67,6 +67,41 @@ std::shared_ptr<Query> Analyze::do_analyze(
         TabCol sel_col = {.tab_name = sv_sel_col->col->tab_name,
                           .col_name = sv_sel_col->col->col_name};
         query->cols.push_back(sel_col);
+        ast::AggType type = sv_sel_col->atype;
+        std::string other_name = sv_sel_col->other_name;
+        query->aggs.push_back(type);
+        if (type == ast::AggType::NO || (!other_name.empty())) {
+          query->other_names.push_back(other_name);
+        } else {
+          switch (type) {
+            case ast::AggType::COUNT:
+              if (sv_sel_col->col->col_name.empty()) {
+                query->other_names.emplace_back("COUNT(*)");
+              } else {
+                query->other_names.emplace_back(
+                    "COUNT(" + sv_sel_col->col->col_name + ")");
+              }
+              break;
+            case ast::AggType::AVG:
+              query->other_names.emplace_back("AVG(" +
+                                              sv_sel_col->col->col_name + ")");
+              break;
+            case ast::AggType::MAX:
+              query->other_names.emplace_back("MAX(" +
+                                              sv_sel_col->col->col_name + ")");
+              break;
+            case ast::AggType::MIN:
+              query->other_names.emplace_back("MIN(" +
+                                              sv_sel_col->col->col_name + ")");
+              break;
+            case ast::AggType::SUM:
+              query->other_names.emplace_back("SUM(" +
+                                              sv_sel_col->col->col_name + ")");
+              break;
+            default:
+              break;
+          }
+        }
       }
     }
 
@@ -167,7 +202,8 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols,
     }
     target.tab_name = tab_name;
   } else {
-    /** TODO: Make sure target column exists */
+    /** TODO:
+     * Make sure target column exists */
   }
   return target;
 }

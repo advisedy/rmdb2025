@@ -123,6 +123,8 @@ class ProjectionPlan : public Plan {
   std::vector<TabCol> sel_cols_;
 };
 
+class AggPlan : public Plan {};
+
 class SortPlan : public Plan {
  public:
   SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, TabCol sel_col,

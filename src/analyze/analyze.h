@@ -35,6 +35,10 @@ class Query {
   // insert 的values值
   std::vector<Value> values;
 
+  std::vector<ast::AggType> aggs;
+
+  std::vector<std::string> other_names;
+
   bool is_semi_join = false;
   //   std::pair<std::string, std::string> semi_join_tables;
   Query() {}

@@ -25,7 +25,6 @@ enum OrderByDir { OrderBy_DEFAULT, OrderBy_ASC, OrderBy_DESC };
 enum SetKnobType { EnableNestLoop, EnableSortMerge };
 
 enum AggType { COUNT, MAX, MIN, SUM, AVG, NO };
-
 // Base class for tree nodes
 struct TreeNode {
   virtual ~TreeNode() = default;  // enable polymorphism
