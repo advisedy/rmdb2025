@@ -102,11 +102,27 @@ std::shared_ptr<Query> Analyze::do_analyze(
               break;
           }
         }
+        query->cols.back().other_name = query->other_names.back();
+        std::cout << "AGG_DO_ANLYASE\n";
       }
     }
 
     std::vector<ColMeta> all_cols;
     get_all_cols(query->tables, all_cols);
+
+    if ((!query->cols.empty()) && query->cols[0].col_name.empty()) {
+      int l = 0;
+      for (auto &col : all_cols) {
+        TabCol sel_col = {.tab_name = col.tab_name, .col_name = col.name};
+        if (l < query->cols.size()) {
+          query->cols[l].col_name = sel_col.col_name;
+          query->cols[l++].tab_name = sel_col.other_name;
+        } else {
+          query->cols.push_back(sel_col);
+        }
+      }
+    }
+
     if (query->cols.empty()) {
       // select all columns
       for (auto &col : all_cols) {

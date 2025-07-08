@@ -23,7 +23,7 @@ using namespace ast;
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON 
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
-AS MIN MAX AVG SUM COUNT
+AS MIN MAX AVG SUM COUNT GROUP HAVING
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -45,7 +45,7 @@ AS MIN MAX AVG SUM COUNT
 %type <sv_str> tbName colName asClause other_name
 %type <sv_strs> tableList colNameList
 %type <sv_col> col
-%type <sv_cols> colList 
+%type <sv_cols> colList groupList
 %type <sv_set_clause> setClause
 %type <sv_set_clauses> setClauses
 %type <sv_cond> condition
@@ -55,6 +55,7 @@ AS MIN MAX AVG SUM COUNT
 %type <sv_setKnobType> set_knob_type
 %type <sv_acol>  select_one
 %type <sv_acols>  selector
+%type <sv_havings> havingtor havingone
 %%
 start:
         stmt ';'
@@ -168,6 +169,10 @@ dml:
     {
         $$ = std::make_shared<SelectStmt>($2, $4, $6, $7);
     }
+    |   SELECT selector FROM tableList optWhereClause groupList havingtor opt_order_clause
+    {
+        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7, $8);
+    }
     ;
 
 fieldList:
@@ -280,7 +285,11 @@ col:
         $$ = std::make_shared<Col>("", $1);
     }
     ;
-
+other_name: 
+        colName
+    {
+        $$ = $1;
+    }
 colList:
         col
     {
@@ -289,6 +298,39 @@ colList:
     |   colList ',' col
     {
         $$.push_back($3);
+    }
+    ;
+
+groupList:
+        GROUP BY colList
+    {
+        $$ = $3;
+    }
+    |
+    {
+
+    }
+    ;
+
+havingone:
+        select_one op expr
+    {
+        $$.emplace_back(std::make_shared<HavingExpr>($1, $2, $3));
+    }
+    |   havingone AND select_one op expr
+    {
+        $$.emplace_back(std::make_shared<HavingExpr>($3, $4, $5));
+    }
+    ;
+
+havingtor:
+        HAVING havingone
+    {
+        $$ = $2;
+    }
+    |
+    {
+
     }
     ;
 
@@ -353,10 +395,7 @@ asClause:
     {
         $$ = $2;
     }
-    | 
-    {
-        $$="";
-    }
+    | {  $$=""; }
     ;
 
 select_one:
@@ -454,5 +493,5 @@ tbName: IDENTIFIER;
 
 colName: IDENTIFIER;
 
-other_name: IDENTIFIER;
+
 %%

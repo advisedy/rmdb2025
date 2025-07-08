@@ -348,6 +348,25 @@ std::shared_ptr<Plan> Planner::generate_select_plan(
   // 物理优化
   auto sel_cols = query->cols;
   std::shared_ptr<Plan> plannerRoot = physical_optimization(query, context);
+
+  // 中间插入一个agg
+  bool is_agg = false;
+  if (!is_agg) {
+    for (auto &agg_type : query->aggs) {
+      if (agg_type != ast::AggType::NO) {
+        is_agg = true;
+        break;
+      }
+    }
+  }
+
+  // 生成聚合计划
+  if (is_agg) {
+    plannerRoot = std::make_shared<AggregatePlan>(
+        T_Aggregate, std::move(plannerRoot), query->cols, query->aggs);
+    // query->group_bys, query->havings);
+  }
+
   plannerRoot = std::make_shared<ProjectionPlan>(
       T_Projection, std::move(plannerRoot), std::move(sel_cols));
 

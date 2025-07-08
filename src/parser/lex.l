@@ -92,6 +92,9 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "COUNT" {return COUNT;}
 "AVG" {return AVG;}
 "SUM" {return SUM;}
+"AS" {return AS;}
+"GROUP" {return GROUP;}
+"HAVING" {return HAVING;}
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }
 "ENABLE_SORTMERGE" { return ENABLE_SORTMERGE; }
 "TRUE" { 

@@ -153,6 +153,16 @@ struct ACol : public Expr {
         other_name(other_name_) {}
 };
 
+struct HavingExpr : public TreeNode {
+  std::shared_ptr<ACol> lhs;
+  SvCompOp op;
+  std::shared_ptr<Expr> rhs;
+
+  HavingExpr(std::shared_ptr<ACol> lhs_, SvCompOp op_,
+             std::shared_ptr<Expr> rhs_)
+      : lhs(std::move(lhs_)), op(op_), rhs(std::move(rhs_)) {}
+};
+
 struct SetClause : public TreeNode {
   std::string col_name;
   std::shared_ptr<Value> val;
@@ -227,7 +237,8 @@ struct SelectStmt : public TreeNode {
   std::vector<std::string> tabs;
   std::vector<std::shared_ptr<BinaryExpr>> conds;
   std::vector<std::shared_ptr<JoinExpr>> jointree;
-
+  std::vector<std::shared_ptr<Col>> group_bys;
+  std::vector<std::shared_ptr<HavingExpr>> havings;
   bool has_sort;
   std::shared_ptr<OrderBy> order;
 
@@ -238,6 +249,21 @@ struct SelectStmt : public TreeNode {
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
         conds(std::move(conds_)),
+        order(std::move(order_)) {
+    has_sort = (bool)order;
+  }
+
+  SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
+             std::vector<std::string> tabs_,
+             std::vector<std::shared_ptr<BinaryExpr>> conds_,
+             std::vector<std::shared_ptr<Col>> group_bys_,
+             std::vector<std::shared_ptr<HavingExpr>> havings_,
+             std::shared_ptr<OrderBy> order_)
+      : cols(std::move(cols_)),
+        tabs(std::move(tabs_)),
+        conds(std::move(conds_)),
+        group_bys(std::move(group_bys_)),
+        havings(std::move(havings_)),
         order(std::move(order_)) {
     has_sort = (bool)order;
   }
@@ -290,6 +316,9 @@ struct SemValue {
 
   std::shared_ptr<ACol> sv_acol;
   std::vector<std::shared_ptr<ACol>> sv_acols;
+
+  std::shared_ptr<HavingExpr> sv_having;
+  std::vector<std::shared_ptr<HavingExpr>> sv_havings;
 };
 
 extern std::shared_ptr<ast::TreeNode> parse_tree;
