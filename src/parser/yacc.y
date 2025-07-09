@@ -23,7 +23,7 @@ using namespace ast;
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON 
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
-AS MIN MAX AVG SUM COUNT GROUP HAVING
+AS MIN MAX AVG SUM COUNT GROUP HAVING LIMIT
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
@@ -56,6 +56,7 @@ AS MIN MAX AVG SUM COUNT GROUP HAVING
 %type <sv_acol>  select_one
 %type <sv_acols>  selector
 %type <sv_havings> havingtor havingone
+%type <sv_int> limit_one
 %%
 start:
         stmt ';'
@@ -169,9 +170,20 @@ dml:
     {
         $$ = std::make_shared<SelectStmt>($2, $4, $6, $7);
     }
-    |   SELECT selector FROM tableList optWhereClause groupList havingtor opt_order_clause
+    |   SELECT selector FROM tableList optWhereClause groupList havingtor opt_order_clause limit_one
     {
-        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7, $8);
+        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6, $7, $8, $9);
+    }
+    ;
+
+limit_one:
+        LIMIT VALUE_INT
+    {
+        $$ = $2;
+    }
+    |
+    {
+        $$= -1;
     }
     ;
 
