@@ -29,23 +29,42 @@
 class SortExecutor : public AbstractExecutor {
  private:
   std::unique_ptr<AbstractExecutor> prev_;
-  ColMeta col_;   // 单字段排序
+  //   ColMeta col_;   // 单字段排序
+  std::vector<ColMeta> cols_;  // 这个需要按照给的排列去排序
+  std::vector<bool> desc_;
   bool is_desc_;  // 题目要求升序
   size_t tuple_num;
   std::vector<std::unique_ptr<RmRecord>> tuples_;
   size_t current_index;
   size_t len_;
+  int lim{-1};
 
  public:
   SortExecutor(std::unique_ptr<AbstractExecutor> prev, TabCol sel_col,
-               bool is_desc)
+               bool is_desc, int limit = -1)
       : prev_(std::move(prev)), current_index(0) {
-    col_ = *get_col(prev_->cols(), sel_col);
+    cols_.push_back(*get_col(prev_->cols(), sel_col));
     len_ = prev_->tupleLen();
     tuple_num = 0;
-    is_desc_ = is_desc;
+    // is_desc_ = is_desc;
+    desc_.push_back(is_desc);
+    lim = limit;
   }
 
+  SortExecutor(std::unique_ptr<AbstractExecutor> prev,
+               std::vector<TabCol> sel_cols, std::vector<bool> is_desc,
+               int limit = -1)
+      : prev_(std::move(prev)), current_index(0) {
+    // col_ = *get_col(prev_->cols(), sel_col);
+    for (auto &sel_col : sel_cols) {
+      cols_.push_back(*get_col(prev_->cols(), sel_col));
+    }
+    len_ = prev_->tupleLen();
+    tuple_num = 0;
+    // is_desc_ = is_desc;
+    desc_ = is_desc;
+    lim = limit;
+  }
   void beginTuple() override {
     current_index = 0;
     if (!tuples_.empty()) return;
@@ -66,7 +85,8 @@ class SortExecutor : public AbstractExecutor {
   }
 
   bool is_end() const override {
-    return tuples_.empty() || current_index >= tuples_.size();
+    return tuples_.empty() || current_index >= tuples_.size() ||
+           (lim != -1 && current_index >= lim);
   }
 
   Rid &rid() override { return _abstract_rid; }
@@ -96,12 +116,16 @@ class SortExecutor : public AbstractExecutor {
 
   bool compareRecords(const std::unique_ptr<RmRecord> &a,
                       const std::unique_ptr<RmRecord> &b) const {
-    Value lhs = getValue(a, col_.offset, col_.type);
-    Value rhs = getValue(b, col_.offset, col_.type);
-    if (lhs != rhs) {
-      return is_desc_ ? lhs > rhs : lhs < rhs;
+    for (int i = 0; i < cols_.size(); i++) {
+      auto col = cols_[i];
+      auto desc = desc_[i];
+      Value lhs = getValue(a, col.offset, col.type);
+      Value rhs = getValue(b, col.offset, col.type);
+      if (lhs != rhs) {
+        return desc ? lhs > rhs : lhs < rhs;
+      }
     }
-    return false;
+    return 0;
   }
 
   Value getValue(const std::unique_ptr<RmRecord> &record, size_t offset,
