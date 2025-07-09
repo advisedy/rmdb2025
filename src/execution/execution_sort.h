@@ -17,8 +17,8 @@ class SortExecutor : public AbstractExecutor {
   std::unique_ptr<AbstractExecutor> prev_;
   //   ColMeta col_;   // 单字段排序
   std::vector<ColMeta> cols_;  // 这个需要按照给的排列去排序
-  std::vector<bool> desc_;
-  bool is_desc_;  // 题目要求升序
+  std::vector<int> desc_;
+  //   bool is_desc_;  // 题目要求升序
   size_t tuple_num;
   std::vector<std::unique_ptr<RmRecord>> tuples_;
   size_t current_index;
@@ -27,7 +27,7 @@ class SortExecutor : public AbstractExecutor {
 
  public:
   SortExecutor(std::unique_ptr<AbstractExecutor> prev, TabCol sel_col,
-               bool is_desc, int limit = -1)
+               int is_desc, int limit = -1)
       : prev_(std::move(prev)), current_index(0) {
     cols_.push_back(*get_col(prev_->cols(), sel_col));
     len_ = prev_->tupleLen();
@@ -38,7 +38,7 @@ class SortExecutor : public AbstractExecutor {
   }
 
   SortExecutor(std::unique_ptr<AbstractExecutor> prev,
-               std::vector<TabCol> sel_cols, std::vector<bool> is_desc,
+               std::vector<TabCol> sel_cols, std::vector<int> is_desc,
                int limit = -1)
       : prev_(std::move(prev)), current_index(0) {
     // col_ = *get_col(prev_->cols(), sel_col);

@@ -250,7 +250,9 @@ struct SelectStmt : public TreeNode {
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
         conds(std::move(conds_)) {
-    order.push_back(std::move(order_));
+    if (order_ != nullptr) {
+      order.push_back(order_);
+    }
     has_sort = (bool)(!order.empty());
   }
 
@@ -265,7 +267,9 @@ struct SelectStmt : public TreeNode {
         conds(std::move(conds_)),
         group_bys(std::move(group_bys_)),
         havings(std::move(havings_)) {
-    order.push_back(std::move(order_));
+    if (order_ != nullptr) {
+      order.push_back(order_);
+    }
     has_sort = (bool)(!order.empty());
   }
 

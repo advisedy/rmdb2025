@@ -326,8 +326,12 @@ std::shared_ptr<Plan> Planner::generate_sort_plan(std::shared_ptr<Query> query,
   }
   // TabCol sel_col;
   std::vector<TabCol> sel_cols;
-  std::vector<bool> descs;
+  std::vector<int> descs;
+
   for (auto &order_one : x->order) {
+    // std::string name = order_one->cols->col_name;
+    assert(order_one != nullptr);
+    assert(order_one->cols != nullptr);
     std::string name = order_one->cols->col_name;
     for (auto &col : all_cols) {
       if (col.name.compare(name) == 0) {

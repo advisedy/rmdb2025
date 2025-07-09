@@ -158,7 +158,7 @@ class AggregatePlan : public Plan {
 class SortPlan : public Plan {
  public:
   SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, TabCol sel_col,
-           bool is_desc) {
+           int is_desc) {
     Plan::tag = tag;
     subplan_ = std::move(subplan);
     // sel_col_ = sel_col;
@@ -168,7 +168,7 @@ class SortPlan : public Plan {
   }
 
   SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan,
-           std::vector<TabCol> sel_col, std::vector<bool> is_desc) {
+           std::vector<TabCol> sel_col, std::vector<int> is_desc) {
     Plan::tag = tag;
     subplan_ = std::move(subplan);
     sel_cols_ = sel_col;
@@ -178,7 +178,7 @@ class SortPlan : public Plan {
   ~SortPlan() {}
   std::shared_ptr<Plan> subplan_;
   std::vector<TabCol> sel_cols_;
-  std::vector<bool> is_descs_;
+  std::vector<int> is_descs_;
 };
 
 // dml语句，包括insert; delete; update; select语句　
