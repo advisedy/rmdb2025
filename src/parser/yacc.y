@@ -474,7 +474,11 @@ opt_order_clause:
 order_clause:
       col  opt_asc_desc 
     { 
-        $$ = std::make_shared<OrderBy>($1, $2);
+        $$ ={std::make_shared<OrderBy>($1, $2)};
+    }
+    |   order_clause ',' col opt_asc_desc
+    {
+        $$.push_back(std::make_shared<OrderBy>($3, $4));
     }
     ;   
 

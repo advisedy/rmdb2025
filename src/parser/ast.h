@@ -346,7 +346,7 @@ struct SemValue {
   std::shared_ptr<BinaryExpr> sv_cond;
   std::vector<std::shared_ptr<BinaryExpr>> sv_conds;
 
-  std::shared_ptr<OrderBy> sv_orderby;
+  std::vector<std::shared_ptr<OrderBy>> sv_orderby;
 
   SetKnobType sv_setKnobType;
 
