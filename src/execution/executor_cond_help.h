@@ -198,7 +198,32 @@ class ExeCom {
         throw InternalError("Unexpected data type!");
     }
   }
+  static int compare(const char *a, const char *b, int col_len,
+                     ColType col_type) {
+    switch (col_type) {
+      case TYPE_INT: {
+        const int ai = *reinterpret_cast<const int *>(a);
+        const int bi = *reinterpret_cast<const int *>(b);
+        // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
+        //           << std::endl;
+        return (ai > bi) - (ai < bi);
+      }
+      case TYPE_FLOAT: {
+        const float af = *reinterpret_cast<const float *>(a);
+        const float bf = *reinterpret_cast<const float *>(b);
+        // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
+        //           << std::endl;
+        return (af > bf) - (af < bf);
+      }
+      case TYPE_STRING:
+        // std::cout << "WHAT!?" << std::endl;
+        // return memcmp(a, b, col_len);
+        return memcmp(a, b, col_len);
 
+      default:
+        throw InternalError("Unexpected data type!");
+    }
+  }
   // 传递record，cols，conds去判断这个record是否可以
   // 传递的是当前的record，还有当前record都拥有的cols，还有conds
   static bool compareConds(const RmRecord *record,

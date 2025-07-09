@@ -3,49 +3,34 @@
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
+#include "executor_cond_help.h"
 #include "index/ix.h"
 #include "parser/ast.h"
 #include "system/sm.h"
 
-static inline void add(char *a, const char *b, ColType col_type) {
-  switch (col_type) {
+static inline void add(Value &a, const Value &b) {
+  switch (a.type) {
     case TYPE_INT: {
-      const int ai = *reinterpret_cast<const int *>(a);
-      const int bi = *reinterpret_cast<const int *>(b);
+      const int ai = a.int_val;
+      const int bi = b.int_val;
       const int res = ai + bi;
-      memcpy(a, &res, sizeof(int));
+      a.set_int(res);
+      a.raw = nullptr;
+      a.init_raw(sizeof(int));
       break;
     }
     case TYPE_FLOAT: {
-      const float af = *reinterpret_cast<const float *>(a);
-      const float bf = *reinterpret_cast<const float *>(b);
-      const float res = af + bf;
-      memcpy(a, &res, sizeof(float));
+      const float ai = a.float_val;
+      const float bi = b.float_val;
+      const float res = ai + bi;
+      a.set_float(res);
+      a.raw = nullptr;
+      a.init_raw(sizeof(float));
       break;
     }
     case TYPE_STRING:
     default:
-      throw InternalError("Unexpected data type to add！");
-  }
-}
-
-static inline int compare(const char *a, const char *b, int col_len,
-                          ColType col_type) {
-  switch (col_type) {
-    case TYPE_INT: {
-      const int ai = *reinterpret_cast<const int *>(a);
-      const int bi = *reinterpret_cast<const int *>(b);
-      return (ai > bi) - (ai < bi);
-    }
-    case TYPE_FLOAT: {
-      const float af = *reinterpret_cast<const float *>(a);
-      const float bf = *reinterpret_cast<const float *>(b);
-      return (af > bf) - (af < bf);
-    }
-    case TYPE_STRING:
-      return memcmp(a, b, col_len);
-    default:
-      throw InternalError("Unexpected data type！");
+      throw InternalError("Unexpected data type to add!");
   }
 }
 
@@ -79,9 +64,6 @@ struct AggregateKeyHash {
           break;
         }
       }
-      // hash ^= std::hash<int>()(value.int_val) ^
-      // std::hash<float>()(value.float_val) ^ std::hash<std::string>()(
-      //     value.str_val);
     }
     return hash;
   }
@@ -172,8 +154,8 @@ class AggregateHashTable {
         case AGG_MAX: {
           auto &lhs = result->values[i];
           auto &rhs = input.values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
-                      lhs.type) < 0) {
+          if (EC::compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                          lhs.type) < 0) {
             lhs = rhs;
           }
           break;
@@ -181,8 +163,8 @@ class AggregateHashTable {
         case AGG_MIN: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
-                      lhs.type) > 0) {
+          if (EC::compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                          lhs.type) > 0) {
             lhs = rhs;
           }
           break;
@@ -190,13 +172,15 @@ class AggregateHashTable {
         case AGG_SUM: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          add(lhs.raw->data, rhs.raw->data, lhs.type);
+          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
+          add(lhs, rhs);
           break;
         }
         case AGG_AVG: {
-          //   auto &lhs = result->values[i];
-          //   const auto &rhs = input.values[i];
-          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
+          auto &lhs = result->values[i];
+          const auto &rhs = input.values[i];
+          lhs.cnt++;
+          add(lhs, rhs);
           break;
         }
         case AGG_COL:
@@ -213,8 +197,8 @@ class AggregateHashTable {
         case AGG_MAX: {
           auto &lhs = result->having_values[i];
           auto &rhs = input.having_values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
-                      lhs.type) < 0) {
+          if (EC::compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                          lhs.type) < 0) {
             lhs = rhs;
           }
           break;
@@ -222,8 +206,8 @@ class AggregateHashTable {
         case AGG_MIN: {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
-                      lhs.type) > 0) {
+          if (EC::compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                          lhs.type) > 0) {
             lhs = rhs;
           }
           break;
@@ -231,10 +215,16 @@ class AggregateHashTable {
         case AGG_SUM: {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
-          add(lhs.raw->data, rhs.raw->data, lhs.type);
+          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
+          add(lhs, rhs);
+
           break;
         }
         case AGG_AVG: {
+          auto &lhs = result->values[i];
+          const auto &rhs = input.values[i];
+          lhs.cnt++;
+          add(lhs, rhs);
           break;
         }
         case AGG_COL:
@@ -586,6 +576,12 @@ class AggregateExecutor : public AbstractExecutor {
       auto &value = it_->second.values[i];
       if (agg_types_[i] == AGG_COUNT) {
         memcpy(record->data + offset, &value.int_val, sel_cols_[i].len);
+      } else if (agg_types_[i] == AGG_AVG) {
+        // 这里只考虑了求平均值的列一定会是float类型的，后续处理BUG
+        float tot_val = value.float_val * 1.0 / value.cnt;
+
+        memcpy(record->data + offset, &tot_val, sizeof(float));
+
       } else {
         memcpy(record->data + offset, value.raw->data, sel_cols_[i].len);
       }
@@ -624,7 +620,8 @@ class AggregateExecutor : public AbstractExecutor {
     auto &&lhs_value = l_rec.raw->data;
     auto &&rhs_value = r_rec.raw->data;
 
-    int cmp = compare(lhs_value, rhs_value, l_rec.str_val.size(), l_rec.type);
+    int cmp =
+        EC::compare(lhs_value, rhs_value, l_rec.str_val.size(), l_rec.type);
     switch (cond.op) {
       case OP_EQ:
         return cmp == 0;
