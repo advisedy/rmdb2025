@@ -241,12 +241,13 @@ struct SelectStmt : public TreeNode {
   std::vector<std::shared_ptr<HavingExpr>> havings;
   bool has_sort;
   std::vector<std::shared_ptr<OrderBy>> order;
+  int lim = -1;
   // std::shared_ptr<OrderBy> order;
 
   SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
              std::vector<std::string> tabs_,
              std::vector<std::shared_ptr<BinaryExpr>> conds_,
-             std::shared_ptr<OrderBy> order_)
+             std::shared_ptr<OrderBy> order_, int limit = -1)
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
         conds(std::move(conds_)) {
@@ -254,6 +255,7 @@ struct SelectStmt : public TreeNode {
       order.push_back(order_);
     }
     has_sort = (bool)(!order.empty());
+    lim = limit;
   }
 
   SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
@@ -261,7 +263,7 @@ struct SelectStmt : public TreeNode {
              std::vector<std::shared_ptr<BinaryExpr>> conds_,
              std::vector<std::shared_ptr<Col>> group_bys_,
              std::vector<std::shared_ptr<HavingExpr>> havings_,
-             std::shared_ptr<OrderBy> order_)
+             std::shared_ptr<OrderBy> order_, int limit = -1)
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
         conds(std::move(conds_)),
@@ -271,17 +273,19 @@ struct SelectStmt : public TreeNode {
       order.push_back(order_);
     }
     has_sort = (bool)(!order.empty());
+    lim = limit;
   }
 
   SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
              std::vector<std::string> tabs_,
              std::vector<std::shared_ptr<BinaryExpr>> conds_,
-             std::vector<std::shared_ptr<OrderBy>> order_)
+             std::vector<std::shared_ptr<OrderBy>> order_, int limit = -1)
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
         conds(std::move(conds_)),
         order(std::move(order_)) {
     has_sort = (bool)(!order.empty());
+    lim = limit;
   }
 
   SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
@@ -289,7 +293,7 @@ struct SelectStmt : public TreeNode {
              std::vector<std::shared_ptr<BinaryExpr>> conds_,
              std::vector<std::shared_ptr<Col>> group_bys_,
              std::vector<std::shared_ptr<HavingExpr>> havings_,
-             std::vector<std::shared_ptr<OrderBy>> order_)
+             std::vector<std::shared_ptr<OrderBy>> order_, int limit = -1)
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
         conds(std::move(conds_)),
@@ -297,6 +301,7 @@ struct SelectStmt : public TreeNode {
         havings(std::move(havings_)),
         order(std::move(order_)) {
     has_sort = (bool)(!order.empty());
+    lim = limit;
   }
 };
 
