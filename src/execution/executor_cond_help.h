@@ -198,6 +198,15 @@ class ExeCom {
         throw InternalError("Unexpected data type!");
     }
   }
+
+  // 默认a和b的类型一样，进行比较
+  static int compare_value(const Value &a, const Value &b) {
+    if (a.type != b.type) {
+      throw InternalError("compare_value a type != b type");
+    }
+    return compare(a.raw->data, b.raw->data, a.str_val.size(), a.type);
+  }
+
   static int compare(const char *a, const char *b, int col_len,
                      ColType col_type) {
     switch (col_type) {

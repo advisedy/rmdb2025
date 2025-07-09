@@ -16,9 +16,9 @@ class SortExecutor : public AbstractExecutor {
  private:
   std::unique_ptr<AbstractExecutor> prev_;
   //   ColMeta col_;   // 单字段排序
-  std::vector<ColMeta> cols_;  // 这个需要按照给的排列去排序
+  std::vector<ColMeta> cols_;
   std::vector<int> desc_;
-  //   bool is_desc_;  // 题目要求升序
+  //   bool is_desc_;
   size_t tuple_num;
   std::vector<std::unique_ptr<RmRecord>> tuples_;
   size_t current_index;
@@ -50,12 +50,12 @@ class SortExecutor : public AbstractExecutor {
     // is_desc_ = is_desc;
     desc_ = is_desc;
     lim = limit;
-    std::cout << "SORTEXECUTOR: LIMIT: " << lim << std::endl;
+    // std::cout << "SORTEXECUTOR: LIMIT: " << lim << std::endl;
   }
   void beginTuple() override {
     current_index = 0;
     if (!tuples_.empty()) return;
-    get_sort_next_tuples();
+    get_sort_tuples();
   }
 
   void nextTuple() override {
@@ -85,7 +85,7 @@ class SortExecutor : public AbstractExecutor {
   std::string getType() override { return "SortExecutor"; }
 
  private:
-  void get_sort_next_tuples() {
+  void get_sort_tuples() {
     for (prev_->beginTuple(); !prev_->is_end(); prev_->nextTuple()) {
       tuple_num++;
       tuples_.emplace_back(prev_->Next());
