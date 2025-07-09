@@ -363,8 +363,8 @@ std::shared_ptr<Plan> Planner::generate_select_plan(
   // 生成聚合计划
   if (is_agg) {
     plannerRoot = std::make_shared<AggregatePlan>(
-        T_Aggregate, std::move(plannerRoot), query->cols, query->aggs);
-    // query->group_bys, query->havings);
+        T_Aggregate, std::move(plannerRoot), query->cols, query->aggs,
+        query->group_bys, query->havings);
   }
 
   plannerRoot = std::make_shared<ProjectionPlan>(

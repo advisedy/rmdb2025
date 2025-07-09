@@ -36,9 +36,12 @@ std::shared_ptr<Query> Analyze::do_analyze(
       }
     }
 
+    // std::cout << __LINE__ << std::endl;
     /** TODO: 检查表是否存在 */
     for (auto &table : query->tables) {
       if (!sm_manager_->db_.is_table(table)) {
+        // std::cout << __LINE__ << std::endl;
+
         throw TableNotFoundError(table);
       }
     }
@@ -110,18 +113,18 @@ std::shared_ptr<Query> Analyze::do_analyze(
     std::vector<ColMeta> all_cols;
     get_all_cols(query->tables, all_cols);
 
-    if ((!query->cols.empty()) && query->cols[0].col_name.empty()) {
-      int l = 0;
-      for (auto &col : all_cols) {
-        TabCol sel_col = {.tab_name = col.tab_name, .col_name = col.name};
-        if (l < query->cols.size()) {
-          query->cols[l].col_name = sel_col.col_name;
-          query->cols[l++].tab_name = sel_col.other_name;
-        } else {
-          query->cols.push_back(sel_col);
-        }
-      }
-    }
+    // if ((!query->cols.empty()) && query->cols[0].col_name.empty()) {
+    //   int l = 0;
+    //   for (auto &col : all_cols) {
+    //     TabCol sel_col = {.tab_name = col.tab_name, .col_name = col.name};
+    //     if (l < query->cols.size()) {
+    //       query->cols[l].col_name = sel_col.col_name;
+    //       query->cols[l++].tab_name = sel_col.other_name;
+    //     } else {
+    //       query->cols.push_back(sel_col);
+    //     }
+    //   }
+    // }
 
     if (query->cols.empty()) {
       // select all columns
@@ -137,6 +140,54 @@ std::shared_ptr<Query> Analyze::do_analyze(
     }
     // 处理where条件
     get_clause(x->conds, query->conds);
+
+    // 处理 group by 条件
+    for (auto &group_by : x->group_bys) {
+      TabCol one;
+      one.col_name = group_by->col_name;
+      one.tab_name = group_by->tab_name;
+      query->group_bys.push_back(std::move(one));
+    }
+    // 填充表名和列校验
+    for (auto &tab_col : query->group_bys) {
+      tab_col = check_column(all_cols, tab_col);
+    }
+
+    // 没有 group，不能出现 AGG_COL，必须都是聚合函数
+    if (query->group_bys.empty()) {
+      if (!x->havings.empty()) {
+        throw InternalError("没有 GROUP BY 子句但是有 HAVING 子句！");
+      }
+      bool has_col = false;
+      bool has_agg = false;
+      for (auto &agg_type : query->aggs) {
+        has_col |= agg_type == ast::AggType::NO;
+        has_agg |= agg_type != ast::AggType::NO;
+        if (has_col && has_agg) {
+          throw InternalError(
+              "没有 GROUP BY 子句且有聚合函数，但包含非聚合值！");
+        }
+      }
+    } else {
+      // SELECT 列表中不能出现没有在 GROUP BY 子句中的非聚集列
+      // select id , score from grade group by course;
+      for (std::size_t i = 0; i < query->cols.size(); ++i) {
+        if (query->aggs[i] == ast::AggType::NO) {
+          auto &&pos = std::find_if(
+              query->group_bys.begin(), query->group_bys.end(),
+              [&](TabCol &tab_col) {
+                return tab_col.tab_name == query->cols[i].tab_name &&
+                       tab_col.col_name == query->cols[i].col_name;
+              });
+          if (pos == query->group_bys.end()) {
+            throw InternalError(
+                "SELECT 列表中不能出现没有在 GROUP BY 子句中的非聚集列！");
+          }
+        }
+      }
+    }
+    get_having_clause(x->havings, query->havings);
+    check_having_clause(query->tables, query->havings);
     check_clause(query->tables, query->conds);
   } else if (auto x = std::dynamic_pointer_cast<ast::UpdateStmt>(parse)) {
     /** TODO: */
@@ -213,10 +264,12 @@ TabCol Analyze::check_column(const std::vector<ColMeta> &all_cols,
         tab_name = col.tab_name;
       }
     }
-    if (tab_name.empty()) {
+    if (tab_name.empty() && (!target.col_name.empty())) {
       throw ColumnNotFoundError(target.col_name);
     }
+    // if (!tab_name.empty()) {
     target.tab_name = tab_name;
+    // }
   } else {
     /** TODO:
      * Make sure target column exists */
@@ -254,6 +307,125 @@ void Analyze::get_clause(
   }
 }
 
+void Analyze::get_having_clause(
+    const std::vector<std::shared_ptr<ast::HavingExpr>> &sv_conds,
+    std::vector<Condition> &conds) {
+  conds.clear();
+  for (auto &expr : sv_conds) {
+    Condition cond;
+    // having 语句左侧必须是聚合函数
+    if (expr->lhs->atype == ast::AggType::NO) {
+      throw InternalError("Having 语句左侧必须是聚合函数！");
+    }
+    cond.agg_type = expr->lhs->atype;
+    // 如果是 having count(*) > 1 这里为空
+    cond.lhs_col = {.tab_name = expr->lhs->col->tab_name,
+                    .col_name = expr->lhs->col->col_name};
+    cond.op = convert_sv_comp_op(expr->op);
+    if (auto rhs_val = std::dynamic_pointer_cast<ast::Value>(expr->rhs)) {
+      cond.is_rhs_val = true;
+      cond.rhs_val = convert_sv_value(rhs_val);
+    } else if (auto rhs_col = std::dynamic_pointer_cast<ast::Col>(expr->rhs)) {
+      // 右边一定是数值
+      throw InternalError("Having 语句右侧应该为数值！");
+      // cond.is_rhs_val = false;
+      // cond.rhs_col = {.tab_name = rhs_col->tab_name, .col_name =
+      // rhs_col->col_name};
+    }
+    conds.emplace_back(cond);
+  }
+}
+#include <cmath>
+
+void Analyze::check_having_clause(const std::vector<std::string> &tab_names,
+                                  std::vector<Condition> &conds) {
+  // auto all_cols = get_all_cols(tab_names);
+  std::vector<ColMeta> all_cols;
+  get_all_cols(tab_names, all_cols);
+  // Get raw values in where clause
+  for (auto &cond : conds) {
+    if (cond.agg_type == ast::AggType::COUNT && cond.lhs_col.tab_name.empty() &&
+        cond.lhs_col.col_name.empty()) {
+      if (cond.rhs_val.type == TYPE_INT) {
+        cond.rhs_val.init_raw(sizeof(int));
+      } else if (cond.rhs_val.type == TYPE_FLOAT) {
+        // 一个检测一个浮点数是否是3.000这种类型的函数
+        auto check_float = [](float a) -> int {
+          float a1 = ceil(a), a2 = floor(a);
+          const float eps = 1e-3;
+          if (fabs(a - a1) < eps || fabs(a - a2) < eps) {
+            if (fabs(a - a1) < eps) {
+              return a1;
+            }
+            if (fabs(a - a2) < eps) {
+              return a2;
+            }
+            assert(0);
+          }
+          return -1;
+        };
+
+        float tmp = cond.rhs_val.float_val;
+        int final_val = check_float(tmp);
+        if (final_val != -1) {
+          // 说明就是3.0这样的
+          cond.rhs_val.set_int(final_val);
+          cond.rhs_val.raw = nullptr;
+          cond.rhs_val.init_raw(sizeof(int));
+        } else {
+          // 说明就是2.5这样的类型，直接向上取整，然后op带上等号
+          final_val = ceil(tmp);
+
+          cond.rhs_val.set_int(final_val);
+          cond.rhs_val.raw = nullptr;
+          cond.rhs_val.init_raw(sizeof(int));
+
+          cond.op = OP_EQ;
+        }
+
+      } else {
+        throw InternalError("COUNT TYPE ERROR : STR");
+      }
+      continue;
+    }
+
+    // Infer table name from column name
+    cond.lhs_col = check_column(all_cols, cond.lhs_col);
+    if (!cond.is_rhs_val) {
+      cond.rhs_col = check_column(all_cols, cond.rhs_col);
+    }
+    TabMeta &lhs_tab = sm_manager_->db_.get_table(cond.lhs_col.tab_name);
+    auto lhs_col = lhs_tab.get_col(cond.lhs_col.col_name);
+    ColType lhs_type = lhs_col->type;
+    ColType rhs_type;
+    if (cond.is_rhs_val) {
+      cond.rhs_val.init_raw(lhs_col->len);
+      rhs_type = cond.rhs_val.type;
+    } else {
+      TabMeta &rhs_tab = sm_manager_->db_.get_table(cond.rhs_col.tab_name);
+      auto rhs_col = rhs_tab.get_col(cond.rhs_col.col_name);
+      rhs_type = rhs_col->type;
+    }
+    if (lhs_type != rhs_type) {
+      if (lhs_type == ColType::TYPE_STRING ||
+          rhs_type == ColType::TYPE_STRING) {
+        throw IncompatibleTypeError(coltype2str(lhs_type),
+                                    coltype2str(rhs_type));
+      } else {
+        if (!cond.is_rhs_val) {
+          continue;
+        }
+        if (lhs_type == ColType::TYPE_FLOAT && rhs_type == ColType::TYPE_INT) {
+          // 将右式的类型改成float
+          int tmp = cond.rhs_val.int_val;
+          cond.rhs_val.set_float(tmp);
+          cond.rhs_val.raw = nullptr;
+          cond.rhs_val.init_raw(sizeof(float));
+        }
+      }
+    }
+  }
+}
 void Analyze::check_clause(const std::vector<std::string> &tab_names,
                            std::vector<Condition> &conds) {
   // auto all_cols = get_all_cols(tab_names);
@@ -283,11 +455,21 @@ void Analyze::check_clause(const std::vector<std::string> &tab_names,
           rhs_type == ColType::TYPE_STRING) {
         throw IncompatibleTypeError(coltype2str(lhs_type),
                                     coltype2str(rhs_type));
+      } else {
+        if (!cond.is_rhs_val) {
+          continue;
+        }
+        if (lhs_type == ColType::TYPE_FLOAT && rhs_type == ColType::TYPE_INT) {
+          // 将右式的类型改成float
+          int tmp = cond.rhs_val.int_val;
+          cond.rhs_val.set_float(tmp);
+          cond.rhs_val.raw = nullptr;
+          cond.rhs_val.init_raw(sizeof(float));
+        }
       }
     }
   }
 }
-
 Value Analyze::convert_sv_value(const std::shared_ptr<ast::Value> &sv_val) {
   Value val;
 

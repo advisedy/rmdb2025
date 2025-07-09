@@ -39,6 +39,11 @@ class Query {
 
   std::vector<std::string> other_names;
 
+  // group by
+  std::vector<TabCol> group_bys;
+  // having 条件
+  std::vector<Condition> havings;
+
   bool is_semi_join = false;
   //   std::pair<std::string, std::string> semi_join_tables;
   Query() {}
@@ -62,6 +67,12 @@ class Analyze {
                   std::vector<Condition> &conds);
   void check_clause(const std::vector<std::string> &tab_names,
                     std::vector<Condition> &conds);
+  void check_having_clause(const std::vector<std::string> &tab_names,
+                           std::vector<Condition> &conds);
   Value convert_sv_value(const std::shared_ptr<ast::Value> &sv_val);
   CompOp convert_sv_comp_op(ast::SvCompOp op);
+
+  void get_having_clause(
+      const std::vector<std::shared_ptr<ast::HavingExpr>> &sv_conds,
+      std::vector<Condition> &conds);
 };
