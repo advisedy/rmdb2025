@@ -327,6 +327,13 @@ class AggregateExecutor : public AbstractExecutor {
           // 改和不改都没事
           sel_cols_.back().offset = sizeof(int);
         }
+
+        if (agg_types_[i] == AGG_AVG && sel_cols_.back().type != TYPE_FLOAT) {
+          sel_cols_.back().use_last_type = true;
+          sel_cols_.back().last_type = sel_cols_.back().type;
+          sel_cols_.back().type = TYPE_FLOAT;
+          sel_cols_.back().len = sizeof(float);
+        }
       }
       len_ += sel_cols_.back().len;
     }
@@ -341,7 +348,7 @@ class AggregateExecutor : public AbstractExecutor {
         having_cols_.back().type = TYPE_INT;
         having_cols_.back().len = sizeof(int);
         // 改和不改都没事
-        having_cols_.back().offset = sizeof(int);
+        // having_cols_.back().offset = sizeof(int);
       } else {
         having_cols_.emplace_back(*get_col(cols_, having_cond.lhs_col));
         // count(course)
@@ -350,24 +357,22 @@ class AggregateExecutor : public AbstractExecutor {
           having_cols_.back().type = TYPE_INT;
           having_cols_.back().len = sizeof(int);
           // 改和不改都没事
-          having_cols_.back().offset = sizeof(int);
+          //   having_cols_.back().offset = sizeof(int);
+        }
+
+        if (having_cond.agg_type == AGG_AVG &&
+            having_cols_.back().type != TYPE_FLOAT) {
+          having_cols_.back().type = TYPE_FLOAT;
+          having_cols_.back().len = sizeof(float);
         }
       }
     }
-
-    // for (auto &sel_col: sel_cols) {
-    //     // TODO 注意 count(*)
-    //     sel_cols_.emplace_back(*get_col(cols_, sel_col));
-    //     len_ += sel_cols_.back().len;
-    // }
 
     for (auto &group_by : group_bys) {
       group_bys_.emplace_back(*get_col(cols_, group_by));
     }
 
-    // len_ = cols_.back().offset + cols_.back().len;
     context_ = context;
-    // fed_conds_ = conds_;
   }
 
   void beginTuple() override {
@@ -414,7 +419,37 @@ class AggregateExecutor : public AbstractExecutor {
             values.emplace_back(v);
             break;
           }
-          case AGG_AVG:
+          case AGG_AVG: {
+            Value v;
+            if (!sel_cols_[i].use_last_type) {
+              //   Value v;
+              if (sel_cols_[i].type == TYPE_INT) {
+                const int a = *reinterpret_cast<const int *>(
+                    rm_record_->data + sel_cols_[i].offset);
+                v.set_int(a);
+              } else if (sel_cols_[i].type == TYPE_FLOAT) {
+                // if()
+                const float a = *reinterpret_cast<const float *>(
+                    rm_record_->data + sel_cols_[i].offset);
+                v.set_float(a);
+              } else if (sel_cols_[i].type == TYPE_STRING) {
+                std::string s(rm_record_->data + sel_cols_[i].offset,
+                              sel_cols_[i].len);
+                v.set_str(s);
+              }
+
+            } else {
+              // 需要特殊处理，此刻之前的类型一定是int
+
+              int a = *reinterpret_cast<int *>(rm_record_->data +
+                                               sel_cols_[i].offset);
+              float aa = a;
+              v.set_float(aa);
+            }
+            v.init_raw(sel_cols_[i].len);
+            values.emplace_back(v);
+            break;
+          }
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
@@ -425,6 +460,7 @@ class AggregateExecutor : public AbstractExecutor {
                                                            sel_cols_[i].offset);
               v.set_int(a);
             } else if (sel_cols_[i].type == TYPE_FLOAT) {
+              // if()
               const float a = *reinterpret_cast<const float *>(
                   rm_record_->data + sel_cols_[i].offset);
               v.set_float(a);
