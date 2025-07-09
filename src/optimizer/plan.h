@@ -158,27 +158,31 @@ class AggregatePlan : public Plan {
 class SortPlan : public Plan {
  public:
   SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan, TabCol sel_col,
-           int is_desc) {
+           int is_desc, int limit = -1) {
     Plan::tag = tag;
     subplan_ = std::move(subplan);
     // sel_col_ = sel_col;
     // is_desc_ = is_desc;
     sel_cols_.push_back(sel_col);
     is_descs_.push_back(is_desc);
+    lim = limit;
   }
 
   SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan,
-           std::vector<TabCol> sel_col, std::vector<int> is_desc) {
+           std::vector<TabCol> sel_col, std::vector<int> is_desc,
+           int limit = -1) {
     Plan::tag = tag;
     subplan_ = std::move(subplan);
     sel_cols_ = sel_col;
     is_descs_ = is_desc;
+    lim = limit;
   }
 
   ~SortPlan() {}
   std::shared_ptr<Plan> subplan_;
   std::vector<TabCol> sel_cols_;
   std::vector<int> is_descs_;
+  int lim{-1};
 };
 
 // dml语句，包括insert; delete; update; select语句　
