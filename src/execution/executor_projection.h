@@ -18,16 +18,22 @@ See the Mulan PSL v2 for more details. */
 class ProjectionExecutor : public AbstractExecutor {
  private:
   std::unique_ptr<AbstractExecutor> prev_;  // 投影节点的儿子节点
-  std::vector<ColMeta> cols_;               // 需要投影的字段
-  size_t len_;                              // 字段总长度
+  // const std::vector<ColMeta> &prev_cols_;
+  std::vector<ColMeta> cols_;     // 需要投影的字段
+  size_t len_;                    // 字段总长度
   std::vector<size_t> sel_idxs_;  // 每个投影的字段在原先表所有字段的索引
   bool is_error_;
+
+  bool is_agg_ = false;
 
  public:
   ProjectionExecutor(std::unique_ptr<AbstractExecutor> prev,
                      const std::vector<TabCol> &sel_cols) {
     prev_ = std::move(prev);
-
+    if (prev_->getType() == "AggregateExecutor") {
+      is_agg_ = true;
+      return;
+    }
     size_t curr_offset = 0;
     auto &prev_cols = prev_->cols();
 
@@ -59,11 +65,16 @@ class ProjectionExecutor : public AbstractExecutor {
   }
 
   std::unique_ptr<RmRecord> Next() override {
+    if (is_agg_) {
+      return std::move(prev_->Next());
+    }
+
     auto prev_record = prev_->Next();
     // std::cout << 111 << std::endl;
-    if (prev_record == nullptr) {
-      return nullptr;
-    }
+    // if (prev_record == nullptr) {
+    //   return nullptr;
+    // }
+
     auto proj_record = std::make_unique<RmRecord>(len_);
     for (size_t i = 0; i < sel_idxs_.size(); i++) {
       const auto &prev_col = prev_->cols()[sel_idxs_[i]];
@@ -76,7 +87,12 @@ class ProjectionExecutor : public AbstractExecutor {
 
     return std::move(proj_record);
   }
-  const std::vector<ColMeta> &cols() const override { return cols_; }
+  const std::vector<ColMeta> &cols() const override {
+    if (is_agg_) {
+      return prev_->cols();
+    }
+    return cols_;
+  }
 
   Rid &rid() override { return prev_->rid(); }
 

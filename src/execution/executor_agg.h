@@ -7,32 +7,6 @@
 #include "parser/ast.h"
 #include "system/sm.h"
 
-static inline void add(Value &a, const Value &b) {
-  switch (a.type) {
-    case TYPE_INT: {
-      const int ai = a.int_val;
-      const int bi = b.int_val;
-      const int res = ai + bi;
-      a.set_int(res);
-      a.raw = nullptr;
-      a.init_raw(sizeof(int));
-      break;
-    }
-    case TYPE_FLOAT: {
-      const float ai = a.float_val;
-      const float bi = b.float_val;
-      const float res = ai + bi;
-      a.set_float(res);
-      a.raw = nullptr;
-      a.init_raw(sizeof(float));
-      break;
-    }
-    case TYPE_STRING:
-    default:
-      throw InternalError("Unexpected data type to add!");
-  }
-}
-
 static inline void add(char *a, const char *b, ColType col_type) {
   switch (col_type) {
     case TYPE_INT: {
@@ -119,14 +93,12 @@ struct AggregateKeyEqual {
   }
 };
 
-#define AGG_COUNT ast::AggType::COUNT
-#define AGG_SUM ast::AggType::SUM
-#define AGG_MAX ast::AggType::MAX
-#define AGG_MIN ast::AggType::MIN
-#define AGG_AVG ast::AggType::AVG
-#define AGG_COL ast::AggType::NO
-
 using AggType = ast::AggType;
+#define AGG_MAX AggType::MAX
+#define AGG_MIN AggType::MIN
+#define AGG_SUM AggType::SUM
+#define AGG_COUNT AggType::COUNT
+#define AGG_COL AggType::NO
 
 class AggregateHashTable {
  public:
@@ -150,7 +122,6 @@ class AggregateHashTable {
         case AGG_MAX:
         case AGG_MIN:
         case AGG_SUM:
-        case AGG_AVG:
           // 直接初始化为输入值
           values.emplace_back(input.values[i]);
           break;
@@ -175,7 +146,6 @@ class AggregateHashTable {
         case AGG_MAX:
         case AGG_MIN:
         case AGG_SUM:
-        case AGG_AVG:
           // 直接初始化为输入值
           having_values.emplace_back(input.having_values[i]);
           break;
@@ -194,19 +164,13 @@ class AggregateHashTable {
       switch (agg_types_[i]) {
         case AGG_COUNT:
           // result->values[i].set_int(result->values[i].int_val + 1);
-          //   result->values[i].int_val += 1;
-          {
-            int val = result->values[i].int_val + 1;
-            result->values[i].raw = nullptr;
-            result->values[i].set_int(val);
-            result->values[i].init_raw(sizeof(int));
-            break;
-          }
+          result->values[i].int_val += 1;
+          break;
         case AGG_MAX: {
           auto &lhs = result->values[i];
           auto &rhs = input.values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.raw->size, lhs.type) <
-              0) {
+          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                      lhs.type) < 0) {
             lhs = rhs;
           }
           break;
@@ -214,8 +178,8 @@ class AggregateHashTable {
         case AGG_MIN: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.raw->size, lhs.type) >
-              0) {
+          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                      lhs.type) > 0) {
             lhs = rhs;
           }
           break;
@@ -223,8 +187,7 @@ class AggregateHashTable {
         case AGG_SUM: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
-          add(lhs, rhs);
+          add(lhs.raw->data, rhs.raw->data, lhs.type);
           break;
         }
         case AGG_COL:
@@ -236,18 +199,13 @@ class AggregateHashTable {
       switch (having_conds_[i].agg_type) {
         case AGG_COUNT:
           // result->values[i].set_int(result->values[i].int_val + 1);
-          {
-            int val = result->having_values[i].int_val + 1;
-            result->having_values[i].raw = nullptr;
-            result->having_values[i].set_int(val);
-            result->having_values[i].init_raw(sizeof(int));
-            break;
-          }
+          result->having_values[i].int_val += 1;
+          break;
         case AGG_MAX: {
           auto &lhs = result->having_values[i];
           auto &rhs = input.having_values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.raw->size, lhs.type) <
-              0) {
+          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                      lhs.type) < 0) {
             lhs = rhs;
           }
           break;
@@ -255,8 +213,8 @@ class AggregateHashTable {
         case AGG_MIN: {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
-          if (compare(lhs.raw->data, rhs.raw->data, lhs.raw->size, lhs.type) >
-              0) {
+          if (compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
+                      lhs.type) > 0) {
             lhs = rhs;
           }
           break;
@@ -264,12 +222,10 @@ class AggregateHashTable {
         case AGG_SUM: {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
-          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
-          add(lhs, rhs);
+          add(lhs.raw->data, rhs.raw->data, lhs.type);
           break;
         }
         case AGG_COL:
-          break;
         default:
           throw InternalError("Unexpected aggregate type！");
       }
@@ -338,18 +294,9 @@ class AggregateExecutor : public AbstractExecutor {
 
     // 记得先清 0
     len_ = 0;
-
-    // for (size_t i = 0; i < sel_cols.size(); i++) {
-    //   if (agg_types_[i] != AGG_COL) {
-    //     continue;
-    //   }
-    //   sel_cols_.emplace_back(*get_col(cols_, sel_cols[i]));
-    //   len_ += sel_cols_.back().len;
-    // }
-
     for (std::size_t i = 0; i < sel_cols.size(); ++i) {
       auto &sel_col = sel_cols[i];
-
+      has_group_col_ |= agg_types_[i] == AGG_COL;
       // count(*)
       if (agg_types_[i] == AGG_COUNT && sel_col.tab_name.empty() &&
           sel_col.col_name.empty()) {
@@ -358,7 +305,7 @@ class AggregateExecutor : public AbstractExecutor {
         sel_cols_.back().type = TYPE_INT;
         sel_cols_.back().len = sizeof(int);
         // 改和不改都没事
-        // sel_cols_.back().offset = len_;
+        sel_cols_.back().offset = sizeof(int);
       } else {
         sel_cols_.emplace_back(*get_col(cols_, sel_col));
         // count 输出整数，需要改变列类型和偏移量
@@ -366,7 +313,7 @@ class AggregateExecutor : public AbstractExecutor {
           sel_cols_.back().type = TYPE_INT;
           sel_cols_.back().len = sizeof(int);
           // 改和不改都没事
-          //   sel_cols_.back().offset = len_;
+          sel_cols_.back().offset = sizeof(int);
         }
       }
       len_ += sel_cols_.back().len;
@@ -418,25 +365,12 @@ class AggregateExecutor : public AbstractExecutor {
     std::vector<Value> values(agg_types_.size());
     std::vector<Value> having_values(having_conds_.size());
 
-    std::cout << "cols_: " << cols_.size() << std::endl;
-    for (auto col : cols_) {
-      std::cout << col.name << " ";
-    }
-    std::cout << std::endl;
-    std::cout << "group_bys_: " << group_bys_.size() << std::endl;
-    std::cout << "having_conds_: " << having_conds_.size() << std::endl;
-    std::cout << "agg_types: " << agg_types_.size() << std::endl;
-    std::cout << "sel_cols: " << sel_cols_.size() << std::endl;
-
     while (!prev_->is_end()) {
       keys.clear();
       values.clear();
       having_values.clear();
 
-      // 得到prev的返回的record，这里面会含有所有列的一条信息
       rm_record_ = prev_->Next();
-
-      // 把他的key提取出来，key是分组的涉及的那些列
       for (auto &group_by : group_bys_) {
         keys.emplace_back();
         if (group_by.type == TYPE_INT) {
@@ -453,25 +387,12 @@ class AggregateExecutor : public AbstractExecutor {
         } else {
           throw InternalError("Unexpected data type！");
         }
-
+        // memcpy(keys.back().raw->data, rm_record_->data + group_by.offset,
+        // group_by.len);
         keys.back().init_raw(group_by.len);
       }
 
-      // select id,MAX(score) as max_score,MIN(score) as min_score from grade
-      // group by id having COUNT(*) > 1 and MIN(score) >= 0;
-
       // 获取 select 里面的聚合值
-      // 会得到key对应的values
-
-      auto dfs = [&](std::string name) -> int {
-        for (auto &col : cols_) {
-          if (col.name == name) {
-            return col.offset;
-          }
-        }
-        throw InternalError("在聚合算子里col没有找到对应的sel_col");
-      };
-
       for (std::size_t i = 0; i < agg_types_.size(); ++i) {
         switch (agg_types_[i]) {
           case AGG_COUNT: {
@@ -481,15 +402,11 @@ class AggregateExecutor : public AbstractExecutor {
             values.emplace_back(v);
             break;
           }
-          case AGG_COL:
-          case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
             // TODO 记得初始化
             Value v;
-            int off2 = dfs(sel_cols_[i].name);
-            sel_cols_[i].offset = off2;
             if (sel_cols_[i].type == TYPE_INT) {
               const int a = *reinterpret_cast<const int *>(rm_record_->data +
                                                            sel_cols_[i].offset);
@@ -507,9 +424,9 @@ class AggregateExecutor : public AbstractExecutor {
             values.emplace_back(v);
             break;
           }
-          //   case AGG_COL:
-          // values.emplace_back();
-          break;
+          case AGG_COL:
+            values.emplace_back();
+            break;
           default:
             throw InternalError("Unexpected aggregate type！");
         }
@@ -525,15 +442,11 @@ class AggregateExecutor : public AbstractExecutor {
             having_values.emplace_back(v);
             break;
           }
-          case AGG_COL:
-          case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
             // TODO 记得初始化
             Value v;
-            int off2 = dfs(having_cols_[i].name);
-            having_cols_[i].offset = off2;
             if (having_cols_[i].type == TYPE_INT) {
               const int a = *reinterpret_cast<const int *>(
                   rm_record_->data + having_cols_[i].offset);
@@ -542,7 +455,6 @@ class AggregateExecutor : public AbstractExecutor {
               const float a = *reinterpret_cast<const float *>(
                   rm_record_->data + having_cols_[i].offset);
               v.set_float(a);
-              std::cout << "having_values: a: " << a << std::endl;
             } else if (having_cols_[i].type == TYPE_STRING) {
               std::string s(rm_record_->data + having_cols_[i].offset,
                             having_cols_[i].len);
@@ -552,14 +464,12 @@ class AggregateExecutor : public AbstractExecutor {
             having_values.emplace_back(v);
             break;
           }
-            //   case AGG_COL:
-            // throw InternalError("关于having里面目前必须存在聚合函数的expr");
+          case AGG_COL:
           default:
             throw InternalError("Unexpected aggregate type！");
         }
       }
 
-      // 用ht去实现分组的内容，用keys去实现分组
       ht_.insertCombine({keys}, {values, having_values});
       prev_->nextTuple();
     }
@@ -634,7 +544,7 @@ class AggregateExecutor : public AbstractExecutor {
           case AGG_MIN:
           case AGG_SUM: {
             // 为了输出空改为字符串类型，原来 len 不变
-            // sel_cols_[i].type = TYPE_STRING;
+            sel_cols_[i].type = TYPE_STRING;
             std::string s;
             memcpy(record->data + offset, s.c_str(), sel_cols_[i].len);
             offset += sel_cols_[i].len;
@@ -650,6 +560,25 @@ class AggregateExecutor : public AbstractExecutor {
 
     int offset = 0;
 
+    // for (std::size_t i = 0; i < sel_cols_.size(); ++i) {
+    //     auto &sel_col = sel_cols_[i];
+    //     if (agg_types_[i] == AGG_COL) {
+    //         auto &&pos = std::find_if(group_bys_.begin(), group_bys_.end(),
+    //         [&](ColMeta& col_meta) {
+    //             return col_meta.tab_name == sel_col.tab_name && col_meta.name
+    //             == sel_col.name;
+    //         });
+    //         if (pos == group_bys_.end()) {
+    //             throw InternalError("SELECT 列表中不能出现没有在 GROUP BY
+    //             子句中的非聚集列！");
+    //         }
+    //         memcpy(record->data + offset, ->data, group_bys_[i].len);
+    //     }
+    //
+    //     memcpy(record->data + offset, key.raw->data, group_bys_[i].len);
+    //     offset += group_bys_[i].len;
+    // }
+
     // 先生成左 key 右 value 的形式，具体列顺序由投影算子执行
     if (has_group_col_) {
       for (std::size_t i = 0; i < group_bys_.size(); ++i) {
@@ -660,7 +589,6 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     for (std::size_t i = 0; i < agg_types_.size(); ++i) {
-      // 因为在groupcol里已经处理过了，所以offset不需要增加
       if (agg_types_[i] == AGG_COL) {
         continue;
       }
@@ -731,5 +659,5 @@ class AggregateExecutor : public AbstractExecutor {
     });
   }
 
-  std::string getType() { return "AggregateExecutor"; }
+  std::string getType() override { return "AggregateExecutor"; }
 };
