@@ -162,10 +162,6 @@ dml:
     {
         $$ = std::make_shared<UpdateStmt>($2, $4, $5);
     }
-    |   SELECT selector FROM tableList optWhereClause opt_order_clause
-    {
-        $$ = std::make_shared<SelectStmt>($2, $4, $5, $6);
-    }
     |   SELECT selector FROM tableList ON whereClause opt_order_clause
     {
         $$ = std::make_shared<SelectStmt>($2, $4, $6, $7);

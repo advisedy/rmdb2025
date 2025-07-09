@@ -176,13 +176,14 @@ class SortPlan : public Plan {
     sel_cols_ = sel_col;
     is_descs_ = is_desc;
     lim = limit;
+    std::cout << "SORTPLAN:LIMIT: " << lim << std::endl;
   }
 
   ~SortPlan() {}
   std::shared_ptr<Plan> subplan_;
   std::vector<TabCol> sel_cols_;
   std::vector<int> is_descs_;
-  int lim{-1};
+  int lim;
 };
 
 // dml语句，包括insert; delete; update; select语句　

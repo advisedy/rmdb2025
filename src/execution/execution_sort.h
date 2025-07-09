@@ -50,6 +50,7 @@ class SortExecutor : public AbstractExecutor {
     // is_desc_ = is_desc;
     desc_ = is_desc;
     lim = limit;
+    std::cout << "SORTEXECUTOR: LIMIT: " << lim << std::endl;
   }
   void beginTuple() override {
     current_index = 0;
@@ -71,8 +72,8 @@ class SortExecutor : public AbstractExecutor {
   }
 
   bool is_end() const override {
-    return tuples_.empty() || current_index >= tuples_.size() ||
-           (lim != -1 && current_index >= lim);
+    return (tuples_.empty()) || (current_index >= tuples_.size()) ||
+           ((lim != -1) && (current_index >= lim));
   }
 
   Rid &rid() override { return _abstract_rid; }
@@ -80,6 +81,8 @@ class SortExecutor : public AbstractExecutor {
   size_t tupleLen() const override { return len_; }
 
   const std::vector<ColMeta> &cols() const override { return prev_->cols(); }
+
+  std::string getType() override { return "SortExecutor"; }
 
  private:
   void get_sort_next_tuples() {
@@ -109,32 +112,4 @@ class SortExecutor : public AbstractExecutor {
     }
     return 0;
   }
-
-  //   Value getValue(const std::unique_ptr<RmRecord> &record, size_t offset,
-  //                  ColType col_type) const {
-  //     const char *buf = record->data + offset;
-  //     Value value;
-  //     switch (col_type) {
-  //       case TYPE_INT: {
-  //         int int_value = *reinterpret_cast<const int *>(buf);
-  //         value.set_int(int_value);
-  //         break;
-  //       }
-  //       case TYPE_FLOAT: {
-  //         float float_value = *reinterpret_cast<const float *>(buf);
-  //         value.set_float(float_value);
-  //         break;
-  //       }
-  //       case TYPE_STRING: {
-  //         std::string str_value(buf,
-  //                               strnlen(buf, 256));  //
-  //                               假设最大字符串长度为256
-  //         value.set_str(str_value);
-  //         break;
-  //       }
-  //       default:
-  //         throw RMDBError("Unsupported column type");
-  //     }
-  //     return value;
-  //   }
 };
