@@ -260,14 +260,13 @@ class AggregateExecutor : public AbstractExecutor {
     for (std::size_t i = 0; i < sel_cols.size(); ++i) {
       auto &sel_col = sel_cols[i];
       has_group_col_ |= agg_types_[i] == AggType::NO;
-      // count(*)
       if (agg_types_[i] == AggType::COUNT && sel_col.tab_name.empty() &&
           sel_col.col_name.empty()) {
         // 占位
         sel_cols_.emplace_back();
         sel_cols_.back().type = TYPE_INT;
         sel_cols_.back().len = sizeof(int);
-        // 改和不改都没事
+
         sel_cols_.back().offset = sizeof(int);
       } else {
         sel_cols_.emplace_back(*get_col(cols_, sel_col));
@@ -276,8 +275,6 @@ class AggregateExecutor : public AbstractExecutor {
             sel_cols_.back().type != TYPE_INT) {
           sel_cols_.back().type = TYPE_INT;
           sel_cols_.back().len = sizeof(int);
-          // 改和不改都没事
-          sel_cols_.back().offset = sizeof(int);
         }
 
         if (agg_types_[i] == AggType::AVG &&
@@ -292,23 +289,18 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     for (auto &having_cond : having_conds_) {
-      // count(*)
       if (having_cond.agg_type == AggType::COUNT &&
           having_cond.lhs_col.tab_name.empty() &&
           having_cond.lhs_col.col_name.empty()) {
-        // 占位
         having_cols_.emplace_back();
         having_cols_.back().type = TYPE_INT;
         having_cols_.back().len = sizeof(int);
-        // 改和不改都没事
       } else {
         having_cols_.emplace_back(*get_col(cols_, having_cond.lhs_col));
-        // count(course)
         if (having_cond.agg_type == AggType::COUNT &&
             having_cols_.back().type != TYPE_INT) {
           having_cols_.back().type = TYPE_INT;
           having_cols_.back().len = sizeof(int);
-          // 改和不改都没事
         }
         if (having_cond.agg_type == AggType::AVG &&
             having_cols_.back().type != TYPE_FLOAT) {
@@ -354,8 +346,7 @@ class AggregateExecutor : public AbstractExecutor {
         } else {
           throw InternalError("Unexpected data type！");
         }
-        // memcpy(keys.back().raw->data, rm_record_->data + group_by.offset,
-        // group_by.len);
+
         keys.back().init_raw(group_by.len);
       }
 
@@ -371,6 +362,12 @@ class AggregateExecutor : public AbstractExecutor {
           }
           case AggType::AVG: {
             Value v;
+            // 这里开了一个lasttype去专门记录一下type是否有没有转换过
+            // 如果转换过，就代表我们的AVG遇到了int类型的东西
+            // 思路很丑，但是能AC就是好思路
+
+            // 另外，虽然sizeof(int)和sizeof(float)的大小一样，
+            // 但是如果用强制转换的话还是会出现问题，所以我们需要分类讨论一下
             if (!sel_cols_[i].use_last_type) {
               //   Value v;
               if (sel_cols_[i].type == TYPE_INT) {
@@ -378,7 +375,6 @@ class AggregateExecutor : public AbstractExecutor {
                     rm_record_->data + sel_cols_[i].offset);
                 v.set_int(a);
               } else if (sel_cols_[i].type == TYPE_FLOAT) {
-                // if()
                 const float a = *reinterpret_cast<const float *>(
                     rm_record_->data + sel_cols_[i].offset);
                 v.set_float(a);
@@ -387,10 +383,8 @@ class AggregateExecutor : public AbstractExecutor {
                               sel_cols_[i].len);
                 v.set_str(s);
               }
-
             } else {
               // 需要特殊处理，此刻之前的类型一定是int
-
               int a = *reinterpret_cast<int *>(rm_record_->data +
                                                sel_cols_[i].offset);
               float aa = a;
@@ -403,14 +397,12 @@ class AggregateExecutor : public AbstractExecutor {
           case AggType::MAX:
           case AggType::MIN:
           case AggType::SUM: {
-            // TODO 记得初始化
             Value v;
             if (sel_cols_[i].type == TYPE_INT) {
               const int a = *reinterpret_cast<const int *>(rm_record_->data +
                                                            sel_cols_[i].offset);
               v.set_int(a);
             } else if (sel_cols_[i].type == TYPE_FLOAT) {
-              // if()
               const float a = *reinterpret_cast<const float *>(
                   rm_record_->data + sel_cols_[i].offset);
               v.set_float(a);
@@ -445,7 +437,6 @@ class AggregateExecutor : public AbstractExecutor {
           case AggType::MAX:
           case AggType::MIN:
           case AggType::SUM: {
-            // TODO 记得初始化
             Value v;
             if (having_cols_[i].type == TYPE_INT) {
               const int a = *reinterpret_cast<const int *>(
@@ -474,7 +465,6 @@ class AggregateExecutor : public AbstractExecutor {
       prev_->nextTuple();
     }
 
-    // 聚合完成后修改 sel_cols 的偏移量，使之适应投影
     int offset = 0;
     for (auto &sel_col : sel_cols_) {
       sel_col.offset = offset;
@@ -482,9 +472,7 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     it_ = ht_.hash_table_.begin();
-    // 空表
     if (it_ == ht_.hash_table_.end()) {
-      // 空表且有group by，但是没有key直接输出空表
       if (!group_bys_.empty()) {
         return;
       }
@@ -581,6 +569,7 @@ class AggregateExecutor : public AbstractExecutor {
         memcpy(record->data + offset, &value.int_val, sel_cols_[i].len);
       } else if (agg_types_[i] == AggType::AVG) {
         // 这里只考虑了求平均值的列一定会是float类型的，后续处理BUG
+        // 处理了，需要处理列还会有int的类型的情况，一个测试点里有涉及这个
         float tot_val = value.float_val * 1.0 / value.cnt;
 
         memcpy(record->data + offset, &tot_val, sizeof(float));
@@ -591,14 +580,12 @@ class AggregateExecutor : public AbstractExecutor {
       offset += sel_cols_[i].len;
     }
 
-    // assert(offset == len_);
     return std::move(record);
   }
 
   Rid &rid() override { return rid_; }
 
   bool is_end() const {
-    // 空表输出一次
     if (is_empty_table_) {
       return false;
     }
@@ -608,13 +595,6 @@ class AggregateExecutor : public AbstractExecutor {
   const std::vector<ColMeta> &cols() const override { return sel_cols_; }
 
   size_t tupleLen() const override { return len_; }
-
-  bool cmp_conds(const Value &l_rec, const Value &r_rec,
-                 const std::vector<Condition> &conds) {
-    return std::all_of(conds.begin(), conds.end(), [&](const Condition &cond) {
-      return EC::compare_value_cond(l_rec, r_rec, cond);
-    });
-  }
 
   std::string getType() override { return "AggregateExecutor"; }
 
