@@ -201,12 +201,17 @@ void *client_handler(void *sock_fd) {
           outfile.close();
         }
       }
-    }
-    if (finish_analyze == false) {
-            std::fstream outfile;
+    } else {
+      std::fstream outfile;
       outfile.open("output.txt", std::ios::out | std::ios::app);
       outfile << "failure\n";
       outfile.close();
+    }
+    if (finish_analyze == false) {
+      // std::fstream outfile;
+      // outfile.open("output.txt", std::ios::out | std::ios::app);
+      // outfile << "failure\n";
+      // outfile.close();
 
       yy_delete_buffer(buf);
       pthread_mutex_unlock(buffer_mutex);
