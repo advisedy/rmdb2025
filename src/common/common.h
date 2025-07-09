@@ -45,14 +45,29 @@ struct Value {
     int_val = int_val_;
   }
 
+  void init_int(int int_val_) {
+    set_int(int_val_);
+    init_raw(sizeof(int));
+  }
+
   void set_float(float float_val_) {
     type = TYPE_FLOAT;
     float_val = float_val_;
   }
 
+  void init_float(float float_val_) {
+    set_float(float_val_);
+    init_raw(sizeof(float));
+  }
+
   void set_str(std::string str_val_) {
     type = TYPE_STRING;
     str_val = std::move(str_val_);
+  }
+
+  void init_str(std::string str_val_) {
+    set_str(str_val_);
+    init_raw(str_val_.size());
   }
 
   // 将val的值写到rmrecord里

@@ -207,6 +207,36 @@ class ExeCom {
     return compare(a.raw->data, b.raw->data, a.str_val.size(), a.type);
   }
 
+  // 判断是否满足单个谓词条件
+  static bool compare_value_cond(const Value &l_rec, const Value &r_rec,
+                                 const Condition &cond) {
+    if (l_rec.type != r_rec.type) {
+      throw IncompatibleTypeError(coltype2str(l_rec.type),
+                                  coltype2str(r_rec.type));
+    }
+    // if (l_rec.type == TYPE_INT) {
+    //   memcpy(l_rec.raw->data, &l_rec.int_val, sizeof(int));
+    // }
+
+    int cmp = compare_value(l_rec, r_rec);
+    switch (cond.op) {
+      case OP_EQ:
+        return cmp == 0;
+      case OP_NE:
+        return cmp != 0;
+      case OP_LT:
+        return cmp < 0;
+      case OP_GT:
+        return cmp > 0;
+      case OP_LE:
+        return cmp <= 0;
+      case OP_GE:
+        return cmp >= 0;
+      default:
+        throw InternalError("Unexpected op type！");
+    }
+  }
+
   static int compare(const char *a, const char *b, int col_len,
                      ColType col_type) {
     switch (col_type) {
@@ -450,3 +480,34 @@ class GetValue {
 };
 
 using GV = GetValue;
+
+class AboutValue {
+ public:
+  static inline void add(Value &a, const Value &b) {
+    switch (a.type) {
+      case TYPE_INT: {
+        const int ai = a.int_val;
+        const int bi = b.int_val;
+        const int res = ai + bi;
+        a.set_int(res);
+        a.raw = nullptr;
+        a.init_raw(sizeof(int));
+        break;
+      }
+      case TYPE_FLOAT: {
+        const float ai = a.float_val;
+        const float bi = b.float_val;
+        const float res = ai + bi;
+        a.set_float(res);
+        a.raw = nullptr;
+        a.init_raw(sizeof(float));
+        break;
+      }
+      case TYPE_STRING:
+      default:
+        throw InternalError("Unexpected data type to add!");
+    }
+  }
+};
+
+using AV = AboutValue;

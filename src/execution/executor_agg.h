@@ -8,41 +8,12 @@
 #include "parser/ast.h"
 #include "system/sm.h"
 
-static inline void add(Value &a, const Value &b) {
-  switch (a.type) {
-    case TYPE_INT: {
-      const int ai = a.int_val;
-      const int bi = b.int_val;
-      const int res = ai + bi;
-      a.set_int(res);
-      a.raw = nullptr;
-      a.init_raw(sizeof(int));
-      break;
-    }
-    case TYPE_FLOAT: {
-      const float ai = a.float_val;
-      const float bi = b.float_val;
-      const float res = ai + bi;
-      a.set_float(res);
-      a.raw = nullptr;
-      a.init_raw(sizeof(float));
-      break;
-    }
-    case TYPE_STRING:
-    default:
-      throw InternalError("Unexpected data type to add!");
-  }
-}
-
 struct AggregateKey {
-  // 用 rmcord 可能更好
   std::vector<Value> group_bys;
 };
 
 struct AggregateValue {
-  // 用 rmcord 可能更好，select 里面的聚合值
   std::vector<Value> values;
-  // having 里面的聚合值
   std::vector<Value> having_values;
 };
 
@@ -116,8 +87,7 @@ class AggregateHashTable {
       switch (having_conds_[i].agg_type) {
         case AggType::COUNT: {
           Value v;
-          v.set_int(1);
-          v.init_raw(sizeof(int));
+          v.init_int(1);
           having_values.emplace_back(v);
           break;
         }
@@ -142,22 +112,19 @@ class AggregateHashTable {
     for (std::size_t i = 0; i < agg_types_.size(); i++) {
       switch (agg_types_[i]) {
         case AggType::COUNT:
-          // result->values[i].set_int(result->values[i].int_val + 1);
-          result->values[i].int_val += 1;
-          break;
-          // TODO 写的有bug 暂不知道原因
-        //   {
-        //     int val = result->values[i].int_val;
-        //     result->values[i].set_int(val);
-        //     result->values[i].raw = nullptr;
-        //     result->values[i].init_raw(sizeof(int));
-        //     break;
-        //   }
+          //  写的有bug 暂不知道原因
+          //  我是sb啊!没有加1都看不出来吗????!!!!
+          {
+            int val = result->values[i].int_val + 1;
+            result->values[i].set_int(val);
+            result->values[i].raw = nullptr;
+            result->values[i].init_raw(sizeof(int));
+            break;
+          }
         case AggType::MAX: {
           auto &lhs = result->values[i];
           auto &rhs = input.values[i];
-          if (EC::compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
-                          lhs.type) < 0) {
+          if (EC::compare_value(lhs, rhs) < 0) {
             lhs = rhs;
           }
           break;
@@ -165,8 +132,7 @@ class AggregateHashTable {
         case AggType::MIN: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          if (EC::compare(lhs.raw->data, rhs.raw->data, lhs.str_val.size(),
-                          lhs.type) > 0) {
+          if (EC::compare_value(lhs, rhs) > 0) {
             lhs = rhs;
           }
           break;
@@ -174,15 +140,14 @@ class AggregateHashTable {
         case AggType::SUM: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
-          add(lhs, rhs);
+          AV::add(lhs, rhs);
           break;
         }
         case AggType::AVG: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
           lhs.cnt++;
-          add(lhs, rhs);
+          AV::add(lhs, rhs);
           break;
         }
         case AggType::NO:
@@ -192,17 +157,13 @@ class AggregateHashTable {
 
     for (std::size_t i = 0; i < having_conds_.size(); i++) {
       switch (having_conds_[i].agg_type) {
-        case AggType::COUNT:
-          // result->values[i].set_int(result->values[i].int_val + 1);
-          //   result->having_values[i].int_val += 1;
-          //   break;
-          {
-            int val = result->having_values[i].int_val + 1;
-            result->having_values[i].set_int(val);
-            result->having_values[i].raw = nullptr;
-            result->having_values[i].init_raw(sizeof(int));
-            break;
-          }
+        case AggType::COUNT: {
+          int val = result->having_values[i].int_val + 1;
+          result->having_values[i].set_int(val);
+          result->having_values[i].raw = nullptr;
+          result->having_values[i].init_raw(sizeof(int));
+          break;
+        }
         case AggType::MAX: {
           auto &lhs = result->having_values[i];
           auto &rhs = input.having_values[i];
@@ -222,20 +183,19 @@ class AggregateHashTable {
         case AggType::SUM: {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
-          add(lhs, rhs);
-
+          AV::add(lhs, rhs);
           break;
         }
         case AggType::AVG: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
           lhs.cnt++;
-          add(lhs, rhs);
+          AV::add(lhs, rhs);
           break;
         }
         case AggType::NO:
         default:
-          throw InternalError("Unexpected aggregate type！");
+          throw InternalError("Unexpected aggregate type!");
       }
     }
   }
@@ -534,8 +494,9 @@ class AggregateExecutor : public AbstractExecutor {
     while (it_ != ht_.hash_table_.end()) {
       std::size_t i = 0;
       for (; i < it_->second.having_values.size(); ++i) {
-        if (!cmp_cond(it_->second.having_values[i], having_conds_[i].rhs_val,
-                      having_conds_[i])) {
+        if (!EC::compare_value_cond(it_->second.having_values[i],
+                                    having_conds_[i].rhs_val,
+                                    having_conds_[i])) {
           break;
         }
       }
@@ -555,8 +516,9 @@ class AggregateExecutor : public AbstractExecutor {
     while (it_ != ht_.hash_table_.end()) {
       std::size_t i = 0;
       for (; i < it_->second.having_values.size(); ++i) {
-        if (!cmp_cond(it_->second.having_values[i], having_conds_[i].rhs_val,
-                      having_conds_[i])) {
+        if (!EC::compare_value_cond(it_->second.having_values[i],
+                                    having_conds_[i].rhs_val,
+                                    having_conds_[i])) {
           break;
         }
       }
@@ -647,44 +609,10 @@ class AggregateExecutor : public AbstractExecutor {
 
   size_t tupleLen() const override { return len_; }
 
-  // 判断是否满足单个谓词条件
-  static bool cmp_cond(const Value &l_rec, const Value &r_rec,
-                       const Condition &cond) {
-    if (l_rec.type != r_rec.type) {
-      throw IncompatibleTypeError(coltype2str(l_rec.type),
-                                  coltype2str(r_rec.type));
-    }
-    if (l_rec.type == TYPE_INT) {
-      memcpy(l_rec.raw->data, &l_rec.int_val, sizeof(int));
-    }
-
-    auto &&lhs_value = l_rec.raw->data;
-    auto &&rhs_value = r_rec.raw->data;
-
-    int cmp =
-        EC::compare(lhs_value, rhs_value, l_rec.str_val.size(), l_rec.type);
-    switch (cond.op) {
-      case OP_EQ:
-        return cmp == 0;
-      case OP_NE:
-        return cmp != 0;
-      case OP_LT:
-        return cmp < 0;
-      case OP_GT:
-        return cmp > 0;
-      case OP_LE:
-        return cmp <= 0;
-      case OP_GE:
-        return cmp >= 0;
-      default:
-        throw InternalError("Unexpected op type！");
-    }
-  }
-
   bool cmp_conds(const Value &l_rec, const Value &r_rec,
                  const std::vector<Condition> &conds) {
     return std::all_of(conds.begin(), conds.end(), [&](const Condition &cond) {
-      return cmp_cond(l_rec, r_rec, cond);
+      return EC::compare_value_cond(l_rec, r_rec, cond);
     });
   }
 
