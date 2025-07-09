@@ -149,8 +149,14 @@ class AggregateHashTable {
       switch (agg_types_[i]) {
         case AGG_COUNT:
           // result->values[i].set_int(result->values[i].int_val + 1);
-          result->values[i].int_val += 1;
-          break;
+          //   result->values[i].int_val += 1;
+          {
+            int val = result->values[i].int_val;
+            result->values[i].set_int(val);
+            result->values[i].raw = nullptr;
+            result->values[i].init_raw(sizeof(int));
+            break;
+          }
         case AGG_MAX: {
           auto &lhs = result->values[i];
           auto &rhs = input.values[i];
@@ -192,8 +198,15 @@ class AggregateHashTable {
       switch (having_conds_[i].agg_type) {
         case AGG_COUNT:
           // result->values[i].set_int(result->values[i].int_val + 1);
-          result->having_values[i].int_val += 1;
-          break;
+          //   result->having_values[i].int_val += 1;
+          //   break;
+          {
+            int val = result->having_values[i].int_val;
+            result->having_values[i].set_int(val);
+            result->having_values[i].raw = nullptr;
+            result->having_values[i].init_raw(sizeof(int));
+            break;
+          }
         case AGG_MAX: {
           auto &lhs = result->having_values[i];
           auto &rhs = input.having_values[i];
