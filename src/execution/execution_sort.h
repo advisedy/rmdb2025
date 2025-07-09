@@ -1,28 +1,14 @@
 #pragma once
 
-#include <fstream>
-#include <functional>
-#include <memory>
-#include <queue>
-#include <vector>
-
-#include "execution_defs.h"
-#include "execution_manager.h"
-#include "executor_abstract.h"
-#include "index/ix.h"
-#include "system/sm.h"
-
-#pragma once
 #include <algorithm>
-#include <cassert>
 #include <cstring>
-#include <fstream>
 #include <memory>
 #include <vector>
 
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
+#include "executor_cond_help.h"
 #include "index/ix.h"
 #include "system/sm.h"
 
@@ -95,10 +81,6 @@ class SortExecutor : public AbstractExecutor {
 
   const std::vector<ColMeta> &cols() const override { return prev_->cols(); }
 
-  ~SortExecutor() override {
-    // 清理资源
-  }
-
  private:
   void get_sort_next_tuples() {
     for (prev_->beginTuple(); !prev_->is_end(); prev_->nextTuple()) {
@@ -119,8 +101,8 @@ class SortExecutor : public AbstractExecutor {
     for (int i = 0; i < cols_.size(); i++) {
       auto col = cols_[i];
       auto desc = desc_[i];
-      Value lhs = getValue(a, col.offset, col.type);
-      Value rhs = getValue(b, col.offset, col.type);
+      Value lhs = GV::get_value(a, col.offset, col.type);
+      Value rhs = GV::get_value(b, col.offset, col.type);
       if (lhs != rhs) {
         return desc ? lhs > rhs : lhs < rhs;
       }
@@ -128,30 +110,31 @@ class SortExecutor : public AbstractExecutor {
     return 0;
   }
 
-  Value getValue(const std::unique_ptr<RmRecord> &record, size_t offset,
-                 ColType col_type) const {
-    const char *buf = record->data + offset;
-    Value value;
-    switch (col_type) {
-      case TYPE_INT: {
-        int int_value = *reinterpret_cast<const int *>(buf);
-        value.set_int(int_value);
-        break;
-      }
-      case TYPE_FLOAT: {
-        float float_value = *reinterpret_cast<const float *>(buf);
-        value.set_float(float_value);
-        break;
-      }
-      case TYPE_STRING: {
-        std::string str_value(buf,
-                              strnlen(buf, 256));  // 假设最大字符串长度为256
-        value.set_str(str_value);
-        break;
-      }
-      default:
-        throw RMDBError("Unsupported column type");
-    }
-    return value;
-  }
+  //   Value getValue(const std::unique_ptr<RmRecord> &record, size_t offset,
+  //                  ColType col_type) const {
+  //     const char *buf = record->data + offset;
+  //     Value value;
+  //     switch (col_type) {
+  //       case TYPE_INT: {
+  //         int int_value = *reinterpret_cast<const int *>(buf);
+  //         value.set_int(int_value);
+  //         break;
+  //       }
+  //       case TYPE_FLOAT: {
+  //         float float_value = *reinterpret_cast<const float *>(buf);
+  //         value.set_float(float_value);
+  //         break;
+  //       }
+  //       case TYPE_STRING: {
+  //         std::string str_value(buf,
+  //                               strnlen(buf, 256));  //
+  //                               假设最大字符串长度为256
+  //         value.set_str(str_value);
+  //         break;
+  //       }
+  //       default:
+  //         throw RMDBError("Unsupported column type");
+  //     }
+  //     return value;
+  //   }
 };

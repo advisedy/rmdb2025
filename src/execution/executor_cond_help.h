@@ -406,3 +406,38 @@ class LogUpdate {
 };
 
 using LU = LogUpdate;
+
+class GetValue {
+ public:
+  static Value get_value(const std::unique_ptr<RmRecord> &record, size_t offset,
+                         ColType col_type) {
+    const char *buf = record->data + offset;
+    Value val;
+    switch (col_type) {
+      case TYPE_INT: {
+        int a = *reinterpret_cast<const int *>(buf);
+        val.set_int(a);
+        val.init_raw(sizeof(int));
+        return val;
+      }
+      case TYPE_FLOAT: {
+        float a = *reinterpret_cast<const float *>(buf);
+        val.set_float(a);
+        val.init_raw(sizeof(float));
+        return val;
+      }
+      case TYPE_STRING: {
+        std::string a(buf, strnlen(buf, 512));  // 假设最大字符串长度为256
+        val.set_str(a);
+        val.init_raw(a.size());
+        return val;
+      }
+      default:
+        throw InternalError("GV::get_value : type error");
+    }
+    throw InternalError("GV::get_value : type error");
+    return val;
+  }
+};
+
+using GV = GetValue;
