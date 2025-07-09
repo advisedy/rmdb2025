@@ -98,6 +98,7 @@ using AggType = ast::AggType;
 #define AGG_MIN AggType::MIN
 #define AGG_SUM AggType::SUM
 #define AGG_COUNT AggType::COUNT
+#define AGG_AVG AggType::AVG
 #define AGG_COL AggType::NO
 
 class AggregateHashTable {
@@ -122,6 +123,7 @@ class AggregateHashTable {
         case AGG_MAX:
         case AGG_MIN:
         case AGG_SUM:
+        case AGG_AVG:
           // 直接初始化为输入值
           values.emplace_back(input.values[i]);
           break;
@@ -146,6 +148,7 @@ class AggregateHashTable {
         case AGG_MAX:
         case AGG_MIN:
         case AGG_SUM:
+        case AGG_AVG:
           // 直接初始化为输入值
           having_values.emplace_back(input.having_values[i]);
           break;
@@ -190,6 +193,12 @@ class AggregateHashTable {
           add(lhs.raw->data, rhs.raw->data, lhs.type);
           break;
         }
+        case AGG_AVG: {
+          //   auto &lhs = result->values[i];
+          //   const auto &rhs = input.values[i];
+          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
+          break;
+        }
         case AGG_COL:
           break;
       }
@@ -223,6 +232,9 @@ class AggregateHashTable {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
           add(lhs.raw->data, rhs.raw->data, lhs.type);
+          break;
+        }
+        case AGG_AVG: {
           break;
         }
         case AGG_COL:
@@ -284,11 +296,6 @@ class AggregateExecutor : public AbstractExecutor {
         agg_types_(std::move(agg_types)),
         having_conds_(std::move(having_conds)),
         ht_(agg_types_, having_conds_) {
-    // sm_manager_ = sm_manager;
-    // tab_name_ = std::move(tab_name);
-    // conds_ = std::move(conds);
-    // TabMeta &tab = sm_manager_->db_.get_table(tab_name_);
-    // fh_ = sm_manager_->fhs_.at(tab_name_).get();
     // seq 的所有列
     cols_ = prev_->cols();
 
@@ -402,6 +409,7 @@ class AggregateExecutor : public AbstractExecutor {
             values.emplace_back(v);
             break;
           }
+          case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
@@ -442,6 +450,7 @@ class AggregateExecutor : public AbstractExecutor {
             having_values.emplace_back(v);
             break;
           }
+          case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
@@ -540,6 +549,7 @@ class AggregateExecutor : public AbstractExecutor {
             offset += sizeof(int);
             break;
           }
+          case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
@@ -559,25 +569,6 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     int offset = 0;
-
-    // for (std::size_t i = 0; i < sel_cols_.size(); ++i) {
-    //     auto &sel_col = sel_cols_[i];
-    //     if (agg_types_[i] == AGG_COL) {
-    //         auto &&pos = std::find_if(group_bys_.begin(), group_bys_.end(),
-    //         [&](ColMeta& col_meta) {
-    //             return col_meta.tab_name == sel_col.tab_name && col_meta.name
-    //             == sel_col.name;
-    //         });
-    //         if (pos == group_bys_.end()) {
-    //             throw InternalError("SELECT 列表中不能出现没有在 GROUP BY
-    //             子句中的非聚集列！");
-    //         }
-    //         memcpy(record->data + offset, ->data, group_bys_[i].len);
-    //     }
-    //
-    //     memcpy(record->data + offset, key.raw->data, group_bys_[i].len);
-    //     offset += group_bys_[i].len;
-    // }
 
     // 先生成左 key 右 value 的形式，具体列顺序由投影算子执行
     if (has_group_col_) {

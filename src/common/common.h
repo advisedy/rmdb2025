@@ -37,7 +37,7 @@ struct Value {
     float float_val;  // float value
   };
   std::string str_val;  // string value
-
+  int cnt;
   std::shared_ptr<RmRecord> raw;  // raw record buffer
 
   void set_int(int int_val_) {
