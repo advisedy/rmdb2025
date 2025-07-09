@@ -440,6 +440,7 @@ class AggregateExecutor : public AbstractExecutor {
             values.emplace_back(v);
             break;
           }
+          case AGG_COL:
           case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
@@ -465,9 +466,9 @@ class AggregateExecutor : public AbstractExecutor {
             values.emplace_back(v);
             break;
           }
-          case AGG_COL:
-            values.emplace_back();
-            break;
+          //   case AGG_COL:
+          // values.emplace_back();
+          break;
           default:
             throw InternalError("Unexpected aggregate type！");
         }
@@ -483,12 +484,15 @@ class AggregateExecutor : public AbstractExecutor {
             having_values.emplace_back(v);
             break;
           }
+          case AGG_COL:
           case AGG_AVG:
           case AGG_MAX:
           case AGG_MIN:
           case AGG_SUM: {
             // TODO 记得初始化
             Value v;
+            int off2 = dfs(having_cols_[i].name);
+            having_cols_[i].offset = off2;
             if (having_cols_[i].type == TYPE_INT) {
               const int a = *reinterpret_cast<const int *>(
                   rm_record_->data + having_cols_[i].offset);
@@ -506,8 +510,8 @@ class AggregateExecutor : public AbstractExecutor {
             having_values.emplace_back(v);
             break;
           }
-          case AGG_COL:
-            throw InternalError("关于having里面目前必须存在聚合函数的expr");
+            //   case AGG_COL:
+            // throw InternalError("关于having里面目前必须存在聚合函数的expr");
           default:
             throw InternalError("Unexpected aggregate type！");
         }
