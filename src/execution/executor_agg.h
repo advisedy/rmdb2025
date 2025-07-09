@@ -6,6 +6,33 @@
 #include "index/ix.h"
 #include "parser/ast.h"
 #include "system/sm.h"
+
+static inline void add(Value &a, const Value &b) {
+  switch (a.type) {
+    case TYPE_INT: {
+      const int ai = a.int_val;
+      const int bi = b.int_val;
+      const int res = ai + bi;
+      a.set_int(res);
+      a.raw = nullptr;
+      a.init_raw(sizeof(int));
+      break;
+    }
+    case TYPE_FLOAT: {
+      const float ai = a.float_val;
+      const float bi = b.float_val;
+      const float res = ai + bi;
+      a.set_float(res);
+      a.raw = nullptr;
+      a.init_raw(sizeof(float));
+      break;
+    }
+    case TYPE_STRING:
+    default:
+      throw InternalError("Unexpected data type to add!");
+  }
+}
+
 static inline void add(char *a, const char *b, ColType col_type) {
   switch (col_type) {
     case TYPE_INT: {
@@ -167,8 +194,14 @@ class AggregateHashTable {
       switch (agg_types_[i]) {
         case AGG_COUNT:
           // result->values[i].set_int(result->values[i].int_val + 1);
-          result->values[i].int_val += 1;
-          break;
+          //   result->values[i].int_val += 1;
+          {
+            int val = result->values[i].int_val + 1;
+            result->values[i].raw = nullptr;
+            result->values[i].set_int(val);
+            result->values[i].init_raw(sizeof(int));
+            break;
+          }
         case AGG_MAX: {
           auto &lhs = result->values[i];
           auto &rhs = input.values[i];
@@ -190,7 +223,8 @@ class AggregateHashTable {
         case AGG_SUM: {
           auto &lhs = result->values[i];
           const auto &rhs = input.values[i];
-          add(lhs.raw->data, rhs.raw->data, lhs.type);
+          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
+          add(lhs, rhs);
           break;
         }
         case AGG_COL:
@@ -202,8 +236,13 @@ class AggregateHashTable {
       switch (having_conds_[i].agg_type) {
         case AGG_COUNT:
           // result->values[i].set_int(result->values[i].int_val + 1);
-          result->having_values[i].int_val += 1;
-          break;
+          {
+            int val = result->having_values[i].int_val + 1;
+            result->having_values[i].raw = nullptr;
+            result->having_values[i].set_int(val);
+            result->having_values[i].init_raw(sizeof(int));
+            break;
+          }
         case AGG_MAX: {
           auto &lhs = result->having_values[i];
           auto &rhs = input.having_values[i];
@@ -225,10 +264,12 @@ class AggregateHashTable {
         case AGG_SUM: {
           auto &lhs = result->having_values[i];
           const auto &rhs = input.having_values[i];
-          add(lhs.raw->data, rhs.raw->data, lhs.type);
+          //   add(lhs.raw->data, rhs.raw->data, lhs.type);
+          add(lhs, rhs);
           break;
         }
         case AGG_COL:
+          break;
         default:
           throw InternalError("Unexpected aggregate type！");
       }
@@ -501,6 +542,7 @@ class AggregateExecutor : public AbstractExecutor {
               const float a = *reinterpret_cast<const float *>(
                   rm_record_->data + having_cols_[i].offset);
               v.set_float(a);
+              std::cout << "having_values: a: " << a << std::endl;
             } else if (having_cols_[i].type == TYPE_STRING) {
               std::string s(rm_record_->data + having_cols_[i].offset,
                             having_cols_[i].len);
