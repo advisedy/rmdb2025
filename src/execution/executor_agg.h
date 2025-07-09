@@ -151,6 +151,7 @@ class AggregateHashTable {
           // result->values[i].set_int(result->values[i].int_val + 1);
           result->values[i].int_val += 1;
           break;
+          // TODO 写的有bug 暂不知道原因
         //   {
         //     int val = result->values[i].int_val;
         //     result->values[i].set_int(val);
@@ -662,4 +663,8 @@ class AggregateExecutor : public AbstractExecutor {
   }
 
   std::string getType() override { return "AggregateExecutor"; }
+
+  std::string dfs() override { return prev_->getType(); }
+
+  bool is_error() override { return false; }
 };

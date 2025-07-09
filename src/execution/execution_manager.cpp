@@ -186,7 +186,9 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
   // if(executorTreeRoot->getType() == "SemiJoinExecutor"){
   // }
 
-  if (executorTreeRoot->is_error()) {
+  // 神秘bug,明明是聚合，而且虚函数返回的error是false，但是却报错了，显示半连接error
+  if (executorTreeRoot->is_error() &&
+      executorTreeRoot->dfs() == "SemiJoinExecutor") {
     throw InternalError("semi join error");
     return;
   }
