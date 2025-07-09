@@ -87,6 +87,50 @@ struct Value {
         return false;
     }
   }
+
+  bool operator!=(const Value &other) const {
+    if (type != other.type) return true;
+    switch (type) {
+      case TYPE_INT:
+        return int_val != other.int_val;
+      case TYPE_FLOAT:
+        return float_val != other.float_val;
+      case TYPE_STRING:
+        return str_val != other.str_val;
+      default:
+        return true;
+    }
+  }
+
+  bool operator<(const Value &other) const {
+    // if (type != other.type) return false;
+    assert(type == other.type);
+    switch (type) {
+      case TYPE_INT:
+        return int_val < other.int_val;
+      case TYPE_FLOAT:
+        return float_val < other.float_val;
+      case TYPE_STRING:
+        return str_val < other.str_val;
+      default:
+        assert(0);
+    }
+  }
+
+  bool operator>(const Value &other) const {
+    assert(type == other.type);
+    // if (type != other.type) return true;
+    switch (type) {
+      case TYPE_INT:
+        return int_val > other.int_val;
+      case TYPE_FLOAT:
+        return float_val > other.float_val;
+      case TYPE_STRING:
+        return str_val > other.str_val;
+      default:
+        assert(0);
+    }
+  }
 };
 
 enum CompOp { OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE };
