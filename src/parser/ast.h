@@ -240,7 +240,8 @@ struct SelectStmt : public TreeNode {
   std::vector<std::shared_ptr<Col>> group_bys;
   std::vector<std::shared_ptr<HavingExpr>> havings;
   bool has_sort;
-  std::shared_ptr<OrderBy> order;
+  std::vector<std::shared_ptr<OrderBy>> order;
+  // std::shared_ptr<OrderBy> order;
 
   SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
              std::vector<std::string> tabs_,
@@ -248,9 +249,9 @@ struct SelectStmt : public TreeNode {
              std::shared_ptr<OrderBy> order_)
       : cols(std::move(cols_)),
         tabs(std::move(tabs_)),
-        conds(std::move(conds_)),
-        order(std::move(order_)) {
-    has_sort = (bool)order;
+        conds(std::move(conds_)) {
+    order.push_back(std::move(order_));
+    has_sort = (bool)(!order.empty());
   }
 
   SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
@@ -263,9 +264,35 @@ struct SelectStmt : public TreeNode {
         tabs(std::move(tabs_)),
         conds(std::move(conds_)),
         group_bys(std::move(group_bys_)),
+        havings(std::move(havings_)) {
+    order.push_back(std::move(order_));
+    has_sort = (bool)(!order.empty());
+  }
+
+  SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
+             std::vector<std::string> tabs_,
+             std::vector<std::shared_ptr<BinaryExpr>> conds_,
+             std::vector<std::shared_ptr<OrderBy>> order_)
+      : cols(std::move(cols_)),
+        tabs(std::move(tabs_)),
+        conds(std::move(conds_)),
+        order(std::move(order_)) {
+    has_sort = (bool)(!order.empty());
+  }
+
+  SelectStmt(std::vector<std::shared_ptr<ACol>> cols_,
+             std::vector<std::string> tabs_,
+             std::vector<std::shared_ptr<BinaryExpr>> conds_,
+             std::vector<std::shared_ptr<Col>> group_bys_,
+             std::vector<std::shared_ptr<HavingExpr>> havings_,
+             std::vector<std::shared_ptr<OrderBy>> order_)
+      : cols(std::move(cols_)),
+        tabs(std::move(tabs_)),
+        conds(std::move(conds_)),
+        group_bys(std::move(group_bys_)),
         havings(std::move(havings_)),
         order(std::move(order_)) {
-    has_sort = (bool)order;
+    has_sort = (bool)(!order.empty());
   }
 };
 

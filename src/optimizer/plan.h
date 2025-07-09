@@ -161,13 +161,24 @@ class SortPlan : public Plan {
            bool is_desc) {
     Plan::tag = tag;
     subplan_ = std::move(subplan);
-    sel_col_ = sel_col;
-    is_desc_ = is_desc;
+    // sel_col_ = sel_col;
+    // is_desc_ = is_desc;
+    sel_cols_.push_back(sel_col);
+    is_descs_.push_back(is_desc);
   }
+
+  SortPlan(PlanTag tag, std::shared_ptr<Plan> subplan,
+           std::vector<TabCol> sel_col, std::vector<bool> is_desc) {
+    Plan::tag = tag;
+    subplan_ = std::move(subplan);
+    sel_cols_ = sel_col;
+    is_descs_ = is_desc;
+  }
+
   ~SortPlan() {}
   std::shared_ptr<Plan> subplan_;
-  TabCol sel_col_;
-  bool is_desc_;
+  std::vector<TabCol> sel_cols_;
+  std::vector<bool> is_descs_;
 };
 
 // dml语句，包括insert; delete; update; select语句　
