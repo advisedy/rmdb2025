@@ -1,29 +1,29 @@
-/* Copyright (c) 2023 Renmin University of China
-RMDB is licensed under Mulan PSL v2.
-You can use this software according to the terms and conditions of the Mulan PSL v2.
-You may obtain a copy of Mulan PSL v2 at:
+  /* Copyright (c) 2023 Renmin University of China
+  RMDB is licensed under Mulan PSL v2.
+  You can use this software according to the terms and conditions of the Mulan PSL v2.
+  You may obtain a copy of Mulan PSL v2 at:
         http://license.coscl.org.cn/MulanPSL2
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-See the Mulan PSL v2 for more details. */
+  THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+  EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+  MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+  See the Mulan PSL v2 for more details. */
 
-#pragma once
+  #pragma once
 
-#include <atomic>
-#include <deque>
-#include <memory>
-#include <string>
-#include <thread>
-#include <unordered_set>
-#include <vector>
+  #include <atomic>
+  #include <deque>
+  #include <memory>
+  #include <string>
+  #include <thread>
+  #include <unordered_set>
+  #include <vector>
 
-#include "common/common.h"
-#include "transaction/txn_defs.h"
-#include "record/rm_defs.h"
+  #include "common/common.h"
+  #include "transaction/txn_defs.h"
+  #include "record/rm_defs.h"
 
-/** 表示此tuple的前一个版本的链接 */
-struct UndoLink {
+  /** 表示此tuple的前一个版本的链接 */
+  struct UndoLink {
   /* 之前的版本可以在其中的事务中找到 */
   txn_id_t prev_txn_{INVALID_TXN_ID};
   /* 在 `prev_txn_` 中前一个版本的日志索引 */
@@ -37,9 +37,9 @@ struct UndoLink {
 
   /* Checks if the undo link points to something. */
   bool IsValid() { return prev_txn_ != INVALID_TXN_ID; }
-};
+  };
 
-struct UndoLog {
+  struct UndoLog {
   /* 此日志是否为删除标记 */
   bool is_deleted_;
   /* 此撤销日志修改的字段 */
@@ -51,7 +51,7 @@ struct UndoLog {
   timestamp_t ts_{INVALID_TS};
   /* 撤销日志的前一个版本 */
   UndoLink prev_version_{};
-};
+  };
 
 
 class Transaction {
@@ -86,7 +86,7 @@ class Transaction {
     inline lsn_t get_prev_lsn() { return prev_lsn_; }
     inline void set_prev_lsn(lsn_t prev_lsn) { prev_lsn_ = prev_lsn; }
 
-    inline std::shared_ptr<std::deque<WriteRecord *>> get_write_set() { return write_set_; }  
+    inline std::shared_ptr<std::deque<WriteRecord *>> get_write_set() { return write_set_; }
     inline void append_write_record(WriteRecord* write_record) { write_set_->push_back(write_record); }
 
     inline std::shared_ptr<std::deque<Page*>> get_index_deleted_page_set() { return index_deleted_page_set_; }
@@ -138,14 +138,15 @@ class Transaction {
     std::shared_ptr<std::deque<Page*>> index_latch_page_set_;          // 维护事务执行过程中加锁的索引页面
     std::shared_ptr<std::deque<Page*>> index_deleted_page_set_;    // 维护事务执行过程中删除的索引页面
 
-  std::atomic<timestamp_t> read_ts_{0};
-  /** 提交时间戳 */
-  std::atomic<timestamp_t> commit_ts_{INVALID_TS};
-  /**
-  * @brief 存储撤销日志。
-  * 其他撤销日志/表堆将存储 (txn_id, index) 对，因此只能向此vector中追加内容或就地更新内容，而不能删除任何内容。
-  */
-  std::vector<UndoLog> undo_logs_;
-  /** 用于访问事务级撤销日志的锁。 */
-  std::mutex latch_;
-};
+  public:
+    std::atomic<timestamp_t> read_ts_{0};
+    /** 提交时间戳 */
+    std::atomic<timestamp_t> commit_ts_{INVALID_TS};
+    /**
+    * @brief 存储撤销日志。
+    * 其他撤销日志/表堆将存储 (txn_id, index) 对，因此只能向此vector中追加内容或就地更新内容，而不能删除任何内容。
+    */
+    std::vector<UndoLog> undo_logs_;
+    /** 用于访问事务级撤销日志的锁。 */
+    std::mutex latch_;
+  };

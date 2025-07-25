@@ -89,6 +89,7 @@ struct RmRecord {
   void Deserialize(const char* data_) {
     size = *reinterpret_cast<const int*>(data_);
     if (allocated_) {
+
       delete[] data;
     }
     data = new char[size];

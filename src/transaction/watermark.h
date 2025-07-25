@@ -33,9 +33,12 @@ public:
 
   timestamp_t GetWatermark();
 
+	//提交的时间戳
   mutable timestamp_t commit_ts_;
 
+	//watermark里存的是最早的读时间戳
   timestamp_t watermark_;
 
+	//current_reads_里存的是所拥有的全部的读时间戳
   std::map<timestamp_t, int> current_reads_;
 };

@@ -382,6 +382,7 @@ class SetValue {
   static void set_value(char *key, const RmRecord *record,
                         const IndexMeta &index) {
     int off = 0;
+
     for (auto &col : index.cols) {
       memcpy(key + off, record->data + col.offset, col.len);
       off += col.len;
@@ -407,6 +408,7 @@ class LogUpdate {
       context_->txn_->set_prev_lsn(
           context_->log_mgr_->add_log_to_buffer(insert_log));
       delete insert_log;
+
     }
   }
   static void solve_delete(Context *context_, const std::string &tab_name_,

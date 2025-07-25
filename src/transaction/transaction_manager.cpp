@@ -34,10 +34,17 @@ Transaction* TransactionManager::begin(Transaction* txn,
   std::unique_lock<std::mutex> lock(latch_);
   if (txn == nullptr) {
     txn = new Transaction(next_txn_id_++);
-    txn->set_state(TransactionState::DEFAULT);
-    txn->set_start_ts(next_timestamp_++);
-    txn_map[txn->get_transaction_id()] = txn;
+
   }
+
+  txn->set_state(TransactionState::DEFAULT);
+  txn->set_start_ts(next_timestamp_++);
+
+  txn->read_ts_.store(last_commit_ts_);
+  running_txns_.AddTxn(txn->get_read_ts());
+
+  txn_map[txn->get_transaction_id()] = txn;
+
 
   BeginLogRecord* begin_record = new BeginLogRecord(txn->get_transaction_id());
   begin_record->prev_lsn_ = txn->get_prev_lsn();
@@ -70,10 +77,26 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     }
   }
 
+  // 获取提交时间戳 注意还不能增加 因为还不稳定
+  auto &&commit_ts = last_commit_ts_.load() + 1;
+  // 为所有元组时间戳设置为提交时间戳
+  for (auto &[table_oid, rids] : txn->get_write_set()) {
+    auto &&table_heap = catalog_->GetTable(table_oid)->table_;
+    for (auto &rid : rids) {
+      auto &&tuple_meta = table_heap->GetTupleMeta(rid);
+      tuple_meta.ts_ = commit_ts;
+      table_heap->UpdateTupleMeta(tuple_meta, rid);
+    }
+  }
+
+  //清空
   txn->get_write_set()->clear();
   txn->get_lock_set()->clear();
   txn->get_index_deleted_page_set()->clear();
   txn->get_index_latch_page_set()->clear();
+
+  running_txns_.UpdateCommitTs(txn->commit_ts_);
+  running_txns_.RemoveTxn(txn->read_ts_);
 
   CommitLogRecord* commit_record =
       new CommitLogRecord(txn->get_transaction_id());

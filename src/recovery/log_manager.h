@@ -371,7 +371,11 @@ class LogManager {
 
   LogBuffer* get_log_buffer() { return &log_buffer_; }
 
- private:
+  lsn_t get_persist_lsn() { return persist_lsn_; }
+  void set_global_lsn(lsn_t global_lsn) { global_lsn_.store(global_lsn); }
+  void set_persist_lsn(lsn_t persist_lsn) { persist_lsn_ = persist_lsn; }
+
+private:
   std::atomic<lsn_t> global_lsn_{0};  // 全局lsn，递增，用于为每条记录分发lsn
   std::mutex latch_;                  // 用于对log_buffer_的互斥访问
   LogBuffer log_buffer_;              // 日志缓冲区

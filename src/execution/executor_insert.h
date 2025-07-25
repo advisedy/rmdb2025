@@ -56,9 +56,11 @@ class InsertExecutor : public AbstractExecutor {
         }
       }
 
+
       if (col.type != val.type) {
         // val是整数，要把他转换成小数类型
         Value tem;
+
         tem.set_float(val.int_val);
         tem.init_raw(sizeof(float));
         memcpy(rec.data + col.offset, tem.raw->data, col.len);
@@ -75,6 +77,7 @@ class InsertExecutor : public AbstractExecutor {
       int len = index.col_tot_len;
       char *key = new char[len];
       SV::set_value(key, &rec, index);
+
       Rid new_rid;
       if (tree->have_key(key, new_rid, nullptr)) {
         delete[] key;
@@ -97,9 +100,9 @@ class InsertExecutor : public AbstractExecutor {
       char *key = new char[len];
       SV::set_value(key, &rec, index);
       tree->insert_entry(key, rid_, nullptr);
+
       // tree->insert_entry(key, rid_, context_->txn_);
     }
-
     // Insert into record file
 
     // if (context_ != nullptr && context_->txn_ != nullptr) {

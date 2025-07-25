@@ -91,4 +91,7 @@ class SmManager {
                                   const std::vector<ColMeta>& cols);
 
   IxIndexHandle* get_index_handle(const IndexMeta& index);
+
+  // void redo_index(const std::string &tab_name, TabMeta &table_meta, const std::vector<std::string> &col_names,
+                  // const IndexMeta &index, Context *context);
 };

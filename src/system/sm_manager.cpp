@@ -406,6 +406,7 @@ void SmManager::drop_index(const std::string& tab_name,
   ix_manager_->destroy_index(tab_name, col_names);
   table.indexes.erase(table.get_index_meta(col_names));
   ihs_.erase(ix_name);
+
 }
 
 bool cmp_vector(const std::vector<ColMeta>& v1,
@@ -450,3 +451,51 @@ IxIndexHandle* SmManager::get_index_handle(const IndexMeta& index) {
   // std::string name = index.tab_name;
   return get_index_handle(index.tab_name, index.cols);
 }
+
+// void SmManager::redo_index(const std::string &tab_name, TabMeta &table_meta, const std::vector<std::string> &col_names,
+//                            const IndexMeta &index, Context *context) {
+//   std::string index_name = ix_manager_->get_index_name(index);
+//   ix_manager_->close_index(ihs_[index_name].get());
+//   ix_manager_->destroy_index(index_name);
+//
+//   std::vector<ColMeta> col_metas;
+//   col_metas.reserve(col_names.size());
+//   auto total_len = 0;
+//   for (auto &col_name: col_names) {
+//     col_metas.emplace_back(*table_meta.get_col(col_name));
+//     total_len += col_metas.back().len;
+//   }
+//
+//   // auto ix_name = std::move(ix_manager_->get_index_name(tab_name, col_names));
+//   ix_manager_->create_index(index_name, col_metas);
+//   auto &&ih = ix_manager_->open_index(index_name);
+//   auto &&fh = fhs_[tab_name];
+//
+//   int offset = 0;
+//   char *key = new char[total_len];
+//   for (auto &&scan = std::make_unique<RmScan>(fh.get()); !scan->is_end(); scan->next()) {
+//     auto &&rid = scan->rid();
+//     auto &&record = fh->get_record(rid, context);
+//     offset = 0;
+//     for (auto &col_meta: col_metas) {
+//       memcpy(key + offset, record->data + col_meta.offset, col_meta.len);
+//       offset += col_meta.len;
+//     }
+//     // 插入B+树
+//     if (ih->insert_entry(key, rid, context->txn_) == IX_NO_PAGE) {
+//       // 释放内存
+//       delete []key;
+//       // 重复了
+//       ix_manager_->close_index(ih.get());
+//       ix_manager_->destroy_index(index_name);
+//       // drop_index(tab_name, col_names, context);
+//       // throw NonUniqueIndexError(tab_name, col_names);
+//       throw InternalError("REDO_INDEX");
+//     }
+//   }
+//   // 释放内存
+//   delete []key;
+//
+//   // 插入索引句柄
+//   ihs_[index_name] = std::move(ih);
+// }
