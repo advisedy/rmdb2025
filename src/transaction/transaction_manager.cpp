@@ -77,17 +77,17 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     }
   }
 
-  // 获取提交时间戳 注意还不能增加 因为还不稳定
-  auto &&commit_ts = last_commit_ts_.load() + 1;
-  // 为所有元组时间戳设置为提交时间戳
-  for (auto &[table_oid, rids] : txn->get_write_set()) {
-    auto &&table_heap = catalog_->GetTable(table_oid)->table_;
-    for (auto &rid : rids) {
-      auto &&tuple_meta = table_heap->GetTupleMeta(rid);
-      tuple_meta.ts_ = commit_ts;
-      table_heap->UpdateTupleMeta(tuple_meta, rid);
-    }
-  }
+  // // 获取提交时间戳 注意还不能增加 因为还不稳定
+  // auto &&commit_ts = last_commit_ts_.load() + 1;
+  // // 为所有元组时间戳设置为提交时间戳
+  // for (auto &[table_oid, rids] : txn->get_write_set()) {
+  //   auto &&table_heap = catalog_->GetTable(table_oid)->table_;
+  //   for (auto &rid : rids) {
+  //     auto &&tuple_meta = table_heap->GetTupleMeta(rid);
+  //     tuple_meta.ts_ = commit_ts;
+  //     table_heap->UpdateTupleMeta(tuple_meta, rid);
+  //   }
+  // }
 
   //清空
   txn->get_write_set()->clear();
