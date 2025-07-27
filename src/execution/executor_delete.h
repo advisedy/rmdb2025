@@ -55,7 +55,9 @@ class DeleteExecutor : public AbstractExecutor {
         delete[] key;
       }
 
-      fh_->delete_record(rid, context_);
+      // fh_->  delete_record(rid, context_);
+
+      context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record, tab_name_);
 
       // if (context_ != nullptr && context_->txn_ != nullptr) {
       //   if (context_->txn_->get_txn_mode()) {

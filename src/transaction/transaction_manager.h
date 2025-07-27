@@ -30,6 +30,8 @@ enum class ConcurrencyMode { TWO_PHASE_LOCKING = 0, BASIC_TO, MVCC };
 struct VersionUndoLink {
     /** 版本链中的下一个版本。 */
     UndoLink prev_;
+
+    //如果当它是true的时候，就代表被commit了，也就是被正式载入数据库里了。
     bool in_progress_{false};
 
     friend auto operator==(const VersionUndoLink &a, const VersionUndoLink &b) {
@@ -112,7 +114,8 @@ public:
      *      找到对应的历史版本（利用version_info_)
      *      然后之前回退，如果时间戳合适的话，就
      */
-    auto MVCCGetOKRecord(Context *context, const Rid &rid) -> std::unique_ptr<RmRecord>;
+    auto MVCCGetOKRecord(Context *context, const std::string &tab_name, const Rid &rid,
+                         RmRecord record) -> std::unique_ptr<RmRecord>;
 
     auto MVCCGetUndoLink(Context *context, const std::string &tab_name, const Rid &rid) -> std::optional<UndoLink>;
 
@@ -151,7 +154,7 @@ public:
     std::optional<UndoLink> GetUndoLink(Rid rid);
 
     /** @brief 获取表堆元组的第一个撤销日志。*/
-    std::optional<VersionUndoLink> GetVersionLink(Rid rid);
+    std::optional<VersionUndoLink> GetVersionLink(const std::string &tab_name, Rid rid);
 
     /** @brief 访问事务撤销日志缓冲区并获取撤销日志。如果事务不存在，返回 nullopt。
      * 如果索引超出范围仍然会抛出异常。 */
@@ -180,6 +183,8 @@ public:
     std::shared_mutex version_info_mutex_;
     /** 存储表堆中每个元组的先前版本。 */
     std::unordered_map<PageId, std::shared_ptr<PageVersionInfo>, PageIdHash> version_info_;
+
+    std::unordered_map<txn_id_t, bool> txn_state_map_;
 
 private:
     ConcurrencyMode concurrency_mode_;      // 事务使用的并发控制算法，目前只需要考虑2PL

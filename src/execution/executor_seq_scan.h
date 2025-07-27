@@ -64,10 +64,25 @@ class SeqScanExecutor : public AbstractExecutor {
 
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
-      if (!EC::compareConds(now_record_.get(), cols_, conds_)) {
+      if (context_ != nullptr && context_->tx_manager_ != nullptr) {
+        auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
+        now_record_ = std::move(record2);
+        if (now_record_ == nullptr) {
+          continue;
+        }
+        if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+          std::cout << "MMVC ok record\n";
+          return;
+        }
         continue;
-      } else {
-        // std::cout << "start4" << std::endl;
+      }
+      // auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
+      // if (!EC::compareConds(now_record_.get(), cols_, conds_)) {
+      // continue;
+      // } else {
+      // return;
+      // }
+      if (EC::compareConds(now_record_.get(), cols_, conds_)) {
         return;
       }
     }
@@ -87,11 +102,19 @@ class SeqScanExecutor : public AbstractExecutor {
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
-      if (!EC::compareConds(now_record_.get(), cols_, conds_)) {
+      if (context_ != nullptr && context_->tx_manager_ != nullptr) {
+        auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
+        now_record_ = std::move(record2);
+        if (now_record_ == nullptr) {
+          continue;
+        }
+        if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+          std::cout << "MMVC ok record\n";
+          return;
+        }
         continue;
-      } else {
-        // std::cout << "next3" << std::endl;
-
+      }
+      if (EC::compareConds(now_record_.get(), cols_, conds_)) {
         return;
       }
     }
