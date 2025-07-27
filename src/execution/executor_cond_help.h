@@ -1,11 +1,16 @@
 #pragma once
 
+#include <optional>
+
 #include "common/common.h"
 #include "common/context.h"
 #include "defs.h"
 #include "errors.h"
 #include "record/rm_defs.h"
+// #include "system/sm_manager.h"
 #include "system/sm_meta.h"
+#include "storage/page.h"
+
 class ExeCom {
  private:
   // static int compare_strings(const char *a, int len_a, const char *b,
@@ -394,6 +399,17 @@ using SV = SetValue;
 
 class LogUpdate {
  public:
+  /**
+   * 将这个InsertLog填入事务里的writeset里，方便进行回溯。
+   * WriteRecord只是用来进行操作的恢复。
+   *
+   * 而别的wal日志（什么begin的，commit的，abotr的)只是单纯的记录作用，给人看的而已，用于数据恢复。
+   * 对于要实现MVCC这种并发操作，没有什么作用。
+   * @param context_
+   * @param tab_name_
+   * @param rid_
+   * @param rec
+   */
   static void solve_insert(Context *context_, std::string tab_name_, Rid rid_,
                            RmRecord rec) {
     if (context_ != nullptr && context_->txn_ != nullptr) {
@@ -402,6 +418,7 @@ class LogUpdate {
             new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
         context_->txn_->append_write_record(write_record);
       }
+      //wal日志
       InsertLogRecord *insert_log = new InsertLogRecord(
           context_->txn_->get_transaction_id(), rec, rid_, tab_name_);
       insert_log->prev_lsn_ = context_->txn_->get_prev_lsn();
@@ -479,6 +496,36 @@ class GetValue {
     throw InternalError("GV::get_value : type error");
     return val;
   }
+
+  static Value get_value(const RmRecord &record, size_t offset,
+                         ColType col_type) {
+    const char *buf = record.data + offset;
+    Value val;
+    switch (col_type) {
+      case TYPE_INT: {
+        int a = *reinterpret_cast<const int *>(buf);
+        val.set_int(a);
+        val.init_raw(sizeof(int));
+        return val;
+      }
+      case TYPE_FLOAT: {
+        float a = *reinterpret_cast<const float *>(buf);
+        val.set_float(a);
+        val.init_raw(sizeof(float));
+        return val;
+      }
+      case TYPE_STRING: {
+        std::string a(buf, strnlen(buf, 512)); // 假设最大字符串长度为256
+        val.set_str(a);
+        val.init_raw(a.size());
+        return val;
+      }
+      default:
+        throw InternalError("GV::get_value : type error");
+    }
+    throw InternalError("GV::get_value : type error");
+    return val;
+  }
 };
 
 using GV = GetValue;
@@ -513,3 +560,22 @@ class AboutValue {
 };
 
 using AV = AboutValue;
+
+//////////////////////////////////////////////////////////////////////
+///以下是一些函数
+///
+///
+///
+///
+
+// class SmManager;
+
+// std::optional<PageId> get_pageId(SmManager *sm_manager, const std::string &tab_name, const Rid &rid) {
+//   auto it = sm_manager->fhs_.find(tab_name);
+//   if (it == sm_manager->fhs_.end()) {
+//     return std::nullopt;
+//   }
+//   auto &file_handle = it->second;
+//
+//   return PageId{file_handle->GetFd(), rid.page_no};
+// }

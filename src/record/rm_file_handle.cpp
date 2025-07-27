@@ -199,6 +199,7 @@ RmPageHandle RmFileHandle::fetch_page_handle(int page_no) const {
   page_id.fd = fd_;
   page_id.page_no = page_no;
   Page* page = buffer_pool_manager_->fetch_page(page_id);
+
   RmPageHandle page_handle{&file_hdr_, page};
   //   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
   return page_handle;

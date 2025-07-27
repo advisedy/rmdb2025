@@ -13,9 +13,9 @@ See the Mulan PSL v2 for more details. */
 #include "recovery/log_manager.h"
 #include "transaction/concurrency/lock_manager.h"
 #include "transaction/transaction.h"
-
-// class TransactionManager;
-
+// #include "transaction/transaction_manager.h"
+class TransactionManager;
+// class SmManager;
 // used for data_send
 static int const_offset = -1;
 
@@ -29,14 +29,15 @@ class Context {
         data_send_(data_send),
         offset_(offset) {
     ellipsis_ = false;
+    // tx_manager_ = std::make_unique<TransactionManager>(lock_mgr_,sm_manager);
   }
 
-  // TransactionManager *txn_mgr_;
+  TransactionManager *tx_manager_{nullptr};
+  // std::unique_ptr<TransactionManager> tx_manager_;
   LockManager *lock_mgr_;
   LogManager *log_mgr_;
   Transaction *txn_;
   char *data_send_;
   int *offset_;
   bool ellipsis_;
-  std::string db_name_;
 };

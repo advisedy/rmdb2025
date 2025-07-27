@@ -54,6 +54,9 @@ struct RmRecord {
   int size;                 // 记录的大小
   bool allocated_ = false;  // 是否已经为数据分配空间
 
+  timestamp_t time_;
+  bool is_deleted_;
+
   RmRecord() = default;
 
   RmRecord(const RmRecord& other) {
@@ -61,13 +64,18 @@ struct RmRecord {
     data = new char[size];
     memcpy(data, other.data, size);
     allocated_ = true;
+    time_=other.time_;
+    is_deleted_ = other.is_deleted_;
   };
 
   RmRecord& operator=(const RmRecord& other) {
     size = other.size;
     data = new char[size];
+
     memcpy(data, other.data, size);
     allocated_ = true;
+    time_=other.time_;
+    is_deleted_ = other.is_deleted_;
     return *this;
   };
 
@@ -75,13 +83,17 @@ struct RmRecord {
     size = size_;
     data = new char[size_];
     allocated_ = true;
+    time_=INVALID_TIMESTAMP;
+    is_deleted_ = false;
   }
 
-  RmRecord(int size_, char* data_) {
+  RmRecord(int size_, char* data_, timestamp_t ti=INVALID_TIMESTAMP) {
     size = size_;
     data = new char[size_];
     memcpy(data, data_, size_);
     allocated_ = true;
+    time_=ti;
+    is_deleted_ = false;
   }
 
   void SetData(char* data_) { memcpy(data, data_, size); }

@@ -8,9 +8,9 @@ EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
+#include "execution/executor_cond_help.h"
 #include "transaction_manager.h"
 
-#include "execution/executor_cond_help.h"
 #include "record/rm_file_handle.h"
 #include "system/sm_manager.h"
 
@@ -40,7 +40,8 @@ Transaction* TransactionManager::begin(Transaction* txn,
   txn->set_state(TransactionState::DEFAULT);
   txn->set_start_ts(next_timestamp_++);
 
-  txn->read_ts_.store(last_commit_ts_);
+  timestamp_t read_ts = next_timestamp_++;
+  txn->read_ts_.store(read_ts);
   running_txns_.AddTxn(txn->get_read_ts());
 
   txn_map[txn->get_transaction_id()] = txn;
@@ -89,14 +90,17 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   //   }
   // }
 
+  last_commit_ts_ = next_timestamp_++;
+  txn->commit_ts_.store(last_commit_ts_);
+  running_txns_.UpdateCommitTs(txn->commit_ts_);
+  running_txns_.RemoveTxn(txn->read_ts_);
+
   //清空
   txn->get_write_set()->clear();
   txn->get_lock_set()->clear();
   txn->get_index_deleted_page_set()->clear();
   txn->get_index_latch_page_set()->clear();
 
-  running_txns_.UpdateCommitTs(txn->commit_ts_);
-  running_txns_.RemoveTxn(txn->read_ts_);
 
   CommitLogRecord* commit_record =
       new CommitLogRecord(txn->get_transaction_id());
@@ -233,4 +237,154 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   delete abort_record;
   log_manager->flush_log_to_disk();
   txn->set_state(TransactionState::ABORTED);
+}
+
+auto TransactionManager::MVCCCreateUndoLog(Context *context, const Rid &rid, bool is_deleted,
+                                           const std::vector<bool> &modified_fields, const RmRecord &record,
+                                           std::string tab_name) -> UndoLink {
+  UndoLog log;
+
+  log.is_deleted_ = is_deleted;
+  log.ts_ = context->txn_->get_read_ts();
+  log.tuple_test_ = new RmRecord(record);
+
+  log.tuple_.clear();
+  if (sm_manager_ == nullptr) {
+    std::cout << "sm_manager nullptr\n";
+    assert(0);
+  }
+  const TabMeta &table = sm_manager_->db_.get_table(tab_name);
+  for (const auto &col: table.cols) {
+    Value val = GV::get_value(record, col.offset, col.type);
+    log.tuple_.push_back(val);
+  }
+
+  if (modified_fields.empty()) {
+    log.modified_fields_.clear();
+    log.modified_fields_.resize(log.tuple_.size(), true);
+  }
+  else {
+    log.modified_fields_ = modified_fields;
+  }
+
+  /**
+     * 接下来要获取到之前的link，把log的link给赋值，然后log就初始化成功了。
+     * 在之后就是更新这个UndoLink，在version_info里和page_version_info里都要更新好
+     */
+  auto link_opt = MVCCGetUndoLink(context, tab_name, rid);
+
+  //调试用
+  //TODO:2025.7.27
+  //接下来先测试这个版本链是否管用，然后完善这个GetOkRecord函数。
+  //然后在dml语句里面添加undolog的内容，然后进行不含有commit的测试.
+  if (link_opt.has_value()) {
+    std::cout << "link_：txid prev_log_idx_ " << link_opt.value().prev_txn_ << ' ' << link_opt.value().prev_log_idx_ <<
+        std::endl;
+  }
+  else {
+    std::cout << "link_: no\n";
+  }
+
+  //如果之前没有他的link，我们可以通过他的vaild来判断出来
+  //所以是nullopt的情况我们可以无视
+  if (link_opt.has_value()) {
+    //说明之前有他的link
+    log.prev_version_ = link_opt.value();
+  }
+  //以上内容，log已经初始化完毕。
+
+  //把undolog加入到事务里面
+  UndoLink link = context->txn_->AppendUndoLog(log);
+  //更新版本链
+  VersionUndoLink ver_link{link, true};
+  UpdateVersionLink(tab_name, rid, ver_link);
+  return link;
+}
+
+auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &tab_name,
+                                         const Rid &rid) -> std::optional<UndoLink> {
+  // TODO 7.27 晚上存疑，有bug，到这里不对劲
+  std::shared_lock lock(version_info_mutex_);
+  //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以
+  //TODO: 似会有bug?如果失败了的话，就把key从pageId改成一个别的吧。
+
+  auto pageid_opt = get_pageId(tab_name, rid);
+  assert(pageid_opt.has_value());
+  PageId pageid = pageid_opt.value();
+  auto it = version_info_.find(pageid);
+  if (it == version_info_.end()) {
+    lock.unlock();
+    return std::nullopt;
+  }
+  auto page_version_info = it->second;
+  std::shared_lock page_lock(page_version_info->mutex_);
+  lock.unlock();
+
+  auto it2 = page_version_info->prev_version_.find(rid.slot_no);
+  if (it2 == page_version_info->prev_version_.end()) {
+    return std::nullopt;
+  }
+  return it2->second.prev_;
+}
+
+/**
+* 1. ​删除版本处理​
+cpp
+运行
+复制
+// 在可见性检查中增加删除判断
+if (log->create_ts <= tx->read_ts) {
+    // 检查是否被删除
+    if (log->delete_ts == 0 || log->delete_ts > tx->read_ts) {
+        return rec; // 未被删除或删除在快照后
+    }
+}
+2. ​初始版本处理​
+cpp
+运行
+复制
+// 版本链回溯到头时的处理
+Record* GetInitialRecord(RecordID id) {
+    // 从单独存储的初始版本区读取
+    return initial_version_table_.Get(id);
+}
+ * @param context
+ * @param rid
+ * @return
+ */
+auto TransactionManager::MVCCGetOKRecord(Context *context, const Rid &rid) -> std::unique_ptr<RmRecord> {
+}
+
+// 对这个bool类型的返回值有一点疑惑，目前的实现中返回的都是true，以后有问题再改吧.
+bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
+                                           std::optional<VersionUndoLink> prev_version,
+                                           std::function<bool(std::optional<VersionUndoLink>)> &&check) {
+  std::shared_lock<std::shared_mutex> lock(version_info_mutex_);
+  auto pageid_opt = get_pageId(tab_name, rid);
+  assert(pageid_opt.has_value());
+  PageId pageid = pageid_opt.value();
+  auto version_it = version_info_.find(pageid);
+  if (version_it == version_info_.end()) {
+    //代表这个page之前没有创建过版本历史
+    //首先需要取消之前的读锁，上一个写锁
+    lock.unlock(); {
+      std::unique_lock<std::shared_mutex> lock2(version_info_mutex_);
+      version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
+    }
+    lock.lock();
+  }
+
+  //找到对应的page的版本历史之后
+  //我们解锁version_info的读锁，然后给page_info上一个写锁
+  std::unique_lock<std::shared_mutex> page_lock(version_it->second->mutex_);
+  lock.unlock();
+  auto &page_versions = version_it->second->prev_version_;
+
+  //说实在的调用这个函数，这个VersionUndoLink应该都是有value的。
+  //先上一个assert，以后有问题再说
+  assert(prev_version.has_value());
+  VersionUndoLink version = prev_version.value();
+  page_versions[rid.slot_no] = version; //这里直接用[]访问了，毕竟没有的话也要创建一个出来
+
+  return true;
 }

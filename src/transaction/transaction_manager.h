@@ -50,7 +50,11 @@ class TransactionManager{
 public:
     explicit TransactionManager(LockManager *lock_manager, SmManager *sm_manager,
                              ConcurrencyMode concurrency_mode = ConcurrencyMode::TWO_PHASE_LOCKING) {
+        std::cout << "tx_ sm_manager\n";
         sm_manager_ = sm_manager;
+        if (sm_manager_ == nullptr) {
+            std::cout << "sm_manager error\n";
+        }
         lock_manager_ = lock_manager;
         concurrency_mode_ = concurrency_mode;
     }
@@ -95,6 +99,24 @@ public:
     /** ------------------------以下函数仅可能在MVCC当中使用------------------------------------------*/
 
     /**
+     * 创建一个undolog，在manager里面添加，并且在事务里面也要添加
+     */
+    auto MVCCCreateUndoLog(Context *context, const Rid &rid, bool is_deleted,
+                           const std::vector<bool> &modified_fields, const RmRecord &record,
+                           std::string tab_name) -> UndoLink;
+
+    /**
+     * 主要是获取到当前的rmrecord对于当前的事务来说是可以获取到的（可见的)。
+     * 主要是在扫描算子里面被调用
+     * 实现大概思路：
+     *      找到对应的历史版本（利用version_info_)
+     *      然后之前回退，如果时间戳合适的话，就
+     */
+    auto MVCCGetOKRecord(Context *context, const Rid &rid) -> std::unique_ptr<RmRecord>;
+
+    auto MVCCGetUndoLink(Context *context, const std::string &tab_name, const Rid &rid) -> std::optional<UndoLink>;
+
+    /**
     * @brief 更新一个撤销链接，该链接将表堆元组与第一个撤销日志连接起来。
     * 在更新之前，将调用 `check` 函数以确保有效性。
     */
@@ -105,8 +127,25 @@ public:
      * @brief 更新一个撤销链接，该链接将表堆元组与第一个撤销日志连接起来。
      * 在更新之前，将调用 `check` 函数以确保有效性。
      */
-    bool UpdateVersionLink(Rid rid, std::optional<VersionUndoLink> prev_version,
+    bool UpdateVersionLink(const std::string &tab_name, Rid rid, std::optional<VersionUndoLink> prev_version,
                            std::function<bool(std::optional<VersionUndoLink>)> &&check = nullptr);
+
+    /**
+     * 主要是在获取pageid从而获取page_version_info的时候起作用
+     * @param sm_manager
+     * @param tab_name
+     * @param rid
+     * @return
+     */
+    std::optional<PageId> get_pageId(const std::string &tab_name, const Rid &rid) {
+        auto it = sm_manager_->fhs_.find(tab_name);
+        if (it == sm_manager_->fhs_.end()) {
+            return std::nullopt;
+        }
+        auto &file_handle = it->second;
+
+        return PageId{file_handle->GetFd(), rid.page_no};
+    }
 
     /** @brief 获取表堆元组的第一个撤销日志。 */
     std::optional<UndoLink> GetUndoLink(Rid rid);
@@ -133,21 +172,21 @@ public:
         /** 存储所有槽的先前版本信息。注意：不要使用 `[x]` 来访问它，因为
          * 即使不存在也会创建新元素。请使用 `find` 来代替。
          */
-        std::unordered_map<slot_offset_t, VersionUndoLink> prev_version_;
+        //int 类型，是slot_no的类型
+        std::unordered_map<int, VersionUndoLink> prev_version_;
     };
 
     /** 保护版本信息 */
     std::shared_mutex version_info_mutex_;
     /** 存储表堆中每个元组的先前版本。 */
-    std::unordered_map<page_id_t, std::shared_ptr<PageVersionInfo>> version_info_;
-
+    std::unordered_map<PageId, std::shared_ptr<PageVersionInfo>, PageIdHash> version_info_;
 
 private:
     ConcurrencyMode concurrency_mode_;      // 事务使用的并发控制算法，目前只需要考虑2PL
     std::atomic<txn_id_t> next_txn_id_{0};  // 用于分发事务ID
     std::atomic<timestamp_t> next_timestamp_{0};    // 用于分发事务时间戳
     std::mutex latch_;  // 用于txn_map的并发
-    SmManager *sm_manager_;
+    SmManager *sm_manager_{nullptr};
     LockManager *lock_manager_;
 
     std::atomic<timestamp_t> last_commit_ts_{0};    // 最后提交的时间戳,仅用于MVCC

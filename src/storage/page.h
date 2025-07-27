@@ -21,6 +21,12 @@ struct PageId {
            //  来定位打开的文件在内存中的位置
   page_id_t page_no = INVALID_PAGE_ID;
 
+  // PageId() {
+  // };
+
+  // PageId(int fdd, page_id_t page_noo): fd(fdd), page_no(page_noo) {
+  // }
+
   friend bool operator==(const PageId &x, const PageId &y) {
     return x.fd == y.fd && x.page_no == y.page_no;
   }

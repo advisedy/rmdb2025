@@ -24,33 +24,34 @@
 
   /** 表示此tuple的前一个版本的链接 */
   struct UndoLink {
-  /* 之前的版本可以在其中的事务中找到 */
-  txn_id_t prev_txn_{INVALID_TXN_ID};
-  /* 在 `prev_txn_` 中前一个版本的日志索引 */
-  int prev_log_idx_{0};
+    /* 之前的版本可以在其中的事务中找到 */
+    txn_id_t prev_txn_{INVALID_TXN_ID};
+    /* 在 `prev_txn_` 中前一个版本的日志索引 */
+    int prev_log_idx_{0};
 
-  friend auto operator==(const UndoLink &a, const UndoLink &b) {
-    return a.prev_txn_ == b.prev_txn_ && a.prev_log_idx_ == b.prev_log_idx_;
-  }
+    friend auto operator==(const UndoLink &a, const UndoLink &b) {
+      return a.prev_txn_ == b.prev_txn_ && a.prev_log_idx_ == b.prev_log_idx_;
+    }
 
-  friend auto operator!=(const UndoLink &a, const UndoLink &b) { return !(a == b); }
+    friend auto operator!=(const UndoLink &a, const UndoLink &b) { return !(a == b); }
 
-  /* Checks if the undo link points to something. */
-  bool IsValid() { return prev_txn_ != INVALID_TXN_ID; }
+    /* Checks if the undo link points to something. */
+    bool IsValid() { return prev_txn_ != INVALID_TXN_ID; }
   };
 
   struct UndoLog {
-  /* 此日志是否为删除标记 */
-  bool is_deleted_;
-  /* 此撤销日志修改的字段 */
-  std::vector<bool> modified_fields_;
-  /* 修改后的字段 */
-  std::vector<Value> tuple_;
-  RmRecord* tuple_test_;
-  /* 此撤销日志的时间戳 */
-  timestamp_t ts_{INVALID_TS};
-  /* 撤销日志的前一个版本 */
-  UndoLink prev_version_{};
+    /* 此日志是否为删除标记 */
+    bool is_deleted_;
+
+    /* 此撤销日志修改的字段 */
+    std::vector<bool> modified_fields_;
+    /* 修改后的字段 */
+    std::vector<Value> tuple_; //修改之前的内容
+    RmRecord* tuple_test_;    //修改之前的内容
+    /* 此撤销日志的时间戳 */
+    timestamp_t ts_{INVALID_TS};  //修改的时候的时间戳
+    /* 撤销日志的前一个版本 */
+    UndoLink prev_version_{};
   };
 
 
@@ -74,6 +75,9 @@ class Transaction {
 
     inline void set_txn_mode(bool txn_mode) { txn_mode_ = txn_mode; }
     inline bool get_txn_mode() { return txn_mode_; }
+
+    inline void set_commit_ts(timestamp_t commit_ts) { commit_ts_ = commit_ts; }
+
 
     inline void set_start_ts(timestamp_t start_ts) { start_ts_ = start_ts; }
     inline timestamp_t get_start_ts() { return start_ts_; }
