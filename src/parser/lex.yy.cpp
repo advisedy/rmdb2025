@@ -1,6 +1,6 @@
-#line 2 "/home/advise/DB/db2025/rmdb/src/parser/lex.yy.cpp"
+#line 2 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/lex.yy.cpp"
 
-#line 4 "/home/advise/DB/db2025/rmdb/src/parser/lex.yy.cpp"
+#line 4 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/lex.yy.cpp"
 
 #define  YY_INT_ALIGNED short int
 
@@ -379,8 +379,8 @@ static void yynoreturn yy_fatal_error ( const char* msg  );
 	(yy_hold_char) = *yy_cp; \
 	*yy_cp = '\0'; \
 	(yy_c_buf_p) = yy_cp;
-#define YY_NUM_RULES 62
-#define YY_END_OF_BUFFER 63
+#define YY_NUM_RULES 64
+#define YY_END_OF_BUFFER 65
 /* This struct is not used in this scanner,
    but its presence is necessary. */
 struct yy_trans_info
@@ -390,30 +390,30 @@ struct yy_trans_info
 	};
 static const flex_int16_t yy_accept[214] =
     {   0,
-        0,    0,    0,    0,   63,   61,    6,    7,    7,   61,
-       56,   61,   61,   61,   58,   56,   56,   57,   57,   57,
-       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
-       57,   57,   57,   57,   57,   57,   57,    3,    4,    6,
-        7,    0,   60,   58,    5,    1,   59,   54,   55,   53,
-       57,   57,   57,   45,   57,   57,   37,   57,   57,   57,
-       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
-       57,   57,   57,   57,   57,   39,   57,   57,   57,   57,
-       57,   57,   57,   57,   57,   57,    2,    5,   59,   57,
-       31,   38,   43,   57,   57,   57,   57,   57,   57,   57,
+        0,    0,    0,    0,   65,   63,    6,    7,    7,   63,
+       58,   54,   53,   63,   60,   58,   58,   59,   59,   59,
+       59,   59,   59,   59,   59,   59,   59,   59,   59,   59,
+       59,   59,   59,   59,   59,   59,   59,    3,    4,    6,
+        7,    0,   62,   60,    5,    1,   61,   56,   57,   55,
+       59,   59,   59,   45,   59,   59,   37,   59,   59,   59,
+       59,   59,   59,   59,   59,   59,   59,   59,   59,   59,
+       59,   59,   59,   59,   59,   39,   59,   59,   59,   59,
+       59,   59,   59,   59,   59,   59,    2,    5,   61,   59,
+       31,   38,   43,   59,   59,   59,   59,   59,   59,   59,
 
-       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
-       57,   27,   57,   57,   40,   41,   57,   57,   57,   57,
-       25,   57,   44,   57,   57,   57,   57,   57,   57,   57,
-       28,   57,   57,   57,   57,   17,   16,   57,   34,   57,
-       57,   22,   57,   57,   35,   57,   57,   19,   33,   57,
-       57,   57,   57,   32,    8,   57,   51,   57,   57,   57,
-       11,    9,   57,   42,   57,   57,   57,   52,   29,   46,
-       57,   30,   57,   48,   36,   57,   57,   15,   57,   57,
-       23,   10,   14,   21,   57,   47,   18,   57,   26,   13,
-       24,   20,   57,   57,   57,   57,   12,   57,   57,   57,
+       59,   59,   59,   59,   59,   59,   59,   59,   59,   59,
+       59,   27,   59,   59,   40,   41,   59,   59,   59,   59,
+       25,   59,   44,   59,   59,   59,   59,   59,   59,   59,
+       28,   59,   59,   59,   59,   17,   16,   59,   34,   59,
+       59,   22,   59,   59,   35,   59,   59,   19,   33,   59,
+       59,   59,   59,   32,    8,   59,   51,   59,   59,   59,
+       11,    9,   59,   42,   59,   59,   59,   52,   29,   46,
+       59,   30,   59,   48,   36,   59,   59,   15,   59,   59,
+       23,   10,   14,   21,   59,   47,   18,   59,   26,   13,
+       24,   20,   59,   59,   59,   59,   12,   59,   59,   59,
 
-       57,   57,   57,   57,   57,   57,   57,   57,   57,   49,
-       57,   50,    0
+       59,   59,   59,   59,   59,   59,   59,   59,   59,   49,
+       59,   50,    0
     } ;
 
 static const YY_CHAR yy_ec[256] =
@@ -672,9 +672,9 @@ char *yytext;
         } \
     }
 
-#line 676 "/home/advise/DB/db2025/rmdb/src/parser/lex.yy.cpp"
+#line 676 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/lex.yy.cpp"
 
-#line 678 "/home/advise/DB/db2025/rmdb/src/parser/lex.yy.cpp"
+#line 678 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/lex.yy.cpp"
 
 #define INITIAL 0
 #define STATE_COMMENT 1
@@ -912,7 +912,7 @@ YY_DECL
 
 #line 48 "lex.l"
     /* block comment */
-#line 916 "/home/advise/DB/db2025/rmdb/src/parser/lex.yy.cpp"
+#line 916 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/lex.yy.cpp"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1240,57 +1240,67 @@ YY_RULE_SETUP
     return VALUE_BOOL;
 }
 	YY_BREAK
-/* operators */
 case 53:
 YY_RULE_SETUP
-#line 111 "lex.l"
-{ return GEQ; }
+#line 110 "lex.l"
+{ return MINUS; }   // 新增单独减号规则
 	YY_BREAK
 case 54:
 YY_RULE_SETUP
-#line 112 "lex.l"
-{ return LEQ; }
+#line 111 "lex.l"
+{ return PLUS; }    // 确保所有运算符都单独定义
 	YY_BREAK
+/* operators */
 case 55:
 YY_RULE_SETUP
 #line 113 "lex.l"
-{ return NEQ; }
+{ return GEQ; }
 	YY_BREAK
 case 56:
 YY_RULE_SETUP
 #line 114 "lex.l"
+{ return LEQ; }
+	YY_BREAK
+case 57:
+YY_RULE_SETUP
+#line 115 "lex.l"
+{ return NEQ; }
+	YY_BREAK
+case 58:
+YY_RULE_SETUP
+#line 116 "lex.l"
 { return yytext[0]; }
 	YY_BREAK
 /* id */
-case 57:
+case 59:
 YY_RULE_SETUP
-#line 116 "lex.l"
+#line 118 "lex.l"
 {
     yylval->sv_str = yytext;
     return IDENTIFIER;
 }
 	YY_BREAK
 /* literals */
-case 58:
+case 60:
 YY_RULE_SETUP
-#line 121 "lex.l"
+#line 123 "lex.l"
 {
     yylval->sv_int = atoi(yytext);
     return VALUE_INT;
 }
 	YY_BREAK
-case 59:
+case 61:
 YY_RULE_SETUP
-#line 125 "lex.l"
+#line 127 "lex.l"
 {
     yylval->sv_float = atof(yytext);
     return VALUE_FLOAT;
 }
 	YY_BREAK
-case 60:
-/* rule 60 can match eol */
+case 62:
+/* rule 62 can match eol */
 YY_RULE_SETUP
-#line 129 "lex.l"
+#line 131 "lex.l"
 {
     yylval->sv_str = std::string(yytext + 1, strlen(yytext) - 2);
     return VALUE_STRING;
@@ -1299,21 +1309,21 @@ YY_RULE_SETUP
 /* EOF */
 case YY_STATE_EOF(INITIAL):
 case YY_STATE_EOF(STATE_COMMENT):
-#line 134 "lex.l"
+#line 136 "lex.l"
 { return T_EOF; }
 	YY_BREAK
 /* unexpected char */
-case 61:
+case 63:
 YY_RULE_SETUP
-#line 136 "lex.l"
+#line 138 "lex.l"
 { std::cerr << "Lexer Error: unexpected character " << yytext[0] << std::endl; }
 	YY_BREAK
-case 62:
+case 64:
 YY_RULE_SETUP
-#line 137 "lex.l"
+#line 139 "lex.l"
 ECHO;
 	YY_BREAK
-#line 1317 "/home/advise/DB/db2025/rmdb/src/parser/lex.yy.cpp"
+#line 1327 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/lex.yy.cpp"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -2279,6 +2289,6 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 137 "lex.l"
+#line 139 "lex.l"
 
 

@@ -166,13 +166,13 @@ struct HavingExpr : public TreeNode {
 struct SetClause : public TreeNode {
   std::string col_name;
   std::shared_ptr<Value> val;
-  bool is_update_self_{false};
+  int is_update_self_{0};
 
   SetClause(std::string col_name_, std::shared_ptr<Value> val_)
     : col_name(std::move(col_name_)), val(std::move(val_)) {
   }
 
-  SetClause(std::string col_name_, std::shared_ptr<Value> val_, bool is_update_self)
+  SetClause(std::string col_name_, std::shared_ptr<Value> val_, int is_update_self)
     : col_name(std::move(col_name_)), val(std::move(val_)), is_update_self_(is_update_self) {
   }
 };

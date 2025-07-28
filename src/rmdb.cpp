@@ -312,6 +312,12 @@ void start_server() {
 }
 
 int main(int argc, char **argv) {
+
+  // int a, b;
+  // a = -1;
+  // memcpy(&b, &a, sizeof(int));
+  // std::cout << "B: " << b << std::endl;
+
   if (argc != 2) {
     // 需要指定数据库名称
     std::cerr << "Usage: " << argv[0] << " <database>" << std::endl;

@@ -37,12 +37,33 @@ class UpdateExecutor : public AbstractExecutor {
       assert(col_meta != nullptr);
 
       //7.28新添加的，用于实现update自己的命令
-      if (one.is_update_self_) {
+      if (one.is_update_self_ > 0) {
         Value val;
         if (col_meta->type == ColType::TYPE_INT) {
           int sum = 0;
           memcpy(&sum, record->data + col_meta->offset, col_meta->len);
-          sum += one.rhs.int_val;
+          switch (one.is_update_self_) {
+            case 1: {
+              sum += one.rhs.int_val;
+              break;
+            }
+            case 2: {
+              sum -= one.rhs.int_val;
+              break;
+            }
+            case 3: {
+              sum *= one.rhs.int_val;
+              break;
+            }
+            case 4: {
+              sum /= one.rhs.int_val;
+              break;
+            }
+            default: {
+              assert(0);
+            }
+          }
+
 
           Value val;
           val.set_int(sum);
@@ -53,10 +74,50 @@ class UpdateExecutor : public AbstractExecutor {
           float sum = 0;
           memcpy(&sum, record->data + col_meta->offset, col_meta->len);
           if (one.rhs.type == ColType::TYPE_INT) {
-            sum += one.rhs.int_val;
+            switch (one.is_update_self_) {
+              case 1: {
+                sum += one.rhs.int_val;
+                break;
+              }
+              case 2: {
+                sum -= one.rhs.int_val;
+                break;
+              }
+              case 3: {
+                sum *= one.rhs.int_val;
+                break;
+              }
+              case 4: {
+                sum /= one.rhs.int_val;
+                break;
+              }
+              default: {
+                assert(0);
+              }
+            }
           }
           else {
-            sum += one.rhs.float_val;
+            switch (one.is_update_self_) {
+              case 1: {
+                sum += one.rhs.float_val;
+                break;
+              }
+              case 2: {
+                sum -= one.rhs.float_val;
+                break;
+              }
+              case 3: {
+                sum *= one.rhs.float_val;
+                break;
+              }
+              case 4: {
+                sum = sum / one.rhs.float_val;
+                break;
+              }
+              default: {
+                assert(0);
+              }
+            }
           }
 
           Value val;

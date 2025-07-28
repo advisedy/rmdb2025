@@ -24,8 +24,13 @@ using namespace ast;
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON 
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
 AS MIN MAX AVG SUM COUNT GROUP HAVING LIMIT
+
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
+
+%token PLUS  '+'
+%token MINUS '-'
+
 
 // type-specific tokens
 %token <sv_str> IDENTIFIER VALUE_STRING
@@ -396,9 +401,17 @@ setClause:
     {
         $$ = std::make_shared<SetClause>($1, $3);
     }
-    |   colName '=' colName value
+    |   colName '=' colName PLUS value
     {
-        $$ = std::make_shared<SetClause>($1, $4, true);
+        $$ = std::make_shared<SetClause>($1, $5, 1);
+    }
+    |   colName '=' colName '*' value
+    {
+        $$ = std::make_shared<SetClause>($1, $5, 3);
+    }
+    |   colName '=' colName MINUS  value
+    {
+        $$ = std::make_shared<SetClause>($1, $5, 2);
     }
     ;
 

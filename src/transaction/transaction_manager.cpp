@@ -101,13 +101,21 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     for (auto write_record: *write_set_ptr) {
 
       Rid &rid = write_record->GetRid();
-      if (write_record->GetWriteType() != WType::DELETE_TUPLE) {
-
-        continue;
-      }
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
       auto &file_handle = sm_manager_->fhs_[table.name];
-      file_handle->delete_record(rid, context);
+
+      if (write_record->GetWriteType() != WType::DELETE_TUPLE) {
+        // auto tem_rec = file_handle->get_record(rid, context);
+        // if (tem_rec->has_commit_ == false) {
+        //   tem_rec->has_commit_ = true;
+        //   file_handle->update_record(rid, tem_rec->data, context);
+        // }
+        continue;
+      }
+      else {
+        file_handle->delete_record(rid, context);
+      }
+
     }
   }
 
@@ -381,7 +389,9 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
   }
 
   UndoLink link = version_link.prev_;
+  bool flag = false;
   while (link.IsValid()) {
+    flag = true;
     UndoLog log = GetUndoLog(link);
 
     // 代表这个事务是自己搞的，那么就是可见
@@ -422,8 +432,13 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
    * 的记录，但是现在如果有这个关闭数据库的行为的话，那么就会有可能有的record的历史记录不存在了。
    *
    */
+  if (!flag) {
+    return std::make_unique<RmRecord>(record);
+  }
 
+  // if (record.has_commit_) {
   // return std::make_unique<RmRecord>(record);
+  // }
   // 先暂且返回一个nullptr吧
   return nullptr;
 }

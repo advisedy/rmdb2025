@@ -106,6 +106,8 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
     yylval->sv_bool = false;
     return VALUE_BOOL;
 }
+"-"       { return MINUS; }   // 新增单独减号规则
+"+"       { return PLUS; }    // 确保所有运算符都单独定义
     /* operators */
 ">=" { return GEQ; }
 "<=" { return LEQ; }

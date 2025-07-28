@@ -102,11 +102,13 @@ extern int yydebug;
     NEQ = 303,                     /* NEQ  */
     GEQ = 304,                     /* GEQ  */
     T_EOF = 305,                   /* T_EOF  */
-    IDENTIFIER = 306,              /* IDENTIFIER  */
-    VALUE_STRING = 307,            /* VALUE_STRING  */
-    VALUE_INT = 308,               /* VALUE_INT  */
-    VALUE_FLOAT = 309,             /* VALUE_FLOAT  */
-    VALUE_BOOL = 310               /* VALUE_BOOL  */
+    PLUS = 306,                    /* PLUS  */
+    MINUS = 307,                   /* MINUS  */
+    IDENTIFIER = 308,              /* IDENTIFIER  */
+    VALUE_STRING = 309,            /* VALUE_STRING  */
+    VALUE_INT = 310,               /* VALUE_INT  */
+    VALUE_FLOAT = 311,             /* VALUE_FLOAT  */
+    VALUE_BOOL = 312               /* VALUE_BOOL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
