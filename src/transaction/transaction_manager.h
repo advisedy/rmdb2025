@@ -31,8 +31,8 @@ struct VersionUndoLink {
     /** 版本链中的下一个版本。 */
     UndoLink prev_;
 
-    //如果当它是true的时候，就代表被commit了，也就是被正式载入数据库里了。
-    bool in_progress_{false};
+    //如果当它是false的时候，就代表被commit了，也就是被正式载入数据库里了。
+    bool in_progress_{true};
 
     friend auto operator==(const VersionUndoLink &a, const VersionUndoLink &b) {
         return a.prev_ == b.prev_ && a.in_progress_ == b.in_progress_;
@@ -108,6 +108,15 @@ public:
                            std::string tab_name) -> UndoLink;
 
     /**
+     * 创建一个undolog，在manager里面添加，并且在事务里面也要添加
+     * 这个有个不同的地方在于，这个是在commit的时候创建的undoLog，顺便可以更新version_link
+     * 这里的事务的时间戳是提交的时间戳，同时更新的version_link里的in_prpgress的值是false
+     */
+    auto MVCCCreateCommitUndoLog(Context *context, const Rid &rid, bool is_deleted,
+                                 const std::vector<bool> &modified_fields, const RmRecord &record,
+                                 std::string tab_name, timestamp_t tim) -> UndoLink;
+
+    /**
      * 主要是获取到当前的rmrecord对于当前的事务来说是可以获取到的（可见的)。
      * 主要是在扫描算子里面被调用
      * 实现大概思路：
@@ -118,6 +127,8 @@ public:
                          RmRecord record) -> std::unique_ptr<RmRecord>;
 
     auto MVCCGetUndoLink(Context *context, const std::string &tab_name, const Rid &rid) -> std::optional<UndoLink>;
+
+    auto MVCCCheckConfilct(Context *context, const Rid &rid, const std::string &tab_name) -> bool;
 
     /**
     * @brief 更新一个撤销链接，该链接将表堆元组与第一个撤销日志连接起来。
@@ -162,7 +173,7 @@ public:
 
     /** @brief 访问事务撤销日志缓冲区并获取撤销日志。除非访问当前事务缓冲区，
      * 否则应该始终调用此函数以获取撤销日志，而不是手动检索事务 shared_ptr 并访问缓冲区。 */
-    UndoLog GetUndoLog(UndoLink link);
+    auto GetUndoLog(UndoLink link) -> std::optional<UndoLog>;
 
     /** @brief 获取系统中的最低读时间戳。 */
     timestamp_t GetWatermark();

@@ -146,6 +146,7 @@ class Transaction {
     std::atomic<timestamp_t> read_ts_{0};
     /** 提交时间戳 */
     std::atomic<timestamp_t> commit_ts_{INVALID_TS};
+    std::atomic<bool> is_abort_{false};
     /**
     * @brief 存储撤销日志。
     * 其他撤销日志/表堆将存储 (txn_id, index) 对，因此只能向此vector中追加内容或就地更新内容，而不能删除任何内容。

@@ -203,7 +203,6 @@ class UpdateExecutor : public AbstractExecutor {
       fh_->update_record(rid, new_record->data, context_);
 
       auto tx_manager = context_->tx_manager_;
-      tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *record, tab_name_);
       // if (context_ != nullptr && context_->txn_ != nullptr) {
       //   if (context_->txn_->get_txn_mode()) {
       //     auto *write_record = new WriteRecord(WType::UPDATE_TUPLE,
@@ -222,6 +221,12 @@ class UpdateExecutor : public AbstractExecutor {
       // }
 
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
+
+      if (tx_manager->MVCCCheckConfilct(context_, rid, tab_name_)) {
+        throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
+      }
+      tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *record, tab_name_);
+
     }
     return nullptr;
   }

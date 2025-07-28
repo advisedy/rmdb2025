@@ -11,6 +11,8 @@ See the Mulan PSL v2 for more details. */
 #include "execution/executor_cond_help.h"
 #include "transaction_manager.h"
 
+#include <linux/limits.h>
+
 #include "record/rm_file_handle.h"
 #include "system/sm_manager.h"
 
@@ -104,17 +106,18 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
       auto &file_handle = sm_manager_->fhs_[table.name];
 
+      RmRecord rec = *file_handle->get_record(rid, context);
+      bool is_delete = false;
       if (write_record->GetWriteType() != WType::DELETE_TUPLE) {
-        // auto tem_rec = file_handle->get_record(rid, context);
-        // if (tem_rec->has_commit_ == false) {
-        //   tem_rec->has_commit_ = true;
-        //   file_handle->update_record(rid, tem_rec->data, context);
-        // }
-        continue;
+        // continue;
+        is_delete = false;
       }
       else {
+        is_delete = true;
         file_handle->delete_record(rid, context);
       }
+
+      MVCCCreateCommitUndoLog(context, rid, is_delete, {}, rec, table.name, context->txn_->get_commit_ts());
 
     }
   }
@@ -255,6 +258,16 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   txn->get_index_latch_page_set()->clear();
   // 刷盘 更新状态
 
+
+  txn->is_abort_ = true;
+
+  for (auto &one: txn->undo_logs_) {
+    one.ts_ = INVALID_TS;
+  }
+
+  // TODO：这里没有在map里面把事务删除，这会影响到查询可见性事务函数
+  // 但是一个事务的commitid一直为-1，也代表着需要回滚
+
   AbortLogRecord* abort_record = new AbortLogRecord(txn->get_transaction_id());
   abort_record->prev_lsn_ = txn->get_prev_lsn();
   lsn_t lsn = log_manager->add_log_to_buffer(abort_record);
@@ -271,6 +284,7 @@ auto TransactionManager::MVCCCreateUndoLog(Context *context, const Rid &rid, boo
 
   log.is_deleted_ = is_deleted;
   log.ts_ = context->txn_->get_read_ts();
+
   log.tuple_test_ = new RmRecord(record);
 
   log.tuple_.clear();
@@ -322,6 +336,57 @@ auto TransactionManager::MVCCCreateUndoLog(Context *context, const Rid &rid, boo
   UndoLink link = context->txn_->AppendUndoLog(log);
   //更新版本链
   VersionUndoLink ver_link{link, true};
+  UpdateVersionLink(tab_name, rid, ver_link);
+  return link;
+}
+
+auto TransactionManager::MVCCCreateCommitUndoLog(Context *context, const Rid &rid, bool is_deleted,
+                                                 const std::vector<bool> &modified_fields, const RmRecord &record,
+                                                 std::string tab_name, timestamp_t timesta) -> UndoLink {
+  UndoLog log;
+
+  log.is_deleted_ = is_deleted;
+  // log.ts_ = context->txn_->get_read_ts();
+  log.ts_ = timesta;
+  log.tuple_test_ = new RmRecord(record);
+
+  log.tuple_.clear();
+  if (sm_manager_ == nullptr) {
+    std::cout << "sm_manager nullptr\n";
+    assert(0);
+  }
+  const TabMeta &table = sm_manager_->db_.get_table(tab_name);
+  for (const auto &col: table.cols) {
+    Value val = GV::get_value(record, col.offset, col.type);
+    log.tuple_.push_back(val);
+  }
+
+  if (modified_fields.empty()) {
+    log.modified_fields_.clear();
+    log.modified_fields_.resize(log.tuple_.size(), true);
+  }
+  else {
+    log.modified_fields_ = modified_fields;
+  }
+
+  /**
+     * 接下来要获取到之前的link，把log的link给赋值，然后log就初始化成功了。
+     * 在之后就是更新这个UndoLink，在version_info里和page_version_info里都要更新好
+     */
+  auto link_opt = MVCCGetUndoLink(context, tab_name, rid);
+
+  //如果之前没有他的link，我们可以通过他的vaild来判断出来
+  //所以是nullopt的情况我们可以无视
+  if (link_opt.has_value()) {
+    //说明之前有他的link
+    log.prev_version_ = link_opt.value();
+  }
+  //以上内容，log已经初始化完毕。
+
+  //把undolog加入到事务里面
+  UndoLink link = context->txn_->AppendUndoLog(log);
+  //更新版本链
+  VersionUndoLink ver_link{link, false};
   UpdateVersionLink(tab_name, rid, ver_link);
   return link;
 }
@@ -389,13 +454,27 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
   }
 
   UndoLink link = version_link.prev_;
+
+  //TODO: 这个通过flag判断可能有问题.
   bool flag = false;
+  // bool flag_abort = false;
   while (link.IsValid()) {
+    auto logopt = GetUndoLog(link);
+    if (!logopt.has_value()) {
+      std::cout << "LOG_OPT no value\n";
+      break;
+    }
+    UndoLog log = logopt.value();
+
+    if (log.ts_ == INVALID_TS) {
+      record = *log.tuple_test_;
+      link = log.prev_version_;
+      continue;
+    }
     flag = true;
-    UndoLog log = GetUndoLog(link);
 
     // 代表这个事务是自己搞的，那么就是可见
-    if (link.prev_txn_ == context->txn_->get_transaction_id()) {
+    if (link.prev_txn_ == context->txn_->get_transaction_id() && (!context->txn_->is_abort_)) {
       if (log.is_deleted_) {
         return nullptr;
       }
@@ -436,6 +515,9 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
     return std::make_unique<RmRecord>(record);
   }
 
+  if (context->txn_->is_abort_.load() == true) {
+    return std::make_unique<RmRecord>(record);
+  }
   // if (record.has_commit_) {
   // return std::make_unique<RmRecord>(record);
   // }
@@ -447,6 +529,17 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
 bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
                                            std::optional<VersionUndoLink> prev_version,
                                            std::function<bool(std::optional<VersionUndoLink>)> &&check) {
+
+  // if (!prev_version.has_value()) {
+  //   std::shared_lock lock(version_info_mutex_);
+  //   //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
+  //
+  //   auto pageid_opt = get_pageId(tab_name, rid);
+  //   assert(pageid_opt.has_value());
+  //   PageId pageid = pageid_opt.value();
+  //   version_info_.insert({pageid, {}});
+  // }
+
   std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
@@ -477,12 +570,18 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   return true;
 }
 
-UndoLog TransactionManager::GetUndoLog(UndoLink link) {
+auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
   std::shared_lock lock(txn_map_mutex_);
   auto it = txn_map.find(link.prev_txn_);
-  assert(it!=txn_map.end());
+  // assert(it!=txn_map.end());
+  if (it == txn_map.end()) {
+    return std::nullopt;
+  }
   auto &tx = it->second;
-  assert(link.prev_log_idx_<tx->GetUndoLogNum());
+  // assert(link.prev_log_idx_<tx->GetUndoLogNum());
+  if (link.prev_log_idx_ >= tx->GetUndoLogNum()) {
+    return std::nullopt;
+  }
   return tx->GetUndoLog(link.prev_log_idx_);
 }
 
@@ -508,4 +607,53 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
   }
   return it2->second;
 }
+
+//事务A尝试更新一条元组时，发现该元组的最新时间戳属于另一个未提交的事务B。
+/**
+ * 首先是如果版本链不存在，那么肯定就是没有冲突
+ * 然后去找到版本链的第一个undolog，如果事务id是自己，那么不会冲突。
+ * 如果不是自己的话，就比较一下时间戳，如果对方事务开始的时间比自己的晚，
+ * @param context
+ * @param rid
+ * @param tab_name
+ * @return
+ */
+auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, const std::string &tab_name) -> bool {
+  auto version_link_opt = GetVersionLink(tab_name, rid);
+  if (!version_link_opt.has_value()) {
+    return false;
+  }
+  auto version_link = version_link_opt.value();
+
+  if (version_link.in_progress_) {
+    //代表还没有提交
+    UndoLink link = version_link.prev_;
+    //如果最新更改的事务ID是自己，那么就没有冲突.
+    //如果最新更改的事务ID不是自己，那么就有冲突.
+    if (link.prev_txn_ == INVALID_TXN_ID) {
+      return false;
+    }
+    return link.prev_txn_ != context->txn_->get_transaction_id();
+  }
+
+  //说明已经提交过了，那么接下来就是
+  //(2) 事务A尝试更新一条元组时，发现该元组的最新时间戳属于另一个已提交的
+  //事务B，且该事务B的提交时间戳大于事务A的读时间戳。
+  UndoLink link = version_link.prev_;
+  if (link.prev_txn_ == context->txn_->get_transaction_id()) {
+    return false;
+  }
+
+  auto log_opt = GetUndoLog(link);
+  if (!log_opt.has_value()) {
+    return false;
+  }
+
+  UndoLog log = log_opt.value();
+  if (log.ts_ > context->txn_->get_read_ts()) {
+    return true;
+  }
+  return false;
+}
+
 
