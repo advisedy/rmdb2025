@@ -99,10 +99,12 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   if (write_set_ptr != nullptr) {
     Context *context = new Context(lock_manager_, log_manager, txn);
     for (auto write_record: *write_set_ptr) {
+
+      Rid &rid = write_record->GetRid();
       if (write_record->GetWriteType() != WType::DELETE_TUPLE) {
+
         continue;
       }
-      Rid &rid = write_record->GetRid();
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
       auto &file_handle = sm_manager_->fhs_[table.name];
       file_handle->delete_record(rid, context);
@@ -382,7 +384,7 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
   while (link.IsValid()) {
     UndoLog log = GetUndoLog(link);
 
-    //代表这个事务是自己搞的，那么就是可见
+    // 代表这个事务是自己搞的，那么就是可见
     if (link.prev_txn_ == context->txn_->get_transaction_id()) {
       if (log.is_deleted_) {
         return nullptr;

@@ -35,6 +35,42 @@ class UpdateExecutor : public AbstractExecutor {
         }
       }
       assert(col_meta != nullptr);
+
+      //7.28新添加的，用于实现update自己的命令
+      if (one.is_update_self_) {
+        Value val;
+        if (col_meta->type == ColType::TYPE_INT) {
+          int sum = 0;
+          memcpy(&sum, record->data + col_meta->offset, col_meta->len);
+          sum += one.rhs.int_val;
+
+          Value val;
+          val.set_int(sum);
+          val.init_raw(sizeof(int));
+          memcpy(record->data + col_meta->offset, val.raw->data, col_meta->len);
+        }
+        else if (col_meta->type == ColType::TYPE_FLOAT) {
+          float sum = 0;
+          memcpy(&sum, record->data + col_meta->offset, col_meta->len);
+          if (one.rhs.type == ColType::TYPE_INT) {
+            sum += one.rhs.int_val;
+          }
+          else {
+            sum += one.rhs.float_val;
+          }
+
+          Value val;
+          val.set_float(sum);
+          val.init_raw(sizeof(float));
+          memcpy(record->data + col_meta->offset, val.raw->data, col_meta->len);
+        }
+        else {
+          //说明update自己的时候是string类型的，应该不太可能
+          assert(0);
+        }
+        continue;
+      }
+
       if (one.rhs.type != col_meta->type) {
         // 如果当前列是float，但是one的rhs是int类型
         Value val;

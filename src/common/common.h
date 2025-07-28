@@ -162,6 +162,7 @@ struct Condition {
 struct SetClause {
   TabCol lhs;
   Value rhs;
+  bool is_update_self_{false};
 };
 
 /*

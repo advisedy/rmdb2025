@@ -54,8 +54,10 @@ struct RmRecord {
   int size;                 // 记录的大小
   bool allocated_ = false;  // 是否已经为数据分配空间
 
-  timestamp_t time_;
-  bool is_deleted_;
+  // timestamp_t time_;
+  // bool is_deleted_;
+
+  bool has_commit_ = false;
 
   RmRecord() = default;
 
@@ -64,8 +66,9 @@ struct RmRecord {
     data = new char[size];
     memcpy(data, other.data, size);
     allocated_ = true;
-    time_=other.time_;
-    is_deleted_ = other.is_deleted_;
+    has_commit_ = other.has_commit_;
+    // time_=other.time_;
+    // is_deleted_ = other.is_deleted_;
   };
 
   RmRecord& operator=(const RmRecord& other) {
@@ -74,8 +77,10 @@ struct RmRecord {
 
     memcpy(data, other.data, size);
     allocated_ = true;
-    time_=other.time_;
-    is_deleted_ = other.is_deleted_;
+    has_commit_ = other.has_commit_;
+
+    // time_=other.time_;
+    // is_deleted_ = other.is_deleted_;
     return *this;
   };
 
@@ -83,8 +88,10 @@ struct RmRecord {
     size = size_;
     data = new char[size_];
     allocated_ = true;
-    time_=INVALID_TIMESTAMP;
-    is_deleted_ = false;
+    has_commit_ = false;
+
+    // time_=INVALID_TIMESTAMP;
+    // is_deleted_ = false;
   }
 
   RmRecord(int size_, char* data_, timestamp_t ti=INVALID_TIMESTAMP) {
@@ -92,8 +99,10 @@ struct RmRecord {
     data = new char[size_];
     memcpy(data, data_, size_);
     allocated_ = true;
-    time_=ti;
-    is_deleted_ = false;
+    // time_=ti;
+    // is_deleted_ = false;
+    has_commit_ = false;
+
   }
 
   void SetData(char* data_) { memcpy(data, data_, size); }

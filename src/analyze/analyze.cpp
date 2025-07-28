@@ -215,6 +215,8 @@ std::shared_ptr<Query> Analyze::do_analyze(
 
       one.lhs.col_name = set->col_name;
       one.rhs = convert_sv_value(set->val);
+      //7.28更新 用于update自己而新添加的变量
+      one.is_update_self_ = set->is_update_self_;
       query->set_clauses.push_back(one);
     }
 
