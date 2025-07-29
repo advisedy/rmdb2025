@@ -413,11 +413,11 @@ class LogUpdate {
   static void solve_insert(Context *context_, std::string tab_name_, Rid rid_,
                            RmRecord rec) {
     if (context_ != nullptr && context_->txn_ != nullptr) {
-      if (context_->txn_->get_txn_mode()) {
-        auto *write_record =
-            new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
-        context_->txn_->append_write_record(write_record);
-      }
+      // if (context_->txn_->get_txn_mode()) {
+      auto *write_record =
+          new WriteRecord(WType::INSERT_TUPLE, tab_name_, rid_, rec);
+      context_->txn_->append_write_record(write_record);
+      // }
       //wal日志
       InsertLogRecord *insert_log = new InsertLogRecord(
           context_->txn_->get_transaction_id(), rec, rid_, tab_name_);
@@ -431,11 +431,11 @@ class LogUpdate {
   static void solve_delete(Context *context_, const std::string &tab_name_,
                            Rid &rid, RmRecord &record) {
     if (context_ != nullptr && context_->txn_ != nullptr) {
-      if (context_->txn_->get_txn_mode()) {
-        auto *write_record =
-            new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, record);
-        context_->txn_->append_write_record(write_record);
-      }
+      // if (context_->txn_->get_txn_mode()) {
+      auto *write_record =
+          new WriteRecord(WType::DELETE_TUPLE, tab_name_, rid, record);
+      context_->txn_->append_write_record(write_record);
+      // }
       DeleteLogRecord *delete_log = new DeleteLogRecord(
           context_->txn_->get_transaction_id(), record, rid, tab_name_);
       delete_log->prev_lsn_ = context_->txn_->get_prev_lsn();
@@ -447,11 +447,11 @@ class LogUpdate {
   static void solve_update(Context *context_, const std::string &tab_name_,
                            Rid &rid, RmRecord &record, RmRecord &new_record) {
     if (context_ != nullptr && context_->txn_ != nullptr) {
-      if (context_->txn_->get_txn_mode()) {
-        auto *write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
-                                             rid, record, new_record);
-        context_->txn_->append_write_record(write_record);
-      }
+      // if (context_->txn_->get_txn_mode()) {
+      auto *write_record = new WriteRecord(WType::UPDATE_TUPLE, tab_name_,
+                                           rid, record, new_record);
+      context_->txn_->append_write_record(write_record);
+      // }
       UpdateLogRecord *update_log =
           new UpdateLogRecord(context_->txn_->get_transaction_id(), record,
                               new_record, rid, tab_name_);

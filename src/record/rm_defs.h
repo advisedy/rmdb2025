@@ -56,8 +56,8 @@ struct RmRecord {
 
   // timestamp_t time_;
   // bool is_deleted_;
-
-  bool has_commit_ = false;
+  bool has_value{true};
+  bool has_commit_{false};
 
   RmRecord() = default;
 
@@ -69,6 +69,8 @@ struct RmRecord {
     has_commit_ = other.has_commit_;
     // time_=other.time_;
     // is_deleted_ = other.is_deleted_;
+    has_value = other.has_value;
+
   };
 
   RmRecord& operator=(const RmRecord& other) {
@@ -81,6 +83,7 @@ struct RmRecord {
 
     // time_=other.time_;
     // is_deleted_ = other.is_deleted_;
+    has_value = other.has_value;
     return *this;
   };
 

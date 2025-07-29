@@ -52,6 +52,7 @@
     timestamp_t ts_{INVALID_TS};  //修改的时候的时间戳
     /* 撤销日志的前一个版本 */
     UndoLink prev_version_{};
+    bool is_commit_{false};
   };
 
 

@@ -117,6 +117,21 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
         file_handle->delete_record(rid, context);
       }
 
+      /**
+       * 要更新一个commit的log
+       * 里面的数据不应该放的是新的，应该是一个和上一次的log一样的rec。
+       * 所以接下里要先获取之前的log，复制一下他的rec
+       */
+
+      auto link = MVCCGetUndoLink(context, table.name, rid);
+      //如果没有link，说明这个数据并没有修改（插入，update，删除)，那么就也不需要更新一个commit的log了。
+      if (!link.has_value()) {
+        continue;
+      }
+      auto log = GetUndoLog(link.value());
+      assert(log.has_value());
+
+      rec = *log->tuple_test_;
       MVCCCreateCommitUndoLog(context, rid, is_delete, {}, rec, table.name, context->txn_->get_commit_ts());
 
     }
@@ -284,19 +299,29 @@ auto TransactionManager::MVCCCreateUndoLog(Context *context, const Rid &rid, boo
 
   log.is_deleted_ = is_deleted;
   log.ts_ = context->txn_->get_read_ts();
-
   log.tuple_test_ = new RmRecord(record);
+  log.tuple_test_->has_value = record.has_value;
+  // if (record.has_value) {
+  //   log.tuple_test_ = new RmRecord(record);
+  // }
+  // else {
+  //   // log.tuple_test_ = nullptr;
+  //   log.tuple_test_ = new RmRecord(record);
+  //   log.tuple_test_->has_value = false;
+  // }
 
   log.tuple_.clear();
   if (sm_manager_ == nullptr) {
-    std::cout << "sm_manager nullptr\n";
+    // std::cout << "sm_manager nullptr\n";
     assert(0);
   }
+  // if (record.has_value) {
   const TabMeta &table = sm_manager_->db_.get_table(tab_name);
   for (const auto &col: table.cols) {
     Value val = GV::get_value(record, col.offset, col.type);
     log.tuple_.push_back(val);
   }
+  // }
 
   if (modified_fields.empty()) {
     log.modified_fields_.clear();
@@ -349,7 +374,8 @@ auto TransactionManager::MVCCCreateCommitUndoLog(Context *context, const Rid &ri
   // log.ts_ = context->txn_->get_read_ts();
   log.ts_ = timesta;
   log.tuple_test_ = new RmRecord(record);
-
+  log.tuple_test_->has_value = record.has_value;
+  log.is_commit_ = true;
   log.tuple_.clear();
   if (sm_manager_ == nullptr) {
     std::cout << "sm_manager nullptr\n";
@@ -357,8 +383,13 @@ auto TransactionManager::MVCCCreateCommitUndoLog(Context *context, const Rid &ri
   }
   const TabMeta &table = sm_manager_->db_.get_table(tab_name);
   for (const auto &col: table.cols) {
+    // if (record.has_value) {
     Value val = GV::get_value(record, col.offset, col.type);
     log.tuple_.push_back(val);
+    // }
+    // else {
+    // log.tuple_.push_back({});
+    // }
   }
 
   if (modified_fields.empty()) {
@@ -449,14 +480,14 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
     return std::make_unique<RmRecord>(record);
   }
   VersionUndoLink version_link = version_link_opt.value();
-  if (!version_link.in_progress_) {
-    return std::make_unique<RmRecord>(record);
-  }
+  // if (!version_link.in_progress_) {
+  //   return std::make_unique<RmRecord>(record);
+  // }
 
   UndoLink link = version_link.prev_;
 
   //TODO: 这个通过flag判断可能有问题.
-  bool flag = false;
+  // bool flag = false;
   // bool flag_abort = false;
   while (link.IsValid()) {
     auto logopt = GetUndoLog(link);
@@ -466,32 +497,42 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
     }
     UndoLog log = logopt.value();
 
+    // 就代表着已经回滚过了，那么肯定就是不可见的
     if (log.ts_ == INVALID_TS) {
       record = *log.tuple_test_;
       link = log.prev_version_;
       continue;
     }
-    flag = true;
+    // flag = true;
 
     // 代表这个事务是自己搞的，那么就是可见
-    if (link.prev_txn_ == context->txn_->get_transaction_id() && (!context->txn_->is_abort_)) {
+    if (link.prev_txn_ == context->txn_->get_transaction_id()) {
       if (log.is_deleted_) {
         return nullptr;
       }
-      return std::make_unique<RmRecord>(record);
+      if (record.has_value) {
+        return std::make_unique<RmRecord>(record);
+      }
+      else {
+        return nullptr;
+      }
     }
 
     //如果这个事务的提交时间戳比自己读操作要早，并且合法
-    txn_id_t tx_id = link.prev_txn_;
-    std::shared_lock lock(context->tx_manager_->txn_map_mutex_);
-    Transaction *tx = context->tx_manager_->txn_map.find(tx_id)->second;
-    lock.unlock();
-    if (tx->get_commit_ts() != INVALID_TS && tx->get_commit_ts() <= context->txn_->get_read_ts()
-        && tx->get_read_ts() <= tx->get_commit_ts()) {
+    // txn_id_t tx_id = link.prev_txn_;
+    // std::shared_lock lock(context->tx_manager_->txn_map_mutex_);
+    // Transaction *tx = context->tx_manager_->txn_map.find(tx_id)->second;
+    // lock.unlock();
+    if (log.is_commit_ && log.ts_ <= context->txn_->get_read_ts()) {
       if (log.is_deleted_) {
         return nullptr;
       }
-      return std::make_unique<RmRecord>(record);
+      if (record.has_value) {
+        return std::make_unique<RmRecord>(record);
+      }
+      else {
+        return nullptr;
+      }
     }
 
     // if (log.ts_ <= context->txn_->get_read_ts() && log.ts_ != INVALID_TS) {
@@ -504,6 +545,12 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
     record = *log.tuple_test_;
     link = log.prev_version_;
   }
+  if (record.has_value) {
+    return std::make_unique<RmRecord>(record);
+  }
+  else {
+    return nullptr;
+  }
 
   /**
    * 这里突然发现了一个问题，就是这个事务的历史记录貌似并不存在刷盘的操作，也就是说数据库关闭了之后，这些历史记录就都没了。
@@ -511,18 +558,18 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
    * 的记录，但是现在如果有这个关闭数据库的行为的话，那么就会有可能有的record的历史记录不存在了。
    *
    */
-  if (!flag) {
-    return std::make_unique<RmRecord>(record);
-  }
+  // if (!flag) {
+  //   return std::make_unique<RmRecord>(record);
+  // }
 
-  if (context->txn_->is_abort_.load() == true) {
-    return std::make_unique<RmRecord>(record);
-  }
+  // if (context->txn_->is_abort_.load() == true) {
+  // return std::make_unique<RmRecord>(record);
+  // }
   // if (record.has_commit_) {
   // return std::make_unique<RmRecord>(record);
   // }
   // 先暂且返回一个nullptr吧
-  return nullptr;
+  // return nullptr;
 }
 
 // 对这个bool类型的返回值有一点疑惑，目前的实现中返回的都是true，以后有问题再改吧.
@@ -619,6 +666,9 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
  * @return
  */
 auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, const std::string &tab_name) -> bool {
+
+  return false;
+
   auto version_link_opt = GetVersionLink(tab_name, rid);
   if (!version_link_opt.has_value()) {
     return false;

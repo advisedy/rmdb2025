@@ -114,6 +114,7 @@ class InsertExecutor : public AbstractExecutor {
       throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
     }
 
+    rec.has_value = false;
     tx_manager->MVCCCreateUndoLog(context_, rid_, false, {}, rec, tab_name_);
 
 
