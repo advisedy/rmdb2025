@@ -114,7 +114,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
       }
       else {
         is_delete = true;
-        file_handle->delete_record(rid, context);
+        // file_handle->delete_record(rid, context);
       }
 
       /**
