@@ -29,6 +29,7 @@ class ExeCom {
   //   }
   // }
 
+public:
   // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
   static bool cmp_cond(const RmRecord *record, ColMeta col_meta,
                        ColMeta col_meta2, Condition &cond) {
@@ -290,6 +291,32 @@ class ExeCom {
         }
       }
     }
+    return true;
+  }
+
+  // 传递record，cols，conds去判断这个record是否可以
+  // 传递的是当前的record，还有当前record都拥有的cols，还有conds
+  static bool compareConds(const RmRecord *record,
+                           const std::vector<ColMeta> &cols,
+                           Condition cond) {
+    // for (size_t i = 0; i < conds.size(); i++) {
+    // Condition &cond = conds[i];
+
+    // cond的左边的列
+    ColMeta c1 = findCol(cond.lhs_col.tab_name, cond.lhs_col.col_name, cols);
+    if (cond.is_rhs_val) {
+      if (!cmp_cond(record, c1, {}, cond)) {
+        return false;
+      }
+    }
+    else {
+      ColMeta c2 =
+          findCol(cond.rhs_col.tab_name, cond.rhs_col.col_name, cols);
+      if (!cmp_cond(record, c1, c2, cond)) {
+        return false;
+      }
+    }
+    // }
     return true;
   }
 

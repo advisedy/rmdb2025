@@ -110,8 +110,24 @@ class InsertExecutor : public AbstractExecutor {
     auto &tx_manager = context_->tx_manager_;
     LU::solve_insert(context_, tab_name_, rid_, rec);
 
+    // 检查冲突
     if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
       throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
+    }
+
+    // 检查冲突
+    auto version_link_opt = context_->tx_manager_->GetVersionLink(tab_name_, rid_);
+    if ((version_link_opt.has_value() &&
+         version_link_opt->prev_.prev_txn_ !=
+         context_->txn_->get_transaction_id()) || (!version_link_opt.has_value())) {
+      for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
+
+        if (EC::compareConds(&rec, tab_.cols, context_->tx_manager_->del_conds_[i])) {
+          throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                          AbortReason::UPGRADE_CONFLICT);
+        }
+
+      }
     }
 
     rec.has_value = false;

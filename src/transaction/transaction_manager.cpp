@@ -17,6 +17,8 @@ See the Mulan PSL v2 for more details. */
 #include "system/sm_manager.h"
 
 std::unordered_map<txn_id_t, Transaction*> TransactionManager::txn_map = {};
+std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map_alive_ = {};
+
 
 /**
  * @description: 事务的开始方法
@@ -47,7 +49,7 @@ Transaction* TransactionManager::begin(Transaction* txn,
   running_txns_.AddTxn(txn->get_read_ts());
 
   txn_map[txn->get_transaction_id()] = txn;
-
+  TransactionManager::txn_map_alive_[txn->get_transaction_id()] = txn;
 
   BeginLogRecord* begin_record = new BeginLogRecord(txn->get_transaction_id());
   begin_record->prev_lsn_ = txn->get_prev_lsn();
@@ -154,6 +156,21 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   log_manager->flush_log_to_disk();
   txn->set_state(TransactionState::COMMITTED);
   // txn_state_map_[txn->get_read_ts()] = true;
+
+  //
+  {
+    std::shared_lock lock1(txn_map_alive_mutex_);
+    if (txn_map_alive_.size() <= 1) {
+      // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
+      del_conds_.clear();
+    }
+  }
+  //
+  {
+    std::unique_lock lock1(txn_map_alive_mutex_);
+    txn_map_alive_.erase(txn->get_transaction_id());
+  }
+
 }
 
 /**
@@ -290,6 +307,9 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   delete abort_record;
   log_manager->flush_log_to_disk();
   txn->set_state(TransactionState::ABORTED);
+
+  std::unique_lock lock1(txn_map_alive_mutex_);
+  txn_map_alive_.erase(txn->get_transaction_id());
 }
 
 auto TransactionManager::MVCCCreateUndoLog(Context *context, const Rid &rid, bool is_deleted,
@@ -619,6 +639,12 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
 
 auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
   std::shared_lock lock(txn_map_mutex_);
+
+  /**
+   * 7.29
+   * 我焯，我为了解决写入删除冲突，需要保留
+   */
+
   auto it = txn_map.find(link.prev_txn_);
   // assert(it!=txn_map.end());
   if (it == txn_map.end()) {

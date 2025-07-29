@@ -84,7 +84,10 @@ public:
         if(txn_id == INVALID_TXN_ID) return nullptr;
         
         std::unique_lock<std::mutex> lock(latch_);
-        assert(TransactionManager::txn_map.find(txn_id) != TransactionManager::txn_map.end());
+        if (TransactionManager::txn_map.find(txn_id) == TransactionManager::txn_map.end()) {
+            return nullptr;
+        }
+        // assert(TransactionManager::txn_map.find(txn_id) != TransactionManager::txn_map.end());
         auto *res = TransactionManager::txn_map[txn_id];
         lock.unlock();
         assert(res != nullptr);
@@ -95,6 +98,9 @@ public:
 
     static std::unordered_map<txn_id_t, Transaction *> txn_map;     // 全局事务表，存放事务ID与事务对象的映射关系
     std::shared_mutex txn_map_mutex_;
+
+    static std::unordered_map<txn_id_t, Transaction *> txn_map_alive_; //放的是活着的事务
+    std::shared_mutex txn_map_alive_mutex_;
 
     void set_next_txn_id(txn_id_t next_txn_id) { next_txn_id_.store(next_txn_id); }
 
@@ -196,6 +202,8 @@ public:
     std::unordered_map<PageId, std::shared_ptr<PageVersionInfo>, PageIdHash> version_info_;
 
     std::unordered_map<txn_id_t, bool> txn_state_map_;
+
+    std::vector<Condition> del_conds_;
 
 private:
     ConcurrencyMode concurrency_mode_;      // 事务使用的并发控制算法，目前只需要考虑2PL

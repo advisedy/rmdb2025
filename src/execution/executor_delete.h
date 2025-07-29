@@ -74,10 +74,12 @@ class DeleteExecutor : public AbstractExecutor {
 
       LU::solve_delete(context_, tab_name_, rid, *record);
 
-      if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
-        throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
+      // if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
+      // throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
+      // }
+      for (auto one: conds_) {
+        context_->tx_manager_->del_conds_.push_back(one);
       }
-
       context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record, tab_name_);
     }
 
