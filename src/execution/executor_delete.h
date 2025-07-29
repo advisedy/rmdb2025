@@ -57,7 +57,6 @@ class DeleteExecutor : public AbstractExecutor {
 
       // fh_->  delete_record(rid, context_);
 
-      context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record, tab_name_);
 
       // if (context_ != nullptr && context_->txn_ != nullptr) {
       //   if (context_->txn_->get_txn_mode()) {
@@ -74,6 +73,12 @@ class DeleteExecutor : public AbstractExecutor {
       // }
 
       LU::solve_delete(context_, tab_name_, rid, *record);
+
+      if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
+        throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
+      }
+
+      context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record, tab_name_);
     }
 
     return nullptr;
