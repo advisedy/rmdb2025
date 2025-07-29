@@ -667,7 +667,7 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
  */
 auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, const std::string &tab_name) -> bool {
 
-  return false;
+  // return false;
 
   auto version_link_opt = GetVersionLink(tab_name, rid);
   if (!version_link_opt.has_value()) {
