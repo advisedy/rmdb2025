@@ -92,8 +92,9 @@ class InsertExecutor : public AbstractExecutor {
     //   delete[] key;
     // }
 
-    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
     rid_ = fh_->insert_record(rec.data, context_);
+    LU::solve_insert(context_, tab_name_, rid_, rec);
+    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
 
     // Insert into index
@@ -110,7 +111,6 @@ class InsertExecutor : public AbstractExecutor {
     // Insert into record file
 
     auto &tx_manager = context_->tx_manager_;
-    LU::solve_insert(context_, tab_name_, rid_, rec);
 
     // 检查冲突
     if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {

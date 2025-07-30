@@ -201,9 +201,10 @@ class UpdateExecutor : public AbstractExecutor {
       //   delete[] new_key;
       // }
 
-      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
 
       fh_->update_record(rid, new_record->data, context_);
+      LU::solve_update(context_, tab_name_, rid, *record, *new_record);
+      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
 
       auto tx_manager = context_->tx_manager_;
       // if (context_ != nullptr && context_->txn_ != nullptr) {
@@ -223,7 +224,6 @@ class UpdateExecutor : public AbstractExecutor {
       //   delete update_log;
       // }
 
-      LU::solve_update(context_, tab_name_, rid, *record, *new_record);
 
       if (tx_manager->MVCCCheckConfilct(context_, rid, tab_name_)) {
         throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
