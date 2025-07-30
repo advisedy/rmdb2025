@@ -17,10 +17,10 @@ See the Mulan PSL v2 for more details. */
  * @param {Rid&} rid 加锁的目标记录ID 记录所在的表的fd
  * @param {int} tab_fd
  */
-bool LockManager::lock_shared_on_record(Transaction *txn, const Rid &rid, int tab_fd) {
+bool LockManager::lock_shared_on_record(Context *context, const Rid &rid, int tab_fd) {
 
     std::unique_lock lock(latch_);
-
+    Transaction *txn = context->txn_;
     if (txn->get_state() == TransactionState::ABORTED || txn->get_state() == TransactionState::COMMITTED) {
         return false;
     }
@@ -39,6 +39,7 @@ bool LockManager::lock_shared_on_record(Transaction *txn, const Rid &rid, int ta
 
     //如果新等老，那么直接抛出异常
     if (!lock_queue.request_queue_.empty()) {
+        std::shared_lock lock(context->tx_manager_->txn_map_mutex_);
         auto one = TransactionManager::txn_map[lock_queue.oldest_txn_id_];
         if (one->get_start_ts() < txn->get_start_ts()) {
             throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
@@ -90,9 +91,10 @@ bool LockManager::lock_shared_on_record(Transaction *txn, const Rid &rid, int ta
  * @param {Rid&} rid 加锁的目标记录ID
  * @param {int} tab_fd 记录所在的表的fd
  */
-bool LockManager::lock_exclusive_on_record(Transaction *txn, const Rid &rid, int tab_fd) {
-    std::unique_lock lock(latch_);
+bool LockManager::lock_exclusive_on_record(Context *context, const Rid &rid, int tab_fd) {
 
+    std::unique_lock lock(latch_);
+    Transaction *txn = context->txn_;
     if (txn->get_state() == TransactionState::ABORTED || txn->get_state() == TransactionState::COMMITTED) {
         return false;
     }
@@ -110,6 +112,7 @@ bool LockManager::lock_exclusive_on_record(Transaction *txn, const Rid &rid, int
     //如果新等老，那么直接抛出异常
     //如果新等老，那么直接抛出异常
     if (!lock_queue.request_queue_.empty()) {
+        std::shared_lock lock(context->tx_manager_->txn_map_mutex_);
         auto one = TransactionManager::txn_map[lock_queue.oldest_txn_id_];
         if (one->get_start_ts() < txn->get_start_ts()) {
             throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);

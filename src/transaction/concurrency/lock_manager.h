@@ -58,18 +58,18 @@ public:
     bool lock_shared_on_record(Context *context, std::string tab_name, const Rid &rid) {
         int fd = context->tx_manager_->get_tab_fd(tab_name);
         assert(fd!=-1);
-        return lock_shared_on_record(context->txn_, rid, fd);
+        return lock_shared_on_record(context, rid, fd);
     }
 
     bool lock_exclusive_on_record(Context *context, std::string tab_name, const Rid &rid) {
         int fd = context->tx_manager_->get_tab_fd(tab_name);
         assert(fd!=-1);
-        return lock_exclusive_on_record(context->txn_, rid, fd);
+        return lock_exclusive_on_record(context, rid, fd);
     }
 
-    bool lock_shared_on_record(Transaction* txn, const Rid& rid, int tab_fd);
+    bool lock_shared_on_record(Context *context, const Rid &rid, int tab_fd);
 
-    bool lock_exclusive_on_record(Transaction* txn, const Rid& rid, int tab_fd);
+    bool lock_exclusive_on_record(Context *context, const Rid &rid, int tab_fd);
 
     bool lock_shared_on_table(Transaction* txn, int tab_fd);
 
