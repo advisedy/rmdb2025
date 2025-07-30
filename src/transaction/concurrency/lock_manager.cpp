@@ -38,8 +38,11 @@ bool LockManager::lock_shared_on_record(Transaction *txn, const Rid &rid, int ta
 
 
     //如果新等老，那么直接抛出异常
-    if (!lock_queue.request_queue_.empty() && lock_queue.oldest_txn_id_ < txn->get_start_ts()) {
-        throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+    if (!lock_queue.request_queue_.empty()) {
+        auto one = TransactionManager::txn_map[lock_queue.oldest_txn_id_];
+        if (one->get_start_ts() < txn->get_start_ts()) {
+            throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+        }
     }
 
     // 检查是否有写锁
@@ -105,8 +108,12 @@ bool LockManager::lock_exclusive_on_record(Transaction *txn, const Rid &rid, int
     LockRequestQueue &lock_queue = lock_table_[lock_data_id];
 
     //如果新等老，那么直接抛出异常
-    if (!lock_queue.request_queue_.empty() && lock_queue.oldest_txn_id_ < txn->get_start_ts()) {
-        throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+    //如果新等老，那么直接抛出异常
+    if (!lock_queue.request_queue_.empty()) {
+        auto one = TransactionManager::txn_map[lock_queue.oldest_txn_id_];
+        if (one->get_start_ts() < txn->get_start_ts()) {
+            throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+        }
     }
 
     // 检查自己是否已有锁
