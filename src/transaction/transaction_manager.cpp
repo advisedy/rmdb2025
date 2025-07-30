@@ -751,6 +751,8 @@ timestamp_t TransactionManager::GetWatermark() {
 }
 
 void TransactionManager::GarbageCollection() {
+
+  return;
   // 获取当前系统中所有正在运行的事务的最小读时间戳
   auto watermark = GetWatermark();
 
