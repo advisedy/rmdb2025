@@ -49,12 +49,12 @@ Transaction* TransactionManager::begin(Transaction* txn,
   running_txns_.AddTxn(txn->get_read_ts());
 //
   {
-    // std::unique_lock lock(txn_map_mutex_);
+    std::unique_lock lock(txn_map_mutex_);
     txn_map[txn->get_transaction_id()] = txn;
   }
   //
   {
-    // std::unique_lock lock(txn_map_alive_mutex_);
+    std::unique_lock lock(txn_map_alive_mutex_);
     txn_map_alive_[txn->get_transaction_id()] = txn;
   }
 
@@ -166,7 +166,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
 
   //
   {
-    // std::shared_lock lock1(txn_map_alive_mutex_);
+    std::shared_lock lock1(txn_map_alive_mutex_);
     if (txn_map_alive_.size() <= 1) {
       // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
       del_conds_.clear();
@@ -174,8 +174,11 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   }
   //
   {
-    // std::unique_lock lock1(txn_map_alive_mutex_);
+    std::unique_lock lock1(txn_map_alive_mutex_);
     txn_map_alive_.erase(txn->get_transaction_id());
+    if (txn_map_alive_.empty()) {
+      GarbageCollection();
+    }
   }
 
 }
@@ -317,8 +320,11 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
 
 //
   {
-    // std::unique_lock lock1(txn_map_alive_mutex_);
+    std::unique_lock lock1(txn_map_alive_mutex_);
     txn_map_alive_.erase(txn->get_transaction_id());
+    if (txn_map_alive_.empty()) {
+      GarbageCollection();
+    }
   }
 }
 
@@ -456,7 +462,7 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
                                          const Rid &rid) -> std::optional<UndoLink> {
   // 7.27 晚上存疑，有bug，到这里不对劲
   // 找到了bug，sb了，因为解锁的时候没有用lock，而是用的mutex.
-  // std::shared_lock lock(version_info_mutex_);
+  std::shared_lock lock(version_info_mutex_);
   //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
   auto pageid_opt = get_pageId(tab_name, rid);
@@ -467,8 +473,8 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  // lock.unlock();
-  // std::shared_lock page_lock(page_version_info->mutex_);
+  lock.unlock();
+  std::shared_lock page_lock(page_version_info->mutex_);
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
@@ -616,7 +622,7 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   //   version_info_.insert({pageid, {}});
   // }
 
-  // std::shared_lock lock(version_info_mutex_);
+  std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   auto pageid = pageid_opt.value();
@@ -624,17 +630,17 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   if (version_it == version_info_.end()) {
     //代表这个page之前没有创建过版本历史
     //首先需要取消之前的读锁，上一个写锁
-    // lock.unlock(); {
-    // std::unique_lock lock2(version_info_mutex_);
-    version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
-    // }
-    // lock.lock();
+    lock.unlock(); {
+      std::unique_lock lock2(version_info_mutex_);
+      version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
+    }
+    lock.lock();
   }
 
   //找到对应的page的版本历史之后
   //我们解锁version_info的读锁，然后给page_info上一个写锁
-  // lock.unlock();
-  // std::unique_lock page_lock(version_it->second->mutex_);
+  lock.unlock();
+  std::unique_lock page_lock(version_it->second->mutex_);
   auto &page_versions = version_it->second->prev_version_;
 
   //说实在的调用这个函数，这个VersionUndoLink应该都是有value的。
@@ -653,7 +659,7 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
    * 我焯，我为了解决写入删除冲突，需要保留
    */
 
-  // std::shared_lock lock(txn_map_mutex_);
+  std::shared_lock lock(txn_map_mutex_);
   auto it = txn_map.find(link.prev_txn_);
   // assert(it!=txn_map.end());
   if (it == txn_map.end()) {
@@ -670,7 +676,7 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
 std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::string &tab_name, Rid rid) {
   //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
-  // std::shared_lock lock(version_info_mutex_);
+  std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   auto pageid = pageid_opt.value();
@@ -679,8 +685,8 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  // lock.unlock();
-  // std::shared_lock page_lock(page_version_info->mutex_);
+  lock.unlock();
+  std::shared_lock page_lock(page_version_info->mutex_);
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
@@ -740,4 +746,78 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, con
   return false;
 }
 
+timestamp_t TransactionManager::GetWatermark() {
+  return running_txns_.GetWatermark();
+}
+
+void TransactionManager::GarbageCollection() {
+  // 获取当前系统中所有正在运行的事务的最小读时间戳
+  auto watermark = GetWatermark();
+
+  // 获取小于水印的已提交事务的撤销日志
+  std::vector<txn_id_t> to_remove_txns;
+
+  // {
+  // std::shared_lock<std::shared_mutex> log_guard(undo_logs_mutex_);
+  // for (const auto &[txn_id, logs]: txn_undo_logs_map) {
+  // if (!logs.empty() && logs[0].ts_ < watermark) {
+  // to_remove_txns.push_back(txn_id);
+  // }
+  // }
+  // }
+  {
+    std::shared_lock lock(txn_map_mutex_);
+    for (auto [id,tx]: txn_map) {
+      if (!tx->undo_logs_.empty() && tx->GetUndoLog(0).ts_ < watermark) {
+        to_remove_txns.push_back(id);
+      }
+    }
+  }
+
+  // 移除这些日志
+  if (!to_remove_txns.empty()) {
+    // std::unique_lock<std::shared_mutex> log_guard(undo_logs_mutex_);
+    std::shared_lock lock(txn_map_mutex_);
+    for (txn_id_t txn_id: to_remove_txns) {
+      // txn_undo_logs_map.erase(txn_id);
+      auto &tx = txn_map.find(txn_id)->second;
+      tx->undo_logs_.clear();
+    }
+  }
+
+  // 清理相关的版本链接
+  std::shared_lock<std::shared_mutex> version_guard(version_info_mutex_);
+  std::vector<std::pair<Key1, std::vector<Key2> > > to_remove_slots;
+
+  for (const auto &[page_key, page_info]: version_info_) {
+    std::shared_lock<std::shared_mutex> page_guard(page_info->mutex_);
+    std::vector<Key2> slots_to_remove;
+
+    for (const auto &[slot_key, version_link]: page_info->prev_version_) {
+      if (!version_link.in_progress_ &&
+          std::find(to_remove_txns.begin(), to_remove_txns.end(),
+                    version_link.prev_.prev_txn_) != to_remove_txns.end()) {
+        slots_to_remove.push_back({page_key.tab_name_, slot_key.rid});
+      }
+    }
+
+    if (!slots_to_remove.empty()) {
+      to_remove_slots.emplace_back(page_key, std::move(slots_to_remove));
+    }
+  }
+
+  version_guard.unlock();
+
+  // 移除相关的版本链接
+  for (const auto &[page_key, slots]: to_remove_slots) {
+    auto page_it = version_info_.find(page_key);
+    if (page_it != version_info_.end()) {
+      std::unique_lock<std::shared_mutex> page_guard(page_it->second->mutex_);
+      for (auto slot_key: slots) {
+        // Key2 slot_key{slot_no, page_key.tab_name};
+        page_it->second->prev_version_.erase(slot_key);
+      }
+    }
+  }
+}
 
