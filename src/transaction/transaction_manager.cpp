@@ -210,15 +210,15 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
         case WType::INSERT_TUPLE: {
           file_handle->delete_record(rid, context);
 
-          for (auto index : table.indexes) {
-            std::string ix_name =
-                sm_manager_->get_ix_manager()->get_index_name(index);
-            char* key = new char[index.col_tot_len];
-            SV::set_value(key, &record, index);
-            auto& tree = sm_manager_->ihs_[ix_name];
-            tree->delete_entry(key, txn);
-            delete[] key;
-          }
+          // for (auto index : table.indexes) {
+          //   std::string ix_name =
+          //       sm_manager_->get_ix_manager()->get_index_name(index);
+          //   char* key = new char[index.col_tot_len];
+          //   SV::set_value(key, &record, index);
+          //   auto& tree = sm_manager_->ihs_[ix_name];
+          //   tree->delete_entry(key, txn);
+          //   delete[] key;
+          // }
 
           // TODO 生成删除日志
           DeleteLogRecord* delete_record = new DeleteLogRecord(
@@ -232,15 +232,15 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
         case WType::DELETE_TUPLE: {
           // file_handle->insert_record(rid, record.data);
 
-          for (auto index : table.indexes) {
-            std::string ix_name =
-                sm_manager_->get_ix_manager()->get_index_name(index);
-            char* key = new char[index.col_tot_len];
-            SV::set_value(key, &record, index);
-            auto& tree = sm_manager_->ihs_[ix_name];
-            tree->insert_entry(key, rid, txn);
-            delete[] key;
-          }
+          // for (auto index : table.indexes) {
+          //   std::string ix_name =
+          //       sm_manager_->get_ix_manager()->get_index_name(index);
+          //   char* key = new char[index.col_tot_len];
+          //   SV::set_value(key, &record, index);
+          //   auto& tree = sm_manager_->ihs_[ix_name];
+          //   tree->insert_entry(key, rid, txn);
+          //   delete[] key;
+          // }
 
           // TODO 生成插入日志
           InsertLogRecord* insert_record = new InsertLogRecord(
@@ -254,19 +254,19 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
           // auto new_record = file_handle->get_record(rid, context);
           auto& new_record = write_record->GetNewRecord();
           file_handle->update_record(rid, record.data, context);
-          for (auto index : table.indexes) {
-            std::string ix_name =
-                sm_manager_->get_ix_manager()->get_index_name(index);
-            char* key = new char[index.col_tot_len];
-            char* new_key = new char[index.col_tot_len];
-            SV::set_value(key, &record, index);
-            SV::set_value(new_key, &new_record, index);
-            auto& tree = sm_manager_->ihs_[ix_name];
-            tree->delete_entry(new_key, txn);
-            tree->insert_entry(key, rid, txn);
-            delete[] key;
-            delete[] new_key;
-          }
+          // for (auto index : table.indexes) {
+          //   std::string ix_name =
+          //       sm_manager_->get_ix_manager()->get_index_name(index);
+          //   char* key = new char[index.col_tot_len];
+          //   char* new_key = new char[index.col_tot_len];
+          //   SV::set_value(key, &record, index);
+          //   SV::set_value(new_key, &new_record, index);
+          //   auto& tree = sm_manager_->ihs_[ix_name];
+          //   tree->delete_entry(new_key, txn);
+          //   tree->insert_entry(key, rid, txn);
+          //   delete[] key;
+          //   delete[] new_key;
+          // }
 
           // TODO 生成个update日志
           UpdateLogRecord* update_record = new UpdateLogRecord(
