@@ -151,6 +151,44 @@ public:
     bool UpdateVersionLink(const std::string &tab_name, Rid rid, std::optional<VersionUndoLink> prev_version,
                            std::function<bool(std::optional<VersionUndoLink>)> &&check = nullptr);
 
+    struct Key1 {
+        std::string tab_name_;
+        Rid rid;
+
+        friend bool operator==(const Key1 &q1, const Key1 &q2) {
+            return q1.tab_name_ == q2.tab_name_ && q1.rid.page_no == q2.rid.page_no;
+        }
+    };
+
+    struct Key1Hash {
+        size_t operator()(const Key1 &x) const {
+            static constexpr size_t GOLDEN_RATIO = 0x9e3779b97f4a7c15ull;
+            size_t h1 = std::hash<int>{}(x.rid.page_no);
+            size_t h2 = std::hash<std::string>{}(x.tab_name_);
+            h2 += GOLDEN_RATIO + (h1 << 6) + (h1 >> 2);
+            return h1 ^ h2;
+        }
+    };
+
+    struct Key2 {
+        std::string tab_name_;
+        Rid rid;
+
+        friend bool operator==(const Key2 &q1, const Key2 &q2) {
+            return q1.tab_name_ == q2.tab_name_ && q1.rid.page_no == q2.rid.page_no;
+        }
+    };
+
+    struct Key2Hash {
+        size_t operator()(const Key2 &x) const {
+            static constexpr size_t GOLDEN_RATIO = 0x9e3779b97f4a7c15ull;
+            size_t h1 = std::hash<int>{}(x.rid.slot_no);
+            size_t h2 = std::hash<std::string>{}(x.tab_name_);
+            h2 += GOLDEN_RATIO + (h1 << 6) + (h1 >> 2);
+            return h1 ^ h2;
+        }
+    };
+
     /**
      * 主要是在获取pageid从而获取page_version_info的时候起作用
      * @param sm_manager
@@ -158,14 +196,15 @@ public:
      * @param rid
      * @return
      */
-    std::optional<PageId> get_pageId(const std::string &tab_name, const Rid &rid) {
-        std::shared_lock lock(sm_manager_->fhs_shared_mutex_);
-        auto it = sm_manager_->fhs_.find(tab_name);
-        if (it == sm_manager_->fhs_.end()) {
-            return std::nullopt;
-        }
-        auto &file_handle = it->second;
-        PageId id{file_handle->GetFd(), rid.page_no};
+    std::optional<Key1> get_pageId(const std::string &tab_name, const Rid &rid) {
+        // std::shared_lock lock(sm_manager_->fhs_shared_mutex_);
+        // auto it = sm_manager_->fhs_.find(tab_name);
+        // if (it == sm_manager_->fhs_.end()) {
+        // return std::nullopt;
+        // }
+        // auto &file_handle = it->second;
+        // PageId id{file_handle->GetFd(), rid.page_no};
+        Key1 id{tab_name, rid};
         return id;
     }
 
@@ -195,13 +234,13 @@ public:
          * 即使不存在也会创建新元素。请使用 `find` 来代替。
          */
         //int 类型，是slot_no的类型
-        std::unordered_map<int, VersionUndoLink> prev_version_;
+        std::unordered_map<Key2, VersionUndoLink, Key2Hash> prev_version_;
     };
 
     /** 保护版本信息 */
     std::shared_mutex version_info_mutex_;
     /** 存储表堆中每个元组的先前版本。 */
-    std::unordered_map<PageId, std::shared_ptr<PageVersionInfo>, PageIdHash> version_info_;
+    std::unordered_map<Key1, std::shared_ptr<PageVersionInfo>, Key1Hash> version_info_;
 
     std::unordered_map<txn_id_t, bool> txn_state_map_;
 

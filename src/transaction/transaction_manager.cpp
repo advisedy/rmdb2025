@@ -461,7 +461,7 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
 
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
-  PageId pageid = pageid_opt.value();
+  auto pageid = pageid_opt.value();
   auto it = version_info_.find(pageid);
   if (it == version_info_.end()) {
     return std::nullopt;
@@ -470,7 +470,7 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
   // lock.unlock();
   // std::shared_lock page_lock(page_version_info->mutex_);
 
-  auto it2 = page_version_info->prev_version_.find(rid.slot_no);
+  auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
     return std::nullopt;
   }
@@ -619,7 +619,7 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   // std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
-  PageId pageid = pageid_opt.value();
+  auto pageid = pageid_opt.value();
   auto version_it = version_info_.find(pageid);
   if (version_it == version_info_.end()) {
     //代表这个page之前没有创建过版本历史
@@ -641,7 +641,7 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   //先上一个assert，以后有问题再说
   assert(prev_version.has_value());
   VersionUndoLink version = prev_version.value();
-  page_versions[rid.slot_no] = version; //这里直接用[]访问了，毕竟没有的话也要创建一个出来
+  page_versions[{tab_name, rid}] = version; //这里直接用[]访问了，毕竟没有的话也要创建一个出来
 
   return true;
 }
@@ -673,7 +673,7 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
   // std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
-  PageId pageid = pageid_opt.value();
+  auto pageid = pageid_opt.value();
   auto it = version_info_.find(pageid);
   if (it == version_info_.end()) {
     return std::nullopt;
@@ -682,7 +682,7 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
   // lock.unlock();
   // std::shared_lock page_lock(page_version_info->mutex_);
 
-  auto it2 = page_version_info->prev_version_.find(rid.slot_no);
+  auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
     return std::nullopt;
   }
