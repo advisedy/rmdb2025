@@ -15,12 +15,14 @@ See the Mulan PSL v2 for more details. */
  * @param read_ts
  */
 auto Watermark::AddTxn(timestamp_t read_ts) -> void {
+	return;
 	current_reads_[read_ts]++;
 	watermark_ = std::min(watermark_, read_ts);
 }
 
 //删除一个事务的读时间戳
 auto Watermark::RemoveTxn(timestamp_t read_ts) -> void {
+	return;
 	auto it = current_reads_.find(read_ts);
 	if (it != current_reads_.end()) {
 		int cnt = it->second;

@@ -82,8 +82,9 @@ public:
      */    
     Transaction* get_transaction(txn_id_t txn_id) {
         if(txn_id == INVALID_TXN_ID) return nullptr;
-        
-        std::unique_lock<std::mutex> lock(latch_);
+
+        // std::unique_lock<std::mutex> lock(latch_);
+        std::shared_lock lock(txn_map_mutex_);
         if (TransactionManager::txn_map.find(txn_id) == TransactionManager::txn_map.end()) {
             return nullptr;
         }

@@ -38,8 +38,6 @@ Transaction* TransactionManager::begin(Transaction* txn,
   // std::unique_lock<std::mutex> lock(latch_);
   if (txn == nullptr) {
     txn = new Transaction(next_txn_id_++);
-
-
   }
 
   txn->set_state(TransactionState::DEFAULT);
@@ -56,7 +54,7 @@ Transaction* TransactionManager::begin(Transaction* txn,
   //
   {
     std::unique_lock lock(txn_map_alive_mutex_);
-    TransactionManager::txn_map_alive_[txn->get_transaction_id()] = txn;
+    txn_map_alive_[txn->get_transaction_id()] = txn;
   }
 
   BeginLogRecord* begin_record = new BeginLogRecord(txn->get_transaction_id());
@@ -669,9 +667,9 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
 }
 
 std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::string &tab_name, Rid rid) {
-  std::shared_lock lock(version_info_mutex_);
   //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
+  std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   PageId pageid = pageid_opt.value();
