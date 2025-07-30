@@ -473,8 +473,8 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  lock.unlock();
   std::shared_lock page_lock(page_version_info->mutex_);
+  lock.unlock();
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
@@ -639,8 +639,8 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
 
   //找到对应的page的版本历史之后
   //我们解锁version_info的读锁，然后给page_info上一个写锁
-  lock.unlock();
   std::unique_lock page_lock(version_it->second->mutex_);
+  lock.unlock();
   auto &page_versions = version_it->second->prev_version_;
 
   //说实在的调用这个函数，这个VersionUndoLink应该都是有value的。
@@ -685,8 +685,8 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  lock.unlock();
   std::shared_lock page_lock(page_version_info->mutex_);
+  lock.unlock();
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
@@ -700,10 +700,12 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
  * 首先是如果版本链不存在，那么肯定就是没有冲突
  * 然后去找到版本链的第一个undolog，如果事务id是自己，那么不会冲突。
  * 如果不是自己的话，就比较一下时间戳，如果对方事务开始的时间比自己的晚，
+ *
+ *
  * @param context
  * @param rid
  * @param tab_name
- * @return
+ * @return 如果存在冲突返回true，不存在冲突返回false
  */
 auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, const std::string &tab_name) -> bool {
 
@@ -718,11 +720,13 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, con
   if (version_link.in_progress_) {
     //代表还没有提交
     UndoLink link = version_link.prev_;
-    //如果最新更改的事务ID是自己，那么就没有冲突.
-    //如果最新更改的事务ID不是自己，那么就有冲突.
+
+    //如果link不合法的话，应该就是没有冲突吧。
     if (link.prev_txn_ == INVALID_TXN_ID) {
       return false;
     }
+    //如果最新更改的事务ID是自己，那么就没有冲突.
+    //如果最新更改的事务ID不是自己，那么就有冲突.
     return link.prev_txn_ != context->txn_->get_transaction_id();
   }
 
@@ -730,6 +734,8 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, con
   //(2) 事务A尝试更新一条元组时，发现该元组的最新时间戳属于另一个已提交的
   //事务B，且该事务B的提交时间戳大于事务A的读时间戳。
   UndoLink link = version_link.prev_;
+
+  //如果是自己弄得，那么没有冲突
   if (link.prev_txn_ == context->txn_->get_transaction_id()) {
     return false;
   }
@@ -739,6 +745,7 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid, con
     return false;
   }
 
+  //如果日志的最新的时间戳是晚于当前事务的读时间戳，那么就是冲突
   UndoLog log = log_opt.value();
   if (log.ts_ > context->txn_->get_read_ts()) {
     return true;
