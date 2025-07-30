@@ -106,7 +106,7 @@ bool LockManager::lock_exclusive_on_record(Transaction *txn, const Rid &rid, int
 
     //如果新等老，那么直接抛出异常
     if (!lock_queue.request_queue_.empty() && lock_queue.oldest_txn_id_ < txn->get_start_ts()) {
-        throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+        // throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
     }
 
     // 检查自己是否已有锁
