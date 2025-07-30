@@ -70,6 +70,8 @@ bool LockManager::lock_shared_on_record(Transaction *txn, const Rid &rid, int ta
     request.granted_ = true;
     lock_queue.request_queue_.emplace_back(request);
 
+    lock_queue.oldest_txn_id_ = std::min(lock_queue.oldest_txn_id_, txn->get_start_ts());
+
     return true;
 }
 
@@ -122,6 +124,8 @@ bool LockManager::lock_exclusive_on_record(Transaction *txn, const Rid &rid, int
     request.granted_ = true;
     lock_queue.group_lock_mode_ = GroupLockMode::X;
     lock_queue.request_queue_.emplace_back(request);
+
+    lock_queue.oldest_txn_id_ = std::min(lock_queue.oldest_txn_id_, txn->get_start_ts());
 
     return true;
 }
