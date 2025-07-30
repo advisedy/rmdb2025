@@ -229,7 +229,7 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
           break;
         }
         case WType::DELETE_TUPLE: {
-          file_handle->insert_record(rid, record.data);
+          // file_handle->insert_record(rid, record.data);
 
           for (auto index : table.indexes) {
             std::string ix_name =
@@ -407,7 +407,7 @@ auto TransactionManager::MVCCCreateCommitUndoLog(Context *context, const Rid &ri
   log.is_commit_ = true;
   log.tuple_.clear();
   if (sm_manager_ == nullptr) {
-    std::cout << "sm_manager nullptr\n";
+    // std::cout << "sm_manager nullptr\n";
     assert(0);
   }
   const TabMeta &table = sm_manager_->db_.get_table(tab_name);
@@ -520,7 +520,7 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
   while (link.IsValid()) {
     auto logopt = GetUndoLog(link);
     if (!logopt.has_value()) {
-      std::cout << "LOG_OPT no value\n";
+      // std::cout << "LOG_OPT no value\n";
       break;
     }
     UndoLog log = logopt.value();
@@ -646,13 +646,13 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
 }
 
 auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
-  std::shared_lock lock(txn_map_mutex_);
 
   /**
    * 7.29
    * 我焯，我为了解决写入删除冲突，需要保留
    */
 
+  std::shared_lock lock(txn_map_mutex_);
   auto it = txn_map.find(link.prev_txn_);
   // assert(it!=txn_map.end());
   if (it == txn_map.end()) {
@@ -675,7 +675,6 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
   PageId pageid = pageid_opt.value();
   auto it = version_info_.find(pageid);
   if (it == version_info_.end()) {
-    lock.unlock();
     return std::nullopt;
   }
   auto page_version_info = it->second;
