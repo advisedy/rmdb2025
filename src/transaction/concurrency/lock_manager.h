@@ -13,7 +13,8 @@ See the Mulan PSL v2 for more details. */
 #include <mutex>
 #include <condition_variable>
 #include "transaction/transaction.h"
-
+#include "transaction/transaction_manager.h"
+// #include "system/sm_meta.h"
 static const std::string GroupLockModeStr[10] = {"NON_LOCK", "IS", "IX", "S", "X", "SIX"};
 
 class LockManager {
@@ -53,6 +54,18 @@ public:
 
     ~LockManager() {}
 
+    bool lock_shared_on_record(Context *context, std::string tab_name, const Rid &rid) {
+        int fd = context->tx_manager_->get_tab_fd(tab_name);
+        assert(fd!=-1);
+        return lock_shared_on_record(context->txn_, rid, fd);
+    }
+
+    bool lock_exclusive_on_record(Context *context, std::string tab_name, const Rid &rid) {
+        int fd = context->tx_manager_->get_tab_fd(tab_name);
+        assert(fd!=-1);
+        return lock_exclusive_on_record(context->txn_, rid, fd);
+    }
+
     bool lock_shared_on_record(Transaction* txn, const Rid& rid, int tab_fd);
 
     bool lock_exclusive_on_record(Transaction* txn, const Rid& rid, int tab_fd);
@@ -66,6 +79,17 @@ public:
     bool lock_IX_on_table(Transaction* txn, int tab_fd);
 
     bool unlock(Transaction* txn, LockDataId lock_data_id);
+
+    bool unlock(Context *context, std::string tab_name, const Rid &rid) {
+        int fd = context->tx_manager_->get_tab_fd(tab_name);
+        assert(fd!=-1);
+        return unlock(context->txn_, fd, rid, LockDataType::RECORD);
+    }
+
+    bool unlock(Transaction *txn, int fd, const Rid &rid, LockDataType type) {
+        LockDataId id{fd, rid, type};
+        return unlock(txn, id);
+    }
 
 private:
     std::mutex latch_;      // 用于锁表的并发

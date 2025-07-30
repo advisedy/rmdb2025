@@ -209,6 +209,16 @@ public:
         return id;
     }
 
+    int get_tab_fd(const std::string &tab_name) {
+        std::shared_lock lock(sm_manager_->fhs_shared_mutex_);
+        auto it = sm_manager_->fhs_.find(tab_name);
+        if (it == sm_manager_->fhs_.end()) {
+            return -1;
+        }
+        auto &file_handle = it->second;
+        return file_handle->GetFd();
+    }
+
     /** @brief 获取表堆元组的第一个撤销日志。 */
     std::optional<UndoLink> GetUndoLink(Rid rid);
 
