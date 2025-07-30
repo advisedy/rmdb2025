@@ -158,13 +158,14 @@ public:
      * @return
      */
     std::optional<PageId> get_pageId(const std::string &tab_name, const Rid &rid) {
+        std::shared_lock lock(sm_manager_->fhs_shared_mutex_);
         auto it = sm_manager_->fhs_.find(tab_name);
         if (it == sm_manager_->fhs_.end()) {
             return std::nullopt;
         }
         auto &file_handle = it->second;
-
-        return PageId{file_handle->GetFd(), rid.page_no};
+        PageId id{file_handle->GetFd(), rid.page_no};
+        return id;
     }
 
     /** @brief 获取表堆元组的第一个撤销日志。 */

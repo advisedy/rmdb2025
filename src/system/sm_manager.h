@@ -32,7 +32,9 @@ class SmManager {
       fhs_;  // file name -> record file handle, 当前数据库中每张表的数据文件
   std::unordered_map<std::string, std::unique_ptr<IxIndexHandle>>
       ihs_;  // file name -> index file handle, 当前数据库中每个索引的文件
- private:
+  std::shared_mutex fhs_shared_mutex_;
+
+private:
   DiskManager* disk_manager_;
   BufferPoolManager* buffer_pool_manager_;
   RmManager* rm_manager_;
