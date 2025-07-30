@@ -474,7 +474,7 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
   }
   auto page_version_info = it->second;
   std::shared_lock page_lock(page_version_info->mutex_);
-  lock.unlock();
+  // lock.unlock();
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
@@ -622,7 +622,7 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   //   version_info_.insert({pageid, {}});
   // }
 
-  std::shared_lock lock(version_info_mutex_);
+  std::unique_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   auto pageid = pageid_opt.value();
@@ -630,17 +630,17 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   if (version_it == version_info_.end()) {
     //代表这个page之前没有创建过版本历史
     //首先需要取消之前的读锁，上一个写锁
-    lock.unlock(); {
-      std::unique_lock lock2(version_info_mutex_);
-      version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
-    }
-    lock.lock();
+    // lock.unlock(); {
+    // std::unique_lock lock2(version_info_mutex_);
+    version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
+    // }
+    // lock.lock();
   }
 
   //找到对应的page的版本历史之后
   //我们解锁version_info的读锁，然后给page_info上一个写锁
   std::unique_lock page_lock(version_it->second->mutex_);
-  lock.unlock();
+  // lock.unlock();
   auto &page_versions = version_it->second->prev_version_;
 
   //说实在的调用这个函数，这个VersionUndoLink应该都是有value的。
@@ -686,7 +686,7 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
   }
   auto page_version_info = it->second;
   std::shared_lock page_lock(page_version_info->mutex_);
-  lock.unlock();
+  // lock.unlock();
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
