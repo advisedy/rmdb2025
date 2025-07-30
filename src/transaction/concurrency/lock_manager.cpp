@@ -70,7 +70,12 @@ bool LockManager::lock_shared_on_record(Transaction *txn, const Rid &rid, int ta
     request.granted_ = true;
     lock_queue.request_queue_.emplace_back(request);
 
-    lock_queue.oldest_txn_id_ = std::min(lock_queue.oldest_txn_id_, txn->get_start_ts());
+    // lock_queue.oldest_txn_id_ = std::min(lock_queue.oldest_txn_id_, txn->get_start_ts());
+
+    // 更新最老事务ID
+    if (lock_queue.oldest_txn_id_ == INVALID_TXN_ID || txn->get_transaction_id() < lock_queue.oldest_txn_id_) {
+        lock_queue.oldest_txn_id_ = txn->get_transaction_id();
+    }
 
     return true;
 }
@@ -125,7 +130,11 @@ bool LockManager::lock_exclusive_on_record(Transaction *txn, const Rid &rid, int
     lock_queue.group_lock_mode_ = GroupLockMode::X;
     lock_queue.request_queue_.emplace_back(request);
 
-    lock_queue.oldest_txn_id_ = std::min(lock_queue.oldest_txn_id_, txn->get_start_ts());
+    // lock_queue.oldest_txn_id_ = std::min(lock_queue.oldest_txn_id_, txn->get_start_ts());
+    // 更新最老事务ID
+    if (lock_queue.oldest_txn_id_ == INVALID_TXN_ID || txn->get_transaction_id() < lock_queue.oldest_txn_id_) {
+        lock_queue.oldest_txn_id_ = txn->get_transaction_id();
+    }
 
     return true;
 }
