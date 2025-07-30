@@ -36,6 +36,7 @@ Transaction* TransactionManager::begin(Transaction* txn,
   // 4. 返回当前事务指针
   // 如果需要支持MVCC请在上述过程中添加代码
   // std::unique_lock<std::mutex> lock(latch_);
+
   if (txn == nullptr) {
     txn = new Transaction(next_txn_id_++);
   }
@@ -48,12 +49,12 @@ Transaction* TransactionManager::begin(Transaction* txn,
   running_txns_.AddTxn(txn->get_read_ts());
 //
   {
-    std::unique_lock lock(txn_map_mutex_);
+    // std::unique_lock lock(txn_map_mutex_);
     txn_map[txn->get_transaction_id()] = txn;
   }
   //
   {
-    std::unique_lock lock(txn_map_alive_mutex_);
+    // std::unique_lock lock(txn_map_alive_mutex_);
     txn_map_alive_[txn->get_transaction_id()] = txn;
   }
 
@@ -165,7 +166,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
 
   //
   {
-    std::shared_lock lock1(txn_map_alive_mutex_);
+    // std::shared_lock lock1(txn_map_alive_mutex_);
     if (txn_map_alive_.size() <= 1) {
       // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
       del_conds_.clear();
@@ -173,7 +174,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   }
   //
   {
-    std::unique_lock lock1(txn_map_alive_mutex_);
+    // std::unique_lock lock1(txn_map_alive_mutex_);
     txn_map_alive_.erase(txn->get_transaction_id());
   }
 
@@ -316,7 +317,7 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
 
 //
   {
-    std::unique_lock lock1(txn_map_alive_mutex_);
+    // std::unique_lock lock1(txn_map_alive_mutex_);
     txn_map_alive_.erase(txn->get_transaction_id());
   }
 }
@@ -455,7 +456,7 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
                                          const Rid &rid) -> std::optional<UndoLink> {
   // 7.27 晚上存疑，有bug，到这里不对劲
   // 找到了bug，sb了，因为解锁的时候没有用lock，而是用的mutex.
-  std::shared_lock lock(version_info_mutex_);
+  // std::shared_lock lock(version_info_mutex_);
   //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
   auto pageid_opt = get_pageId(tab_name, rid);
@@ -466,8 +467,8 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  lock.unlock();
-  std::shared_lock page_lock(page_version_info->mutex_);
+  // lock.unlock();
+  // std::shared_lock page_lock(page_version_info->mutex_);
 
   auto it2 = page_version_info->prev_version_.find(rid.slot_no);
   if (it2 == page_version_info->prev_version_.end()) {
@@ -615,7 +616,7 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   //   version_info_.insert({pageid, {}});
   // }
 
-  std::shared_lock lock(version_info_mutex_);
+  // std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   PageId pageid = pageid_opt.value();
@@ -623,17 +624,17 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
   if (version_it == version_info_.end()) {
     //代表这个page之前没有创建过版本历史
     //首先需要取消之前的读锁，上一个写锁
-    lock.unlock(); {
-      std::unique_lock lock2(version_info_mutex_);
-      version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
-    }
-    lock.lock();
+    // lock.unlock(); {
+    // std::unique_lock lock2(version_info_mutex_);
+    version_it = version_info_.insert({pageid, std::make_shared<PageVersionInfo>()}).first;
+    // }
+    // lock.lock();
   }
 
   //找到对应的page的版本历史之后
   //我们解锁version_info的读锁，然后给page_info上一个写锁
-  lock.unlock();
-  std::unique_lock page_lock(version_it->second->mutex_);
+  // lock.unlock();
+  // std::unique_lock page_lock(version_it->second->mutex_);
   auto &page_versions = version_it->second->prev_version_;
 
   //说实在的调用这个函数，这个VersionUndoLink应该都是有value的。
@@ -652,7 +653,7 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
    * 我焯，我为了解决写入删除冲突，需要保留
    */
 
-  std::shared_lock lock(txn_map_mutex_);
+  // std::shared_lock lock(txn_map_mutex_);
   auto it = txn_map.find(link.prev_txn_);
   // assert(it!=txn_map.end());
   if (it == txn_map.end()) {
@@ -669,7 +670,7 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
 std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::string &tab_name, Rid rid) {
   //TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
-  std::shared_lock lock(version_info_mutex_);
+  // std::shared_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   PageId pageid = pageid_opt.value();
@@ -678,8 +679,8 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  lock.unlock();
-  std::shared_lock page_lock(page_version_info->mutex_);
+  // lock.unlock();
+  // std::shared_lock page_lock(page_version_info->mutex_);
 
   auto it2 = page_version_info->prev_version_.find(rid.slot_no);
   if (it2 == page_version_info->prev_version_.end()) {
