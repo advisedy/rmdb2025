@@ -175,7 +175,8 @@ public:
         Rid rid;
 
         friend bool operator==(const Key2 &q1, const Key2 &q2) {
-            return q1.tab_name_ == q2.tab_name_ && q1.rid.page_no == q2.rid.page_no;
+            return (q1.tab_name_ == q2.tab_name_ && q1.rid.slot_no == q2.rid.slot_no
+                    && q1.rid.page_no == q2.rid.page_no);
         }
     };
 
