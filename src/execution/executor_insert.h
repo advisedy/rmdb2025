@@ -15,6 +15,7 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 #include "transaction/transaction_manager.h"
+#include "transaction/concurrency/lock_manager.h"
 
 class InsertExecutor : public AbstractExecutor {
  private:
@@ -91,7 +92,7 @@ class InsertExecutor : public AbstractExecutor {
     //   delete[] key;
     // }
 
-    // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
+    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
     rid_ = fh_->insert_record(rec.data, context_);
 
 

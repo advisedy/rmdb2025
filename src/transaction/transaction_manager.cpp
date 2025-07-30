@@ -10,7 +10,7 @@ See the Mulan PSL v2 for more details. */
 
 #include "execution/executor_cond_help.h"
 #include "transaction_manager.h"
-
+#include "concurrency/lock_manager.h"
 #include <linux/limits.h>
 
 #include "record/rm_file_handle.h"

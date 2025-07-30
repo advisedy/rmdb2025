@@ -14,6 +14,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_abstract.h"
 #include "index/ix.h"
 #include "system/sm.h"
+#include "transaction/concurrency/lock_manager.h"
 
 class UpdateExecutor : public AbstractExecutor {
  private:
@@ -199,6 +200,8 @@ class UpdateExecutor : public AbstractExecutor {
       //   delete[] key;
       //   delete[] new_key;
       // }
+
+      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
 
       fh_->update_record(rid, new_record->data, context_);
 

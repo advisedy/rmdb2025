@@ -14,6 +14,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_abstract.h"
 #include "index/ix.h"
 #include "system/sm.h"
+#include "transaction/concurrency/lock_manager.h"
 
 class DeleteExecutor : public AbstractExecutor {
  private:
@@ -71,6 +72,8 @@ class DeleteExecutor : public AbstractExecutor {
       //       context_->log_mgr_->add_log_to_buffer(delete_log));
       //   delete delete_log;
       // }
+
+      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
 
       LU::solve_delete(context_, tab_name_, rid, *record);
 

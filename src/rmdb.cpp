@@ -24,7 +24,7 @@ See the Mulan PSL v2 for more details. */
 #include "optimizer/planner.h"
 #include "portal.h"
 #include "recovery/log_recovery.h"
-
+#include "transaction/concurrency/lock_manager.h"
 #define SOCK_PORT 8765
 #define MAX_CONN_LIMIT 8
 

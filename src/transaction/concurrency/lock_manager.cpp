@@ -9,7 +9,7 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
 #include "lock_manager.h"
-
+#include <algorithm>
 /**
  * @description: 申请行级共享锁
  * @return {bool} 加锁是否成功

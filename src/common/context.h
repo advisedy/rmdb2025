@@ -11,10 +11,11 @@ See the Mulan PSL v2 for more details. */
 #pragma once
 
 #include "recovery/log_manager.h"
-#include "transaction/concurrency/lock_manager.h"
+// #include "transaction/concurrency/lock_manager.h"
 #include "transaction/transaction.h"
 // #include "transaction/transaction_manager.h"
 class TransactionManager;
+class LockManager;
 // class SmManager;
 // used for data_send
 static int const_offset = -1;
