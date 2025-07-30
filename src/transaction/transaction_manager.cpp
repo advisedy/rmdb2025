@@ -35,9 +35,10 @@ Transaction* TransactionManager::begin(Transaction* txn,
   // 3. 把开始事务加入到全局事务表中
   // 4. 返回当前事务指针
   // 如果需要支持MVCC请在上述过程中添加代码
-  std::unique_lock<std::mutex> lock(latch_);
+  // std::unique_lock<std::mutex> lock(latch_);
   if (txn == nullptr) {
     txn = new Transaction(next_txn_id_++);
+
 
   }
 
@@ -47,9 +48,16 @@ Transaction* TransactionManager::begin(Transaction* txn,
   timestamp_t read_ts = next_timestamp_++;
   txn->read_ts_.store(read_ts);
   running_txns_.AddTxn(txn->get_read_ts());
-
-  txn_map[txn->get_transaction_id()] = txn;
-  TransactionManager::txn_map_alive_[txn->get_transaction_id()] = txn;
+//
+  {
+    std::unique_lock lock(txn_map_mutex_);
+    txn_map[txn->get_transaction_id()] = txn;
+  }
+  //
+  {
+    std::unique_lock lock(txn_map_alive_mutex_);
+    TransactionManager::txn_map_alive_[txn->get_transaction_id()] = txn;
+  }
 
   BeginLogRecord* begin_record = new BeginLogRecord(txn->get_transaction_id());
   begin_record->prev_lsn_ = txn->get_prev_lsn();
@@ -73,7 +81,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   // 4. 把事务日志刷入磁盘中
   // 5. 更新事务状态
   // 如果需要支持MVCC请在上述过程中添加代码
-  std::unique_lock<std::mutex> lock(latch_);
+  // std::unique_lock<std::mutex> lock(latch_);
 
   auto lock_set_ptr = txn->get_lock_set();
   if (lock_set_ptr != nullptr) {
@@ -186,7 +194,7 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   // 4. 把事务日志刷入磁盘中
   // 5. 更新事务状态
   // 如果需要支持MVCC请在上述过程中添加代码
-  std::unique_lock<std::mutex> lock(latch_);
+  // std::unique_lock<std::mutex> lock(latch_);
   auto write_set_ptr = txn->get_write_set();
 
   if (write_set_ptr != nullptr) {
@@ -308,8 +316,11 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
   log_manager->flush_log_to_disk();
   txn->set_state(TransactionState::ABORTED);
 
-  std::unique_lock lock1(txn_map_alive_mutex_);
-  txn_map_alive_.erase(txn->get_transaction_id());
+//
+  {
+    std::unique_lock lock1(txn_map_alive_mutex_);
+    txn_map_alive_.erase(txn->get_transaction_id());
+  }
 }
 
 auto TransactionManager::MVCCCreateUndoLog(Context *context, const Rid &rid, bool is_deleted,
@@ -454,12 +465,11 @@ auto TransactionManager::MVCCGetUndoLink(Context *context, const std::string &ta
   PageId pageid = pageid_opt.value();
   auto it = version_info_.find(pageid);
   if (it == version_info_.end()) {
-    lock.unlock();
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  std::shared_lock page_lock(page_version_info->mutex_);
   lock.unlock();
+  std::shared_lock page_lock(page_version_info->mutex_);
 
   auto it2 = page_version_info->prev_version_.find(rid.slot_no);
   if (it2 == page_version_info->prev_version_.end()) {
@@ -624,8 +634,8 @@ bool TransactionManager::UpdateVersionLink(const std::string &tab_name, Rid rid,
 
   //找到对应的page的版本历史之后
   //我们解锁version_info的读锁，然后给page_info上一个写锁
-  std::unique_lock page_lock(version_it->second->mutex_);
   lock.unlock();
+  std::unique_lock page_lock(version_it->second->mutex_);
   auto &page_versions = version_it->second->prev_version_;
 
   //说实在的调用这个函数，这个VersionUndoLink应该都是有value的。
@@ -671,8 +681,8 @@ std::optional<VersionUndoLink> TransactionManager::GetVersionLink(const std::str
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  std::shared_lock page_lock(page_version_info->mutex_);
   lock.unlock();
+  std::shared_lock page_lock(page_version_info->mutex_);
 
   auto it2 = page_version_info->prev_version_.find(rid.slot_no);
   if (it2 == page_version_info->prev_version_.end()) {
