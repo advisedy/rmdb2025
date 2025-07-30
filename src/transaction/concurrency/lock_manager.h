@@ -37,9 +37,15 @@ class LockManager {
     /* 数据项上的加锁队列 */
     class LockRequestQueue {
     public:
+        //一个等待加锁的队列
         std::list<LockRequest> request_queue_;  // 加锁队列
         std::condition_variable cv_;            // 条件变量，用于唤醒正在等待加锁的申请，在no-wait策略下无需使用
+
+        //代表当前上的锁的类型
         GroupLockMode group_lock_mode_ = GroupLockMode::NON_LOCK;   // 加锁队列的锁模式
+
+        //记录一下最老的事务id是多少
+        txn_id_t oldest_txn_id_{INVALID_TS};
     };
 
 public:
@@ -64,4 +70,109 @@ public:
 private:
     std::mutex latch_;      // 用于锁表的并发
     std::unordered_map<LockDataId, LockRequestQueue> lock_table_;   // 全局锁表
+};
+
+
+class DeadlockDetector {
+private:
+    std::mutex mutex_;
+
+    std::unordered_map<txn_id_t, std::unordered_set<txn_id_t> > wait_for_graph_;
+
+public:
+    // 添加等待
+    void add_wait_edge(txn_id_t waiter, txn_id_t holder) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (waiter != holder) {
+            wait_for_graph_[waiter].insert(holder);
+        }
+    }
+
+    // 移除等待
+    void remove_wait_edge(txn_id_t waiter, txn_id_t holder) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = wait_for_graph_.find(waiter);
+        if (it != wait_for_graph_.end()) {
+            it->second.erase(holder);
+            if (it->second.empty()) {
+                wait_for_graph_.erase(it);
+            }
+        }
+    }
+
+    // 检测死锁DFS
+    txn_id_t detect_deadlock() {
+        std::lock_guard<std::mutex> lock(mutex_);
+
+        std::unordered_set<txn_id_t> visited;
+        std::unordered_set<txn_id_t> rec_stack;
+
+        for (const auto &[txn_id, _]: wait_for_graph_) {
+            if (visited.find(txn_id) == visited.end()) {
+                txn_id_t victim = dfs_detect_cycle(txn_id, visited, rec_stack);
+                if (victim != INVALID_TXN_ID) {
+                    return victim;
+                }
+            }
+        }
+        return INVALID_TXN_ID;
+    }
+
+    // 死锁检测
+    bool would_cause_deadlock(txn_id_t waiter, txn_id_t holder) {
+        std::lock_guard<std::mutex> lock(mutex_);
+
+        // 临时添加边
+        wait_for_graph_[waiter].insert(holder);
+
+        // 检测环
+        std::unordered_set<txn_id_t> visited;
+        std::unordered_set<txn_id_t> rec_stack;
+        bool has_cycle = false;
+
+        for (const auto &[txn_id, _]: wait_for_graph_) {
+            if (visited.find(txn_id) == visited.end()) {
+                if (dfs_detect_cycle(txn_id, visited, rec_stack) != INVALID_TXN_ID) {
+                    has_cycle = true;
+                    break;
+                }
+            }
+        }
+
+        // 移除临时边
+        wait_for_graph_[waiter].erase(holder);
+        if (wait_for_graph_[waiter].empty()) {
+            wait_for_graph_.erase(waiter);
+        }
+
+        return has_cycle;
+    }
+
+private:
+    // DFS检测环
+    txn_id_t dfs_detect_cycle(txn_id_t txn_id,
+                              std::unordered_set<txn_id_t> &visited,
+                              std::unordered_set<txn_id_t> &rec_stack) {
+        visited.insert(txn_id);
+        rec_stack.insert(txn_id);
+
+        auto it = wait_for_graph_.find(txn_id);
+        if (it != wait_for_graph_.end()) {
+            for (txn_id_t neighbor: it->second) {
+                if (visited.find(neighbor) == visited.end()) {
+                    txn_id_t result = dfs_detect_cycle(neighbor, visited, rec_stack);
+                    if (result != INVALID_TXN_ID) {
+                        return result;
+                    }
+                }
+                else if (rec_stack.find(neighbor) != rec_stack.end()) {
+                    // 找到环，选择ID较小的
+                    return std::min(txn_id, neighbor);
+                }
+            }
+        }
+
+        rec_stack.erase(txn_id);
+        return INVALID_TXN_ID;
+    }
 };
