@@ -104,9 +104,9 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
     context->tx_manager_ = this;
 
     for (auto write_record: *write_set_ptr) {
-      if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
-        continue;
-      }
+      // if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
+      //   continue;
+      // }
       Rid &rid = write_record->GetRid();
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
       auto &file_handle = sm_manager_->fhs_[table.name];
@@ -121,7 +121,7 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
       auto &file_handle = sm_manager_->fhs_[table.name];
 
       if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
-        file_handle->insert_record(write_record->GetRecord().data, context);
+        // file_handle->insert_record(write_record->GetRecord().data, context);
       }
       if (write_record->GetWriteType() == WType::UPDATE_TUPLE) {
         file_handle->update_record(rid, write_record->GetNewRecord().data, context);
@@ -234,7 +234,7 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
       auto& file_handle = sm_manager_->fhs_[table.name];
       switch (write_record->GetWriteType()) {
         case WType::INSERT_TUPLE: {
-          // file_handle->delete_record(rid, context);
+          file_handle->delete_record(rid, context);
 
           // for (auto index : table.indexes) {
           //   std::string ix_name =

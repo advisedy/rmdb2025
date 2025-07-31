@@ -92,7 +92,7 @@ class InsertExecutor : public AbstractExecutor {
     //   delete[] key;
     // }
 
-    // rid_ = fh_->insert_record(rec.data, context_);
+    rid_ = fh_->insert_record(rec.data, context_);
     LU::solve_insert(context_, tab_name_, rid_, rec);
     // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
