@@ -94,6 +94,16 @@ class InsertExecutor : public AbstractExecutor {
 
     rid_ = fh_->insert_record(rec.data, context_);
     LU::solve_insert(context_, tab_name_, rid_, rec);
+
+    auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid_);
+    auto &checktor = context_->lock_mgr_->deadlock_detector_;
+    for (auto one: queue) {
+      if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
+        throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+      }
+      checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
+    }
+
     context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
 

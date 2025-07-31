@@ -73,6 +73,15 @@ class DeleteExecutor : public AbstractExecutor {
       //   delete delete_log;
       // }
 
+      auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
+      auto &checktor = context_->lock_mgr_->deadlock_detector_;
+      for (auto one: queue) {
+        if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
+          throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+        }
+        checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
+      }
+
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       LU::solve_delete(context_, tab_name_, rid, *record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
