@@ -73,9 +73,9 @@ class DeleteExecutor : public AbstractExecutor {
       //   delete delete_log;
       // }
 
-      // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
+      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       LU::solve_delete(context_, tab_name_, rid, *record);
-      // context_->lock_mgr_->unlock(context_, tab_name_, rid);
+      context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
       if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
         throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
