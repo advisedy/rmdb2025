@@ -44,7 +44,7 @@ Transaction* TransactionManager::begin(Transaction* txn,
   txn->set_state(TransactionState::DEFAULT);
   txn->set_start_ts(next_timestamp_++);
 
-  timestamp_t read_ts = next_timestamp_++;
+  timestamp_t read_ts = last_commit_ts_;
   txn->read_ts_.store(read_ts);
   running_txns_.AddTxn(txn->get_read_ts());
 //

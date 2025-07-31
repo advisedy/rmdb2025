@@ -71,7 +71,7 @@ class SeqScanExecutor : public AbstractExecutor {
           continue;
         }
         if (EC::compareConds(now_record_.get(), cols_, conds_)) {
-          context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
+          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
           std::cout << "MMVC ok record\n";
           return;
         }
@@ -111,7 +111,7 @@ class SeqScanExecutor : public AbstractExecutor {
           continue;
         }
         if (EC::compareConds(now_record_.get(), cols_, conds_)) {
-          context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
+          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
           std::cout << "MMVC ok record\n";
           return;
         }
