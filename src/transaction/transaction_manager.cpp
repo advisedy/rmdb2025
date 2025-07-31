@@ -101,11 +101,31 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   auto write_set_ptr = txn->get_write_set();
   if (write_set_ptr != nullptr) {
     Context *context = new Context(lock_manager_, log_manager, txn);
+    context->tx_manager_ = this;
+
+    for (auto write_record: *write_set_ptr) {
+      if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
+        continue;
+      }
+      Rid &rid = write_record->GetRid();
+      TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
+      auto &file_handle = sm_manager_->fhs_[table.name];
+      RmRecord rec = *file_handle->get_record(rid, context);
+      lock_manager_->lock_exclusive_on_record(context, table.name, rid);
+    }
+
     for (auto write_record: *write_set_ptr) {
 
       Rid &rid = write_record->GetRid();
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
       auto &file_handle = sm_manager_->fhs_[table.name];
+
+      if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
+        file_handle->insert_record(write_record->GetRecord().data, context);
+      }
+      if (write_record->GetWriteType() == WType::UPDATE_TUPLE) {
+        file_handle->update_record(rid, write_record->GetNewRecord().data, context);
+      }
 
       RmRecord rec = *file_handle->get_record(rid, context);
       bool is_delete = false;
@@ -214,7 +234,7 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
       auto& file_handle = sm_manager_->fhs_[table.name];
       switch (write_record->GetWriteType()) {
         case WType::INSERT_TUPLE: {
-          file_handle->delete_record(rid, context);
+          // file_handle->delete_record(rid, context);
 
           // for (auto index : table.indexes) {
           //   std::string ix_name =
@@ -258,8 +278,11 @@ void TransactionManager::abort(Transaction* txn, LogManager* log_manager) {
         }
         case WType::UPDATE_TUPLE: {
           // auto new_record = file_handle->get_record(rid, context);
+
+          // 8.1
           auto& new_record = write_record->GetNewRecord();
-          file_handle->update_record(rid, record.data, context);
+          // file_handle->update_record(rid, record.data, context);
+
           // for (auto index : table.indexes) {
           //   std::string ix_name =
           //       sm_manager_->get_ix_manager()->get_index_name(index);
