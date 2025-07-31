@@ -63,7 +63,6 @@ class SeqScanExecutor : public AbstractExecutor {
       //   std::cout << "start3" << std::endl;
 
       rid_ = scan_->rid();
-      // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
       now_record_ = fh_->get_record(rid_, context_);
       if (context_ != nullptr && context_->tx_manager_ != nullptr) {
         auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
@@ -72,6 +71,7 @@ class SeqScanExecutor : public AbstractExecutor {
           continue;
         }
         if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+          context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
           std::cout << "MMVC ok record\n";
           return;
         }
@@ -84,6 +84,7 @@ class SeqScanExecutor : public AbstractExecutor {
       // return;
       // }
       if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
         return;
       }
     }
@@ -102,7 +103,6 @@ class SeqScanExecutor : public AbstractExecutor {
 
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
-      // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
       now_record_ = fh_->get_record(rid_, context_);
       if (context_ != nullptr && context_->tx_manager_ != nullptr) {
         auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
@@ -111,12 +111,14 @@ class SeqScanExecutor : public AbstractExecutor {
           continue;
         }
         if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+          context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
           std::cout << "MMVC ok record\n";
           return;
         }
         continue;
       }
       if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
         return;
       }
     }
