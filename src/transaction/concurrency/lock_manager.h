@@ -28,6 +28,9 @@ public:
     // 添加等待
     void add_wait_edge(txn_id_t waiter, txn_id_t holder) {
         std::lock_guard<std::mutex> lock(mutex_);
+        // if (waiter > holder) {
+        //     std::swap(waiter, holder);
+        // }
         if (waiter != holder) {
             wait_for_graph_[waiter].insert(holder);
         }
@@ -66,7 +69,9 @@ public:
     // 死锁检测
     bool would_cause_deadlock(txn_id_t waiter, txn_id_t holder) {
         std::lock_guard<std::mutex> lock(mutex_);
-
+        // if (waiter > holder) {
+        //     std::swap(waiter, holder);
+        // }
         // 临时添加边
         wait_for_graph_[waiter].insert(holder);
 

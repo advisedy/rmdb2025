@@ -98,6 +98,7 @@ class InsertExecutor : public AbstractExecutor {
     auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid_);
     auto &checktor = context_->lock_mgr_->deadlock_detector_;
     for (auto one: queue) {
+      if (!one.granted_) continue;
       if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
         throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
       }
