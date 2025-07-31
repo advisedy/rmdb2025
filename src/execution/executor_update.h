@@ -208,6 +208,7 @@ class UpdateExecutor : public AbstractExecutor {
         if (context_->txn_->get_transaction_id() == one.txn_id_) {
           continue;
         }
+
         if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
           throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
         }
