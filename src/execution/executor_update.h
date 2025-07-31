@@ -202,8 +202,8 @@ class UpdateExecutor : public AbstractExecutor {
       // }
 
 
-      // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
-      // fh_->update_record(rid, new_record->data, context_);
+      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
+      fh_->update_record(rid, new_record->data, context_);
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
