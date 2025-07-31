@@ -74,7 +74,7 @@ class DeleteExecutor : public AbstractExecutor {
       // }
 
       LU::solve_delete(context_, tab_name_, rid, *record);
-      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
+      // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
 
 
       if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
