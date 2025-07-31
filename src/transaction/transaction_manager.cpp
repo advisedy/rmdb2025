@@ -92,15 +92,20 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   //     table_heap->UpdateTupleMeta(tuple_meta, rid);
   //   }
   // }
-
-  last_commit_ts_ = next_timestamp_++;
-  txn->commit_ts_.store(last_commit_ts_);
-  running_txns_.UpdateCommitTs(txn->commit_ts_);
-  running_txns_.RemoveTxn(txn->read_ts_);
-
   auto write_set_ptr = txn->get_write_set();
   if (write_set_ptr != nullptr) {
     Context *context = new Context(lock_manager_, log_manager, txn);
+    context->tx_manager_ = this;
+    // context->tx_manager_ = manager
+    for (auto write_record: *write_set_ptr) {
+      Rid &rid = write_record->GetRid();
+      TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
+      auto &file_handle = sm_manager_->fhs_[table.name];
+      RmRecord rec = *file_handle->get_record(rid, context);
+      lock_manager_->lock_exclusive_on_record(context, table.name, rid);
+      // lock_manager_->lock_exclusive_on_record(context, rid, get_tab_fd(table.name));
+    }
+
     for (auto write_record: *write_set_ptr) {
 
       Rid &rid = write_record->GetRid();
@@ -108,6 +113,11 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
       auto &file_handle = sm_manager_->fhs_[table.name];
 
       RmRecord rec = *file_handle->get_record(rid, context);
+
+      if (write_record->GetWriteType() == WType::UPDATE_TUPLE) {
+        file_handle->update_record(rid, write_record->GetNewRecord().data, context);
+      }
+
       bool is_delete = false;
       if (write_record->GetWriteType() != WType::DELETE_TUPLE) {
         // continue;
@@ -151,6 +161,11 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   txn->get_index_deleted_page_set()->clear();
   txn->get_index_latch_page_set()->clear();
 
+
+  last_commit_ts_ = next_timestamp_++;
+  txn->commit_ts_.store(last_commit_ts_);
+  running_txns_.UpdateCommitTs(txn->commit_ts_);
+  running_txns_.RemoveTxn(txn->read_ts_);
 
   CommitLogRecord* commit_record =
       new CommitLogRecord(txn->get_transaction_id());
