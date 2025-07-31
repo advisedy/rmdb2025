@@ -81,14 +81,6 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
   // 5. 更新事务状态
   // 如果需要支持MVCC请在上述过程中添加代码
   std::unique_lock<std::mutex> lock(latch_);
-
-  auto lock_set_ptr = txn->get_lock_set();
-  if (lock_set_ptr != nullptr) {
-    for (auto one : *txn->get_lock_set()) {
-      lock_manager_->unlock(txn, one);
-    }
-  }
-
   // // 获取提交时间戳 注意还不能增加 因为还不稳定
   // auto &&commit_ts = last_commit_ts_.load() + 1;
   // // 为所有元组时间戳设置为提交时间戳
@@ -143,6 +135,13 @@ void TransactionManager::commit(Transaction* txn, LogManager* log_manager) {
       rec = *log->tuple_test_;
       MVCCCreateCommitUndoLog(context, rid, is_delete, {}, rec, table.name, context->txn_->get_commit_ts());
 
+    }
+  }
+
+  auto lock_set_ptr = txn->get_lock_set();
+  if (lock_set_ptr != nullptr) {
+    for (auto one: *txn->get_lock_set()) {
+      lock_manager_->unlock(txn, one);
     }
   }
 
