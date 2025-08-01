@@ -94,8 +94,10 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
   //   }
   // }
 
-  last_commit_ts_ = next_timestamp_++;
-  txn->commit_ts_.store(last_commit_ts_);
+  // last_commit_ts_ = next_timestamp_++;
+  // txn->commit_ts_.store(last_commit_ts_);
+  txn->commit_ts_.store(txn->get_start_ts());
+  last_commit_ts_ = txn->get_commit_ts();
   running_txns_.UpdateCommitTs(txn->commit_ts_);
   running_txns_.RemoveTxn(txn->read_ts_);
 
@@ -360,7 +362,6 @@ auto TransactionManager::MVCCCreateUndoLog(
     const std::vector<bool> &modified_fields, const RmRecord &record,
     std::string tab_name, bool is_insert) -> UndoLink {
   UndoLog log;
-
   log.is_deleted_ = is_deleted;
   log.is_insert_ = is_insert;
   log.ts_ = context->txn_->get_read_ts();
