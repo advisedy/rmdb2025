@@ -215,8 +215,8 @@ class UpdateExecutor : public AbstractExecutor {
         checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
       }
 
-      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
-      fh_->update_record(rid, new_record->data, context_);
+      // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
+      // fh_->update_record(rid, new_record->data, context_);
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 

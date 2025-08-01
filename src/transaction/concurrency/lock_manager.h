@@ -199,6 +199,7 @@ public:
 
     bool unlock(Transaction *txn, int fd, const Rid &rid, LockDataType type) {
         LockDataId id{fd, rid, type};
+
         return unlock(txn, id);
     }
 

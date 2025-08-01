@@ -547,17 +547,21 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
 
   UndoLink link = version_link.prev_;
 
+  RmRecord old_rec = record;
+
   //TODO: 这个通过flag判断可能有问题.
   // bool flag = false;
   // bool flag_abort = false;
   while (link.IsValid()) {
     auto logopt = GetUndoLog(link);
+
     if (!logopt.has_value()) {
       // std::cout << "LOG_OPT no value\n";
       break;
     }
     UndoLog log = logopt.value();
 
+    record = *log.tuple_test_;
     // 就代表着已经回滚过了，那么肯定就是不可见的
     if (log.ts_ == INVALID_TS) {
       record = *log.tuple_test_;
@@ -596,18 +600,11 @@ auto TransactionManager::MVCCGetOKRecord(Context *context, const std::string &ta
       }
     }
 
-    // if (log.ts_ <= context->txn_->get_read_ts() && log.ts_ != INVALID_TS) {
-    //   if (log.is_deleted_) {
-    //     return nullptr;
-    //   }
-    //   return std::make_unique<RmRecord>(record);
-    // }
-
-    record = *log.tuple_test_;
     link = log.prev_version_;
   }
-  if (record.has_value) {
-    return std::make_unique<RmRecord>(record);
+
+  if (old_rec.has_value) {
+    return std::make_unique<RmRecord>(old_rec);
   }
   else {
     return nullptr;

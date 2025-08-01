@@ -66,6 +66,21 @@ auto RmFileHandle::check() -> int {
   return -1;
 }
 
+Rid RmFileHandle::get_insert_record_pos(Context *context) {
+  RmPageHandle page_handle = create_page_handle();
+  if (page_handle.page == nullptr) {
+    // std::cout << "nulllll" << std::endl;
+    return Rid{-1, -1};
+  }
+  int pos =
+      Bitmap::first_bit(0, page_handle.bitmap, file_hdr_.num_records_per_page);
+
+  assert(pos < file_hdr_.num_records_per_page);
+
+  return Rid{page_handle.page->get_page_id().page_no, pos};
+}
+
+
 /**
  * @description: 在当前表中插入一条记录，不指定插入位置
  * @param {char*} buf 要插入的记录的数据

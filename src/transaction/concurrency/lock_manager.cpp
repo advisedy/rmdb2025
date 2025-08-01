@@ -109,7 +109,7 @@ bool LockManager::lock_exclusive_on_record(Context *context, const Rid &rid, int
         std::shared_lock lock(context->tx_manager_->txn_map_mutex_);
         auto one = TransactionManager::txn_map[lock_queue.oldest_txn_id_];
         if (one->get_start_ts() < txn->get_start_ts()) {
-            // throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+            throw TransactionAbortException(txn->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
         }
     }
     // 检查自己是否已有锁
@@ -127,6 +127,7 @@ bool LockManager::lock_exclusive_on_record(Context *context, const Rid &rid, int
     }
     // 直接获得锁
     txn->get_lock_set()->emplace(lock_data_id);
+    
     request.granted_ = true;
     lock_queue.group_lock_mode_ = GroupLockMode::X;
     lock_queue.request_queue_.emplace_back(request);
