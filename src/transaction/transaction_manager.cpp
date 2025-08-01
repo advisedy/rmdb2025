@@ -94,10 +94,10 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
   //   }
   // }
 
-  // last_commit_ts_ = next_timestamp_++;
-  // txn->commit_ts_.store(last_commit_ts_);
-  txn->commit_ts_.store(txn->get_start_ts());
-  last_commit_ts_ = txn->get_commit_ts();
+  last_commit_ts_ = next_timestamp_++;
+  txn->commit_ts_.store(last_commit_ts_);
+  // txn->commit_ts_.store(txn->get_start_ts());
+  // last_commit_ts_ = txn->get_commit_ts();
   running_txns_.UpdateCommitTs(txn->commit_ts_);
   running_txns_.RemoveTxn(txn->read_ts_);
 
@@ -361,6 +361,9 @@ auto TransactionManager::MVCCCreateUndoLog(
     Context *context, const Rid &rid, bool is_deleted,
     const std::vector<bool> &modified_fields, const RmRecord &record,
     std::string tab_name, bool is_insert) -> UndoLink {
+  //
+  std::unique_lock lock1(version_info_mutex_);
+
   UndoLog log;
   log.is_deleted_ = is_deleted;
   log.is_insert_ = is_insert;
@@ -435,6 +438,9 @@ auto TransactionManager::MVCCCreateCommitUndoLog(
     Context *context, const Rid &rid, bool is_deleted,
     const std::vector<bool> &modified_fields, const RmRecord &record,
     std::string tab_name, timestamp_t timesta) -> UndoLink {
+  //
+  std::unique_lock lock1(version_info_mutex_);
+
   UndoLog log;
 
   log.is_deleted_ = is_deleted;
@@ -494,9 +500,9 @@ auto TransactionManager::MVCCGetUndoLink(Context *context,
     -> std::optional<UndoLink> {
   // 7.27 晚上存疑，有bug，到这里不对劲
   // 找到了bug，sb了，因为解锁的时候没有用lock，而是用的mutex.
-  std::unique_lock lock(version_info_mutex_);
   // TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
+  // std::unique_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   auto pageid = pageid_opt.value();
@@ -505,7 +511,7 @@ auto TransactionManager::MVCCGetUndoLink(Context *context,
     return std::nullopt;
   }
   auto page_version_info = it->second;
-  std::unique_lock page_lock(page_version_info->mutex_);
+  // std::unique_lock page_lock(page_version_info->mutex_);
   // lock.unlock();
 
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
@@ -654,7 +660,7 @@ bool TransactionManager::UpdateVersionLink(
   //   version_info_.insert({pageid, {}});
   // }
 
-  std::unique_lock lock(version_info_mutex_);
+  // std::unique_lock lock(version_info_mutex_);
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   auto pageid = pageid_opt.value();
