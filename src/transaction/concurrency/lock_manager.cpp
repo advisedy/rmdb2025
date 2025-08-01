@@ -43,8 +43,8 @@ bool LockManager::lock_shared_on_record(Context *context, const Rid &rid,
     std::shared_lock lock(context->tx_manager_->txn_map_mutex_);
     auto one = TransactionManager::txn_map[lock_queue.oldest_txn_id_];
     if (one->get_start_ts() < txn->get_start_ts()) {
-      // throw TransactionAbortException(txn->get_transaction_id(),
-      // AbortReason::DEADLOCK_PREVENTION);
+      throw TransactionAbortException(txn->get_transaction_id(),
+                                      AbortReason::DEADLOCK_PREVENTION);
     }
   }
   // 检查是否有写锁
