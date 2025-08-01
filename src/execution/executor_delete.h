@@ -58,7 +58,6 @@ class DeleteExecutor : public AbstractExecutor {
 
       // fh_->  delete_record(rid, context_);
 
-
       // if (context_ != nullptr && context_->txn_ != nullptr) {
       //   if (context_->txn_->get_txn_mode()) {
       //     auto *write_record =
@@ -73,31 +72,37 @@ class DeleteExecutor : public AbstractExecutor {
       //   delete delete_log;
       // }
 
-      auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
+      auto queue =
+          context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
       auto &checktor = context_->lock_mgr_->deadlock_detector_;
-      for (auto one: queue) {
+      for (auto one : queue) {
         if (!one.granted_) continue;
         if (context_->txn_->get_transaction_id() == one.txn_id_) {
           continue;
         }
-        if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
-          throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+        if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
+                                          one.txn_id_)) {
+          throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                          AbortReason::DEADLOCK_PREVENTION);
         }
-        checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
+        checktor.add_wait_edge(context_->txn_->get_transaction_id(),
+                               one.txn_id_);
+      }
+
+      if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
+        throw TransactionAbortException{context_->txn_->get_transaction_id(),
+                                        AbortReason::UPGRADE_CONFLICT};
       }
 
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       LU::solve_delete(context_, tab_name_, rid, *record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
-      if (context_->tx_manager_->MVCCCheckConfilct(context_, rid, tab_name_)) {
-        throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
-      }
-
-      for (auto one: conds_) {
+      for (auto one : conds_) {
         context_->tx_manager_->del_conds_.push_back(one);
       }
-      context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record, tab_name_);
+      context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record,
+                                               tab_name_);
     }
 
     return nullptr;

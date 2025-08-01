@@ -37,7 +37,7 @@ class UpdateExecutor : public AbstractExecutor {
       }
       assert(col_meta != nullptr);
 
-      //7.28新添加的，用于实现update自己的命令
+      // 7.28新添加的，用于实现update自己的命令
       if (one.is_update_self_ > 0) {
         Value val;
         if (col_meta->type == ColType::TYPE_INT) {
@@ -65,13 +65,11 @@ class UpdateExecutor : public AbstractExecutor {
             }
           }
 
-
           Value val;
           val.set_int(sum);
           val.init_raw(sizeof(int));
           memcpy(record->data + col_meta->offset, val.raw->data, col_meta->len);
-        }
-        else if (col_meta->type == ColType::TYPE_FLOAT) {
+        } else if (col_meta->type == ColType::TYPE_FLOAT) {
           float sum = 0;
           memcpy(&sum, record->data + col_meta->offset, col_meta->len);
           if (one.rhs.type == ColType::TYPE_INT) {
@@ -96,8 +94,7 @@ class UpdateExecutor : public AbstractExecutor {
                 assert(0);
               }
             }
-          }
-          else {
+          } else {
             switch (one.is_update_self_) {
               case 1: {
                 sum += one.rhs.float_val;
@@ -125,9 +122,8 @@ class UpdateExecutor : public AbstractExecutor {
           val.set_float(sum);
           val.init_raw(sizeof(float));
           memcpy(record->data + col_meta->offset, val.raw->data, col_meta->len);
-        }
-        else {
-          //说明update自己的时候是string类型的，应该不太可能
+        } else {
+          // 说明update自己的时候是string类型的，应该不太可能
           assert(0);
         }
         continue;
@@ -201,49 +197,55 @@ class UpdateExecutor : public AbstractExecutor {
       //   delete[] new_key;
       // }
 
-      auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
+      auto queue =
+          context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
       auto &checktor = context_->lock_mgr_->deadlock_detector_;
-      for (auto one: queue) {
+      for (auto one : queue) {
         if (!one.granted_) continue;
         if (context_->txn_->get_transaction_id() == one.txn_id_) {
           continue;
         }
 
-        if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
-          throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+        if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
+                                          one.txn_id_)) {
+          throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                          AbortReason::DEADLOCK_PREVENTION);
         }
-        checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
+        checktor.add_wait_edge(context_->txn_->get_transaction_id(),
+                               one.txn_id_);
       }
 
-      // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
-      // fh_->update_record(rid, new_record->data, context_);
+      auto tx_manager = context_->tx_manager_;
+
+      if (tx_manager->MVCCCheckConfilct(context_, rid, tab_name_)) {
+        throw TransactionAbortException{context_->txn_->get_transaction_id(),
+                                        AbortReason::UPGRADE_CONFLICT};
+      }
+
+      // 检查冲突
+      auto version_link_opt =
+          context_->tx_manager_->GetVersionLink(tab_name_, rid);
+      if ((version_link_opt.has_value() &&
+           version_link_opt->prev_.prev_txn_ !=
+               context_->txn_->get_transaction_id()) ||
+          (!version_link_opt.has_value())) {
+        for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
+          if (EC::compareConds(new_record.get(), tab_.cols,
+                               context_->tx_manager_->del_conds_[i])) {
+            throw TransactionAbortException(
+                context_->txn_->get_transaction_id(),
+                AbortReason::UPGRADE_CONFLICT);
+          }
+        }
+      }
+
+      context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
+      fh_->update_record(rid, new_record->data, context_);
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
-      auto tx_manager = context_->tx_manager_;
-      // if (context_ != nullptr && context_->txn_ != nullptr) {
-      //   if (context_->txn_->get_txn_mode()) {
-      //     auto *write_record = new WriteRecord(WType::UPDATE_TUPLE,
-      //     tab_name_,
-      //                                          rid, *record, *new_record);
-      //     context_->txn_->append_write_record(write_record);
-      //   }
-      //   UpdateLogRecord *update_log =
-      //       new UpdateLogRecord(context_->txn_->get_transaction_id(),
-      //       *record,
-      //                           *new_record, rid, tab_name_);
-      //   update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
-      //   context_->txn_->set_prev_lsn(
-      //       context_->log_mgr_->add_log_to_buffer(update_log));
-      //   delete update_log;
-      // }
-
-
-      if (tx_manager->MVCCCheckConfilct(context_, rid, tab_name_)) {
-        throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
-      }
-      tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *record, tab_name_);
-
+      tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *new_record,
+                                    tab_name_);
     }
     return nullptr;
   }

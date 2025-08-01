@@ -14,8 +14,8 @@ See the Mulan PSL v2 for more details. */
 #include "executor_abstract.h"
 #include "index/ix.h"
 #include "system/sm.h"
-#include "transaction/transaction_manager.h"
 #include "transaction/concurrency/lock_manager.h"
+#include "transaction/transaction_manager.h"
 
 class InsertExecutor : public AbstractExecutor {
  private:
@@ -58,7 +58,6 @@ class InsertExecutor : public AbstractExecutor {
         }
       }
 
-
       if (col.type != val.type) {
         // val是整数，要把他转换成小数类型
         Value tem;
@@ -93,23 +92,51 @@ class InsertExecutor : public AbstractExecutor {
     // }
 
     rid_ = fh_->get_insert_record_pos(context_);
-    LU::solve_insert(context_, tab_name_, rid_, rec);
+    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid_);
     auto &checktor = context_->lock_mgr_->deadlock_detector_;
-    for (auto one: queue) {
+    for (auto one : queue) {
       if (!one.granted_) continue;
       if (context_->txn_->get_transaction_id() == one.txn_id_) {
         continue;
       }
-      if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(), one.txn_id_)) {
-        throw TransactionAbortException(context_->txn_->get_transaction_id(), AbortReason::DEADLOCK_PREVENTION);
+      if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
+                                        one.txn_id_)) {
+        throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                        AbortReason::DEADLOCK_PREVENTION);
       }
       checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
     }
 
-    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
+    auto &tx_manager = context_->tx_manager_;
 
+    // 检查冲突
+    if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
+      throw TransactionAbortException{context_->txn_->get_transaction_id(),
+                                      AbortReason::UPGRADE_CONFLICT};
+    }
+
+    // 检查冲突
+    auto version_link_opt =
+        context_->tx_manager_->GetVersionLink(tab_name_, rid_);
+    if ((version_link_opt.has_value() &&
+         version_link_opt->prev_.prev_txn_ !=
+             context_->txn_->get_transaction_id()) ||
+        (!version_link_opt.has_value())) {
+      for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
+        if (EC::compareConds(&rec, tab_.cols,
+                             context_->tx_manager_->del_conds_[i])) {
+          throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                          AbortReason::UPGRADE_CONFLICT);
+        }
+      }
+    }
+
+    fh_->insert_record(rid_, rec.data);
+    LU::solve_insert(context_, tab_name_, rid_, rec);
+
+    // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     // Insert into index
     // for (size_t i = 0; i < tab_.indexes.size(); ++i) {
@@ -124,31 +151,9 @@ class InsertExecutor : public AbstractExecutor {
     // }
     // Insert into record file
 
-    auto &tx_manager = context_->tx_manager_;
-
-    // 检查冲突
-    if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
-      throw TransactionAbortException{context_->txn_->get_transaction_id(), AbortReason::UPGRADE_CONFLICT};
-    }
-
-    // 检查冲突
-    auto version_link_opt = context_->tx_manager_->GetVersionLink(tab_name_, rid_);
-    if ((version_link_opt.has_value() &&
-         version_link_opt->prev_.prev_txn_ !=
-         context_->txn_->get_transaction_id()) || (!version_link_opt.has_value())) {
-      for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
-
-        if (EC::compareConds(&rec, tab_.cols, context_->tx_manager_->del_conds_[i])) {
-          throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                          AbortReason::UPGRADE_CONFLICT);
-        }
-
-      }
-    }
-
     rec.has_value = true;
-    tx_manager->MVCCCreateUndoLog(context_, rid_, false, {}, rec, tab_name_);
-
+    tx_manager->MVCCCreateUndoLog(context_, rid_, false, {}, rec, tab_name_,
+                                  true);
 
     return nullptr;
   }
