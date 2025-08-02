@@ -26,6 +26,50 @@ See the Mulan PSL v2 for more details. */
 /* 系统采用的并发控制算法，当前题目中要求两阶段封锁并发控制算法 */
 enum class ConcurrencyMode { TWO_PHASE_LOCKING = 0, BASIC_TO, MVCC };
 
+struct InsertValue {
+  TabMeta table_;
+  RmRecord record_;
+  InsertValue() = default;
+  InsertValue(TabMeta table, const RmRecord &record)
+      : table_(table), record_(record) {}
+};
+
+struct WriteInGap {
+  timestamp_t l_;
+  timestamp_t r_;
+
+  std::vector<Condition> del_conds_;
+  std::vector<Condition> update_conds_;
+
+  std::vector<InsertValue> insert_values_;
+
+  WriteInGap() = default;
+
+  WriteInGap(int l, int r = -1) : l_(l), r_(r) {
+    del_conds_.clear();
+    update_conds_.clear();
+    insert_values_.clear();
+  }
+
+  bool is_contact(timestamp_t x, timestamp_t y) {
+    if (y == -1) {
+      if (r_ == -1) {
+        return true;
+      } else {
+        return (x <= r_);
+      }
+    } else {
+      if (r_ == -1) {
+        return (l_ <= y);
+      } else {
+        timestamp_t ll = std::max(l_, x);
+        timestamp_t rr = std::min(r_, y);
+        return (ll <= rr);
+      }
+    }
+  }
+};
+
 /// 版本链中的第一个撤销链接，将表堆元组链接到撤销日志。
 struct VersionUndoLink {
   /** 版本链中的下一个版本。 */
@@ -285,14 +329,54 @@ class TransactionManager {
   std::vector<Condition> del_conds_;
   std::vector<Condition> update_conds_;
 
-  struct InsertValue {
-    TabMeta table_;
-    RmRecord record_;
-    InsertValue(TabMeta table, const RmRecord &record)
-        : table_(table), record_(record) {}
-  };
-
   std::vector<InsertValue> insert_values_;
+
+ public:
+  static std::unordered_map<txn_id_t, WriteInGap> txn_map_write_in_gap_;
+  std::shared_mutex txn_map_write_in_gap_mutex_;
+
+  void add_insert_write_in_gap(txn_id_t id, InsertValue one) {
+    std::unique_lock lock(txn_map_write_in_gap_mutex_);
+    assert(txn_map_write_in_gap_.find(id) != txn_map_write_in_gap_.end());
+    txn_map_write_in_gap_[id].insert_values_.push_back(one);
+  }
+  void add_del_write_in_gap(txn_id_t id, Condition one) {
+    std::unique_lock lock(txn_map_write_in_gap_mutex_);
+    assert(txn_map_write_in_gap_.find(id) != txn_map_write_in_gap_.end());
+    txn_map_write_in_gap_[id].del_conds_.push_back(one);
+  }
+  void add_update_write_in_gap(txn_id_t id, Condition one) {
+    std::unique_lock lock(txn_map_write_in_gap_mutex_);
+    assert(txn_map_write_in_gap_.find(id) != txn_map_write_in_gap_.end());
+    txn_map_write_in_gap_[id].update_conds_.push_back(one);
+  }
+
+  WriteInGap get_contact_write_gap(txn_id_t id) {
+    std::shared_lock lock(txn_map_write_in_gap_mutex_);
+
+    WriteInGap res{-1, -1};
+
+    timestamp_t l = txn_map_write_in_gap_[id].l_,
+                r = txn_map_write_in_gap_[id].r_;
+    for (auto [_, tem] : txn_map_write_in_gap_) {
+      if (!tem.is_contact(l, r)) {
+        continue;
+      }
+      if (_ == id) {
+        continue;
+      }
+      for (auto one : tem.del_conds_) {
+        res.del_conds_.push_back(one);
+      }
+      for (auto one : tem.insert_values_) {
+        res.insert_values_.push_back(one);
+      }
+      for (auto one : tem.update_conds_) {
+        res.update_conds_.push_back(one);
+      }
+    }
+    return res;
+  }
 
  private:
   ConcurrencyMode

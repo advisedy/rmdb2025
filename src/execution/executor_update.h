@@ -229,7 +229,8 @@ class UpdateExecutor : public AbstractExecutor {
           context_->tx_manager_->GetVersionLink(tab_name_, rid);
       if ((version_link_opt.has_value() &&
            version_link_opt->prev_.prev_txn_ !=
-               context_->txn_->get_transaction_id()) ||
+               context_->txn_->get_transaction_id() &&
+           version_link_opt->in_progress_) ||
           (!version_link_opt.has_value())) {
         // 检查 delete 冲突
         for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {

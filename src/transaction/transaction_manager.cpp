@@ -20,6 +20,8 @@ See the Mulan PSL v2 for more details. */
 std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map = {};
 std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map_alive_ =
     {};
+std::unordered_map<txn_id_t, WriteInGap>
+    TransactionManager::txn_map_write_in_gap_ = {};
 
 /**
  * @description: 事务的开始方法
@@ -57,6 +59,12 @@ Transaction *TransactionManager::begin(Transaction *txn,
   {
     std::unique_lock lock(txn_map_alive_mutex_);
     txn_map_alive_[txn->get_transaction_id()] = txn;
+  }
+  //
+  {
+    std::unique_lock lock(txn_map_write_in_gap_mutex_);
+    WriteInGap one{txn->get_read_ts()};
+    txn_map_write_in_gap_[txn->get_transaction_id()] = one;
   }
 
   BeginLogRecord *begin_record = new BeginLogRecord(txn->get_transaction_id());
