@@ -283,6 +283,16 @@ class TransactionManager {
   std::unordered_map<txn_id_t, bool> txn_state_map_;
 
   std::vector<Condition> del_conds_;
+  std::vector<Condition> update_conds_;
+
+  struct InsertValue {
+    TabMeta table_;
+    RmRecord record_;
+    InsertValue(TabMeta table, const RmRecord &record)
+        : table_(table), record_(record) {}
+  };
+
+  std::vector<InsertValue> insert_values_;
 
  private:
   ConcurrencyMode

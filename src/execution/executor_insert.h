@@ -116,7 +116,7 @@ class InsertExecutor : public AbstractExecutor {
                                       AbortReason::UPGRADE_CONFLICT};
     }
 
-    // 检查冲突
+    // 检查delete冲突
     auto version_link_opt =
         context_->tx_manager_->GetVersionLink(tab_name_, rid_);
     if ((version_link_opt.has_value() &&
@@ -136,6 +136,8 @@ class InsertExecutor : public AbstractExecutor {
 
     fh_->insert_record(rid_, rec.data);
     LU::solve_insert(context_, tab_name_, rid_, rec);
+
+    context_->tx_manager_->insert_values_.push_back({tab_, rec});
 
     // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 

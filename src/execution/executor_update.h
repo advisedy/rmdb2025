@@ -222,7 +222,7 @@ class UpdateExecutor : public AbstractExecutor {
                                         AbortReason::UPGRADE_CONFLICT};
       }
 
-      // 检查冲突
+      // 检查 delete 冲突
       auto version_link_opt =
           context_->tx_manager_->GetVersionLink(tab_name_, rid);
       if ((version_link_opt.has_value() &&
@@ -243,6 +243,10 @@ class UpdateExecutor : public AbstractExecutor {
       // fh_->update_record(rid, new_record->data, context_);
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
+
+      for (auto one : conds_) {
+        context_->tx_manager_->update_conds_.push_back(one);
+      }
 
       tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *new_record,
                                     tab_name_);

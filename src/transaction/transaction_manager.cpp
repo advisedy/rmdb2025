@@ -202,6 +202,8 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
     if (txn_map_alive_.size() <= 1) {
       // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
       del_conds_.clear();
+      insert_values_.clear();
+      update_conds_.clear();
     }
     txn_map_alive_.erase(txn->get_transaction_id());
     if (txn_map_alive_.empty()) {
@@ -348,8 +350,21 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
   txn->set_state(TransactionState::ABORTED);
 
   //
+  // {
+  //   std::unique_lock lock1(txn_map_alive_mutex_);
+  //   txn_map_alive_.erase(txn->get_transaction_id());
+  //   if (txn_map_alive_.empty()) {
+  //     GarbageCollection();
+  //   }
+  // }
   {
     std::unique_lock lock1(txn_map_alive_mutex_);
+    if (txn_map_alive_.size() <= 1) {
+      // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
+      del_conds_.clear();
+      insert_values_.clear();
+      update_conds_.clear();
+    }
     txn_map_alive_.erase(txn->get_transaction_id());
     if (txn_map_alive_.empty()) {
       GarbageCollection();
