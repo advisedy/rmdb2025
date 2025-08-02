@@ -47,7 +47,7 @@ Transaction *TransactionManager::begin(Transaction *txn,
   txn->set_state(TransactionState::DEFAULT);
   txn->set_start_ts(next_timestamp_++);
 
-  timestamp_t read_ts = last_commit_ts_;
+  timestamp_t read_ts = txn->get_start_ts();
   txn->read_ts_.store(read_ts);
   running_txns_.AddTxn(txn->get_read_ts());
   //
@@ -205,6 +205,11 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
   //   }
   // }
   //
+
+  {
+    std::unique_lock lock1(txn_map_write_in_gap_mutex_);
+    txn_map_write_in_gap_[txn->get_transaction_id()].r_ = txn->get_commit_ts();
+  }
   {
     std::unique_lock lock1(txn_map_alive_mutex_);
     if (txn_map_alive_.size() <= 1) {
@@ -365,6 +370,14 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
   //     GarbageCollection();
   //   }
   // }
+
+  {
+    std::unique_lock lock1(txn_map_write_in_gap_mutex_);
+    // txn_map_write_in_gap_[txn->get_transaction_id()].r_ =
+    // txn->get_commit_ts();
+    txn_map_write_in_gap_.erase(txn->get_transaction_id());
+  }
+
   {
     std::unique_lock lock1(txn_map_alive_mutex_);
     if (txn_map_alive_.size() <= 1) {

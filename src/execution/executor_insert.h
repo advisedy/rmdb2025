@@ -121,35 +121,53 @@ class InsertExecutor : public AbstractExecutor {
         context_->tx_manager_->GetVersionLink(tab_name_, rid_);
     if ((version_link_opt.has_value() &&
          version_link_opt->prev_.prev_txn_ !=
-             context_->txn_->get_transaction_id() &&
-         version_link_opt->in_progress_) ||
+             context_->txn_->get_transaction_id()) ||
         (!version_link_opt.has_value())) {
-      // 检查delete冲突
-      for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
-        if (EC::compareConds(&rec, tab_.cols,
-                             context_->tx_manager_->del_conds_[i])) {
-          throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                          AbortReason::UPGRADE_CONFLICT);
-        }
-      }
+      // for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
+      //   if (EC::compareConds(&rec, tab_.cols,
+      //                        context_->tx_manager_->del_conds_[i])) {
+      //     throw
+      //     TransactionAbortException(context_->txn_->get_transaction_id(),
+      //                                     AbortReason::UPGRADE_CONFLICT);
+      //   }
+      // }
 
-      // 检查update冲突
-      for (int i = 0; i < context_->tx_manager_->update_conds_.size(); i++) {
-        if (EC::compareConds(&rec, tab_.cols,
-                             context_->tx_manager_->update_conds_[i])) {
-          throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                          AbortReason::UPGRADE_CONFLICT);
-        }
-      }
+      // for (int i = 0; i < context_->tx_manager_->update_conds_.size(); i++) {
+      //   if (EC::compareConds(&rec, tab_.cols,
+      //                        context_->tx_manager_->update_conds_[i])) {
+      //     throw
+      //     TransactionAbortException(context_->txn_->get_transaction_id(),
+      //                                     AbortReason::UPGRADE_CONFLICT);
+      //   }
+      // }
     }
 
+    auto res = context_->tx_manager_->get_contact_write_gap(
+        context_->txn_->get_transaction_id());
+
+    // 检查delete冲突
+    for (auto one : res.del_conds_) {
+      if (EC::compareConds(&rec, tab_.cols, one)) {
+        throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                        AbortReason::UPGRADE_CONFLICT);
+      }
+    }
+    // 检查update冲突
+    for (auto one : res.update_conds_) {
+      if (EC::compareConds(&rec, tab_.cols, one)) {
+        throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                        AbortReason::UPGRADE_CONFLICT);
+      }
+    }
     context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     fh_->insert_record(rid_, rec.data);
     LU::solve_insert(context_, tab_name_, rid_, rec);
 
-    context_->tx_manager_->insert_values_.push_back({tab_, rec});
+    // context_->tx_manager_->insert_values_.push_back({tab_, rec});
 
+    context_->tx_manager_->add_insert_write_in_gap(
+        context_->txn_->get_transaction_id(), {tab_, rec});
     // context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     // Insert into index

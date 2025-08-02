@@ -116,12 +116,27 @@ class DeleteExecutor : public AbstractExecutor {
         }
       }
 
+      auto res = context_->tx_manager_->get_contact_write_gap(
+          context_->txn_->get_transaction_id());
+      // 检查insert冲突
+      for (auto &[table, record] : res.insert_values_) {
+        for (auto one_cond : conds_) {
+          if (EC::compareConds(&record, table.cols, one_cond)) {
+            throw TransactionAbortException(
+                context_->txn_->get_transaction_id(),
+                AbortReason::UPGRADE_CONFLICT);
+          }
+        }
+      }
+
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       LU::solve_delete(context_, tab_name_, rid, *record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
       for (auto one : conds_) {
-        context_->tx_manager_->del_conds_.push_back(one);
+        // context_->tx_manager_->del_conds_.push_back(one);
+        context_->tx_manager_->add_del_write_in_gap(
+            context_->txn_->get_transaction_id(), one);
       }
       context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record,
                                                tab_name_);
