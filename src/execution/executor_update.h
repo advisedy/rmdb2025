@@ -239,6 +239,20 @@ class UpdateExecutor : public AbstractExecutor {
         }
       }
 
+      // 检查insert冲突
+      // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
+      for (int i = 0; i < context_->tx_manager_->insert_values_.size(); i++) {
+        auto &[table, record] = context_->tx_manager_->insert_values_[i];
+
+        for (auto one_cond : conds_) {
+          if (EC::compareConds(&record, table.cols, one_cond)) {
+            throw TransactionAbortException(
+                context_->txn_->get_transaction_id(),
+                AbortReason::UPGRADE_CONFLICT);
+          }
+        }
+      }
+
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       // fh_->update_record(rid, new_record->data, context_);
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);

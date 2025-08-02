@@ -116,19 +116,29 @@ class InsertExecutor : public AbstractExecutor {
                                       AbortReason::UPGRADE_CONFLICT};
     }
 
-    // 检查delete冲突
+    // 检查dml之间的冲突
     auto version_link_opt =
         context_->tx_manager_->GetVersionLink(tab_name_, rid_);
     if ((version_link_opt.has_value() &&
          version_link_opt->prev_.prev_txn_ !=
              context_->txn_->get_transaction_id()) ||
         (!version_link_opt.has_value())) {
+      // 检查delete冲突
       for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
         if (EC::compareConds(&rec, tab_.cols,
                              context_->tx_manager_->del_conds_[i])) {
           throw TransactionAbortException(context_->txn_->get_transaction_id(),
                                           AbortReason::UPGRADE_CONFLICT);
         }
+      }
+    }
+
+    // 检查update冲突
+    for (int i = 0; i < context_->tx_manager_->update_conds_.size(); i++) {
+      if (EC::compareConds(&rec, tab_.cols,
+                           context_->tx_manager_->update_conds_[i])) {
+        throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                        AbortReason::UPGRADE_CONFLICT);
       }
     }
 
