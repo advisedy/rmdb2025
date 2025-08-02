@@ -111,11 +111,11 @@ class InsertExecutor : public AbstractExecutor {
 
     auto &tx_manager = context_->tx_manager_;
 
-    // // 检查冲突
-    // if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
-    //   throw TransactionAbortException{context_->txn_->get_transaction_id(),
-    //                                   AbortReason::UPGRADE_CONFLICT};
-    // }
+    // 检查冲突
+    if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
+      throw TransactionAbortException{context_->txn_->get_transaction_id(),
+                                      AbortReason::UPGRADE_CONFLICT};
+    }
 
     // // 检查dml之间的冲突
     // auto version_link_opt =
