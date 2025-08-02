@@ -795,6 +795,42 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid,
   }
   auto version_link = version_link_opt.value();
 
+  // new
+  {
+    UndoLink link = version_link.prev_;
+    if (!link.IsValid()) {
+      return false;
+    }
+    while (link.IsValid()) {
+      auto log_opt = GetUndoLog(link);
+      if (!log_opt.has_value()) {
+        return false;
+      }
+      UndoLog log = log_opt.value();
+      // 就代表着已经回滚过了，那么肯定就是不可见的
+      if (log.ts_ == INVALID_TS) {
+        link = log.prev_version_;
+        continue;
+      }
+
+      if (link.prev_txn_ == context->txn_->get_transaction_id()) {
+        return false;
+      }
+
+      if (log.is_commit_) {
+        if (log.ts_ >= context->txn_->get_read_ts()) {
+          return true;
+        }
+        return false;
+      } else {
+        // 到这里，说明没有提交，而且最新的时间戳不是自己
+        return true;
+      }
+      break;
+    }
+    return false;
+  }
+
   if (version_link.in_progress_) {
     // 代表还没有提交
     UndoLink link = version_link.prev_;
