@@ -812,7 +812,9 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid,
   //(2) 事务A尝试更新一条元组时，发现该元组的最新时间戳属于另一个已提交的
   // 事务B，且该事务B的提交时间戳大于事务A的读时间戳。
   UndoLink link = version_link.prev_;
-
+  if (!link.IsValid()) {
+    return false;
+  }
   // 如果是自己弄得，那么没有冲突
   if (link.prev_txn_ == context->txn_->get_transaction_id()) {
     return false;
