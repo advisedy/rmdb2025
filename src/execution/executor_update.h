@@ -243,6 +243,7 @@ class UpdateExecutor : public AbstractExecutor {
       // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
       for (int i = 0; i < context_->tx_manager_->insert_values_.size(); i++) {
         auto &[table, record] = context_->tx_manager_->insert_values_[i];
+        if (table.name != tab_name_) continue;
 
         for (auto one_cond : conds_) {
           if (EC::compareConds(&record, table.cols, one_cond)) {
