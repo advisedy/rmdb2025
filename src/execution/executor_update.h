@@ -197,30 +197,32 @@ class UpdateExecutor : public AbstractExecutor {
       //   delete[] new_key;
       // }
 
-      auto queue =
-          context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
-      auto &checktor = context_->lock_mgr_->deadlock_detector_;
-      for (auto one : queue) {
-        if (!one.granted_) continue;
-        if (context_->txn_->get_transaction_id() == one.txn_id_) {
-          continue;
-        }
+      // auto queue =
+      //     context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
+      // auto &checktor = context_->lock_mgr_->deadlock_detector_;
+      // for (auto one : queue) {
+      //   if (!one.granted_) continue;
+      //   if (context_->txn_->get_transaction_id() == one.txn_id_) {
+      //     continue;
+      //   }
 
-        if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
-                                          one.txn_id_)) {
-          throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                          AbortReason::DEADLOCK_PREVENTION);
-        }
-        checktor.add_wait_edge(context_->txn_->get_transaction_id(),
-                               one.txn_id_);
-      }
+      //   if
+      //   (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
+      //                                     one.txn_id_)) {
+      //     throw
+      //     TransactionAbortException(context_->txn_->get_transaction_id(),
+      //                                     AbortReason::DEADLOCK_PREVENTION);
+      //   }
+      //   checktor.add_wait_edge(context_->txn_->get_transaction_id(),
+      //                          one.txn_id_);
+      // }
 
       auto tx_manager = context_->tx_manager_;
 
-      if (tx_manager->MVCCCheckConfilct(context_, rid, tab_name_)) {
-        throw TransactionAbortException{context_->txn_->get_transaction_id(),
-                                        AbortReason::UPGRADE_CONFLICT};
-      }
+      // if (tx_manager->MVCCCheckConfilct(context_, rid, tab_name_)) {
+      //   throw TransactionAbortException{context_->txn_->get_transaction_id(),
+      //                                   AbortReason::UPGRADE_CONFLICT};
+      // }
 
       // 如果没有版本链（就代表这个记录是已经被持久化写到数据库的
       // 或者是这个版本链的第一个undolink不是自己搞的

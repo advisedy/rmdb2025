@@ -93,28 +93,29 @@ class InsertExecutor : public AbstractExecutor {
 
     rid_ = fh_->get_insert_record_pos(context_);
 
-    auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid_);
-    auto &checktor = context_->lock_mgr_->deadlock_detector_;
-    for (auto one : queue) {
-      if (!one.granted_) continue;
-      if (context_->txn_->get_transaction_id() == one.txn_id_) {
-        continue;
-      }
-      if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
-                                        one.txn_id_)) {
-        throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                        AbortReason::DEADLOCK_PREVENTION);
-      }
-      checktor.add_wait_edge(context_->txn_->get_transaction_id(), one.txn_id_);
-    }
+    // auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_,
+    // rid_); auto &checktor = context_->lock_mgr_->deadlock_detector_; for
+    // (auto one : queue) {
+    //   if (!one.granted_) continue;
+    //   if (context_->txn_->get_transaction_id() == one.txn_id_) {
+    //     continue;
+    //   }
+    //   if (checktor.would_cause_deadlock(context_->txn_->get_transaction_id(),
+    //                                     one.txn_id_)) {
+    //     throw TransactionAbortException(context_->txn_->get_transaction_id(),
+    //                                     AbortReason::DEADLOCK_PREVENTION);
+    //   }
+    //   checktor.add_wait_edge(context_->txn_->get_transaction_id(),
+    //   one.txn_id_);
+    // }
 
     auto &tx_manager = context_->tx_manager_;
 
-    // 检查冲突
-    if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
-      throw TransactionAbortException{context_->txn_->get_transaction_id(),
-                                      AbortReason::UPGRADE_CONFLICT};
-    }
+    // // 检查冲突
+    // if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
+    //   throw TransactionAbortException{context_->txn_->get_transaction_id(),
+    //                                   AbortReason::UPGRADE_CONFLICT};
+    // }
 
     // // 检查dml之间的冲突
     // auto version_link_opt =
