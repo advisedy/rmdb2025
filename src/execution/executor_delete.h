@@ -103,20 +103,20 @@ class DeleteExecutor : public AbstractExecutor {
           (!version_link_opt.has_value())) {
       }
 
-      // 检查insert冲突
-
-      // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
-      for (int i = 0; i < context_->tx_manager_->insert_values_.size(); i++) {
-        auto &[table, record] = context_->tx_manager_->insert_values_[i];
-        if (table.name != tab_name_) continue;
-        for (auto one_cond : conds_) {
-          if (EC::compareConds(&record, table.cols, one_cond)) {
-            throw TransactionAbortException(
-                context_->txn_->get_transaction_id(),
-                AbortReason::UPGRADE_CONFLICT);
-          }
-        }
-      }
+      // // 检查insert冲突
+      // // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
+      // for (int i = 0; i < context_->tx_manager_->insert_values_.size(); i++)
+      // {
+      //   auto &[table, record] = context_->tx_manager_->insert_values_[i];
+      //   if (table.name != tab_name_) continue;
+      //   for (auto one_cond : conds_) {
+      //     if (EC::compareConds(&record, table.cols, one_cond)) {
+      //       throw TransactionAbortException(
+      //           context_->txn_->get_transaction_id(),
+      //           AbortReason::UPGRADE_CONFLICT);
+      //     }
+      //   }
+      // }
 
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       LU::solve_delete(context_, tab_name_, rid, *record);
