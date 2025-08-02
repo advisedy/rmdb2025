@@ -222,13 +222,16 @@ class UpdateExecutor : public AbstractExecutor {
                                         AbortReason::UPGRADE_CONFLICT};
       }
 
-      // 检查 delete 冲突
+      // 如果没有版本链（就代表这个记录是已经被持久化写到数据库的
+      // 或者是这个版本链的第一个undolink不是自己搞的
+
       auto version_link_opt =
           context_->tx_manager_->GetVersionLink(tab_name_, rid);
       if ((version_link_opt.has_value() &&
            version_link_opt->prev_.prev_txn_ !=
                context_->txn_->get_transaction_id()) ||
           (!version_link_opt.has_value())) {
+        // 检查 delete 冲突
         for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
           if (EC::compareConds(new_record.get(), tab_.cols,
                                context_->tx_manager_->del_conds_[i])) {
@@ -237,19 +240,19 @@ class UpdateExecutor : public AbstractExecutor {
                 AbortReason::UPGRADE_CONFLICT);
           }
         }
-      }
 
-      // 检查insert冲突
-      // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
-      for (int i = 0; i < context_->tx_manager_->insert_values_.size(); i++) {
-        auto &[table, record] = context_->tx_manager_->insert_values_[i];
-        if (table.name != tab_name_) continue;
+        // 检查insert冲突
+        // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
+        for (int i = 0; i < context_->tx_manager_->insert_values_.size(); i++) {
+          auto &[table, record] = context_->tx_manager_->insert_values_[i];
+          if (table.name != tab_name_) continue;
 
-        for (auto one_cond : conds_) {
-          if (EC::compareConds(&record, table.cols, one_cond)) {
-            throw TransactionAbortException(
-                context_->txn_->get_transaction_id(),
-                AbortReason::UPGRADE_CONFLICT);
+          for (auto one_cond : conds_) {
+            if (EC::compareConds(&record, table.cols, one_cond)) {
+              throw TransactionAbortException(
+                  context_->txn_->get_transaction_id(),
+                  AbortReason::UPGRADE_CONFLICT);
+            }
           }
         }
       }
