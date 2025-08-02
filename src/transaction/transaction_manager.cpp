@@ -285,7 +285,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
 
           // 8.1
           auto &new_record = write_record->GetNewRecord();
-          file_handle->update_record(rid, record.data, context);
+          // file_handle->update_record(rid, record.data, context);
 
           // for (auto index : table.indexes) {
           //   std::string ix_name =
