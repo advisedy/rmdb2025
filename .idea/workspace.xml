@@ -5,7 +5,7 @@
   </component>
   <component name="BackendCodeEditorMiscSettings">
     <option name="/Default/Environment/Hierarchy/GeneratedFilesCacheKey/Timestamp/@EntryValue" value="59" type="long" />
-    <option name="/Default/Housekeeping/LiveTemplatesHousekeeping/HotspotSessionHintIsShown/@EntryValue" value="true" type="bool" />
+    <option name="/Default/Housekeeping/GlobalSettingsUpgraded/IsUpgraded/@EntryValue" value="true" type="bool" />
   </component>
   <component name="CMakePresetLoader">{
   &quot;useNewFormat&quot;: true
@@ -48,7 +48,62 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)" />
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)">
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/analyze.h.6A2B91D264F84697.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/analyze.h.6A2B91D264F84697.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/bitmap.h.D4097264B13377BB.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/bitmap.h.D4097264B13377BB.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/buffer_pool_manager.h.A7B2A5044FF3C413.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/buffer_pool_manager.h.A7B2A5044FF3C413.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/common.h.1CE5C1C73744A962.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/common.h.1CE5C1C73744A962.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/context.h.253D72E99DD9E181.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/context.h.253D72E99DD9E181.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/exception.h.48470F5DECBE9B23.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/exception.h.48470F5DECBE9B23.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/execution_defs.h.99B6F63E1FE0EF90.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/execution_defs.h.99B6F63E1FE0EF90.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/execution_manager.h.7D1C5E625C9E1E15.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/execution_manager.h.7D1C5E625C9E1E15.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_abstract.h.6788608F1777CE0D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_abstract.h.6788608F1777CE0D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_cond_help.h.7925BECA774FF49D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_cond_help.h.7925BECA774FF49D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_delete.h.38857CAC255551B9.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_delete.h.38857CAC255551B9.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_index_scan.h.3CC7CFC15DD3E461.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_index_scan.h.3CC7CFC15DD3E461.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_insert.h.C5F865840E9AE19D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_insert.h.C5F865840E9AE19D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_nestedloop_join.h.2541C2114AEE8364.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_nestedloop_join.h.2541C2114AEE8364.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_projection.h.CAD690045AB67FA1.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_projection.h.CAD690045AB67FA1.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_seq_scan.h.BC4120F6C953B41B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_seq_scan.h.BC4120F6C953B41B.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_update.h.B3C7E2F951689804.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_update.h.B3C7E2F951689804.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix.h.EA7F246FD0AB5E03.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix.h.EA7F246FD0AB5E03.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_defs.h.F7956DC0C90E619E.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_defs.h.F7956DC0C90E619E.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_index_handle.h.68CC5A73C372265B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_index_handle.h.68CC5A73C372265B.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_manager.h.CC40967A06989716.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_manager.h.CC40967A06989716.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_scan.h.C16BDBAABD3001EA.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_scan.h.C16BDBAABD3001EA.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/lock_manager.h.058551F49027CD4B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/lock_manager.h.058551F49027CD4B.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/log_defs.h.C9CCCEF9BE6B7E73.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/log_defs.h.C9CCCEF9BE6B7E73.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/log_manager.h.D3414455956DDB9D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/log_manager.h.D3414455956DDB9D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/lru_replacer.h.BE5790EE67787881.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/lru_replacer.h.BE5790EE67787881.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/page.h.9CB8F6483FE14BAD.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/page.h.9CB8F6483FE14BAD.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/plan.h.6CF1177BFE25D93A.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/plan.h.6CF1177BFE25D93A.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/planner.cpp.6ADF4A5910D4E56B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/planner.cpp.6ADF4A5910D4E56B.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/planner.h.CDC6068209B008E0.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/planner.h.CDC6068209B008E0.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/record_printer.h.67782F07967B19EC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/record_printer.h.67782F07967B19EC.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/replacer.h.131758E6E8DA0BF3.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/replacer.h.131758E6E8DA0BF3.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm.h.72C5716E259640C3.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm.h.72C5716E259640C3.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_defs.h.E867588E7F0A2E78.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_defs.h.E867588E7F0A2E78.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_file_handle.h.E378ABD6B5A09964.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_file_handle.h.E378ABD6B5A09964.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_manager.h.8DDDD596FA43BB1D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_manager.h.8DDDD596FA43BB1D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_scan.h.95C00EAC3651181E.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_scan.h.95C00EAC3651181E.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rwlatch.h.9E3588A6FC13721F.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rwlatch.h.9E3588A6FC13721F.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm.h.A4C4263EA4B23E56.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm.h.A4C4263EA4B23E56.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_defs.h.675FB0CF2688F131.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_defs.h.675FB0CF2688F131.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_manager.h.660DBAC3AE1BBA12.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_manager.h.660DBAC3AE1BBA12.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_meta.h.6D0E2B3704A14CFE.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_meta.h.6D0E2B3704A14CFE.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/transaction.h.E1DC593882417A91.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/transaction.h.E1DC593882417A91.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.h.34582FABE4DBB999.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.h.34582FABE4DBB999.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/txn_defs.h.55F1E8A13836D7C2.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/txn_defs.h.55F1E8A13836D7C2.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/watermark.h.803B4E77459EB4AC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/watermark.h.803B4E77459EB4AC.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/editor.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/editor.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.vscode/settings.json" beforeDir="false" afterPath="$PROJECT_DIR$/.vscode/settings.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/common/context.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/common/context.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/execution_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/execution_manager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/rmdb.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/rmdb.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/system/sm_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/system/sm_manager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/performance_test/test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/test.sql" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -79,10 +134,6 @@
     <setting file="file://$PROJECT_DIR$/src/execution/executor_insert.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/execution/executor_nestedloop_join.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/execution/executor_seq_scan.h" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/execution/executor_update.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/execution/executor_update.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/execution/executor_update.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/execution/executor_update.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/execution/executor_update.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/record/rm_defs.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/record/rm_file_handle.cpp" root0="FORCE_HIGHLIGHTING" />
@@ -94,18 +145,65 @@
     <setting file="file://$PROJECT_DIR$/src/storage/buffer_pool_manager.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/storage/disk_manager.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/concurrency/lock_manager.cpp" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/transaction/concurrency/lock_manager.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/transaction/concurrency/lock_manager.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/transaction/concurrency/lock_manager.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/transaction/concurrency/lock_manager.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/transaction/concurrency/lock_manager.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/transaction.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/transaction_manager.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/txn_defs.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/watermark.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../../../../../usr/include/signal.h" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="ProjectApplicationVersion">
     <option name="ide" value="CLion" />
@@ -125,35 +223,32 @@
     <option name="sortByType" value="true" />
     <option name="sortKey" value="BY_TYPE" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "CMake 应用程序.rmdb.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.RadMigrateCodeStyle": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "RunOnceActivity.west.config.association.type.startup.service": "true",
-    "cidr.known.project.marker": "true",
-    "ignore.virus.scanning.warn.message": "true",
-    "last_opened_file_path": "//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "reference.settingsdialog.IDE.editor.colors.语言默认设置"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;CMake 应用程序.rmdb.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.west.config.association.type.startup.service&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;p8.2&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settingsdialog.IDE.editor.colors.语言默认设置&quot;
   }
-}]]></component>
+}</component>
   <component name="RunAnythingCache">
     <option name="myCommands">
       <command value="." />
     </option>
   </component>
   <component name="RunManager" selected="CMake 应用程序.rmdb">
-    <configuration default="true" type="CLionExternalRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true">
-      <method v="2">
-        <option name="CLION.EXTERNAL.BUILD" enabled="true" />
-      </method>
-    </configuration>
     <configuration name="analyze" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="RMDB" TARGET_NAME="analyze" CONFIG_NAME="Debug">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
@@ -229,7 +324,7 @@
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
       </method>
     </configuration>
-    <configuration name="rmdb" type="CMakeRunConfiguration" factoryName="Application" PROGRAM_PARAMS="001" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="RMDB" TARGET_NAME="rmdb" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="RMDB" RUN_TARGET_NAME="rmdb">
+    <configuration name="rmdb" type="CMakeRunConfiguration" factoryName="Application" PROGRAM_PARAMS="001" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" WORKING_DIR="file://$PROJECT_DIR$/cmake-build-debug-wsl" PASS_PARENT_ENVS_2="true" PROJECT_NAME="RMDB" TARGET_NAME="rmdb" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="RMDB" RUN_TARGET_NAME="rmdb">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
       </method>
@@ -357,67 +452,67 @@
       <breakpoints>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>356</line>
+          <line>395</line>
           <option name="timeStamp" value="1" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>486</line>
+          <line>531</line>
           <option name="timeStamp" value="6" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>633</line>
+          <line>683</line>
           <option name="timeStamp" value="7" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>536</line>
+          <line>583</line>
           <option name="timeStamp" value="8" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>74</line>
+          <line>83</line>
           <option name="timeStamp" value="9" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>213</line>
+          <line>232</line>
           <option name="timeStamp" value="12" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>782</line>
+          <line>874</line>
           <option name="timeStamp" value="13" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_update.h</url>
-          <line>248</line>
+          <line>297</line>
           <option name="timeStamp" value="14" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>662</line>
+          <line>714</line>
           <option name="timeStamp" value="15" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>430</line>
+          <line>479</line>
           <option name="timeStamp" value="16" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>732</line>
+          <line>785</line>
           <option name="timeStamp" value="18" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_insert.h</url>
-          <line>134</line>
+          <line>186</line>
           <option name="timeStamp" value="20" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>698</line>
+          <line>750</line>
           <option name="timeStamp" value="21" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
@@ -427,17 +522,17 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>677</line>
+          <line>730</line>
           <option name="timeStamp" value="23" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_insert.h</url>
-          <line>94</line>
+          <line>93</line>
           <option name="timeStamp" value="27" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>29</line>
+          <line>32</line>
           <option name="timeStamp" value="28" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
@@ -447,7 +542,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_cond_help.h</url>
-          <line>473</line>
+          <line>469</line>
           <option name="timeStamp" value="30" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">

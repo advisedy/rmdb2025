@@ -41,4 +41,5 @@ class Context {
   char *data_send_;
   int *offset_;
   bool ellipsis_;
+  bool is_output{true};
 };

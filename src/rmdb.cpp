@@ -8,14 +8,19 @@ EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
+#include <atomic>
+#include <cstring>
+#include <fcntl.h>
+#include <iosfwd>
+#include <iostream>
 #include <netinet/in.h>
 #include <readline/history.h>
 #include <readline/readline.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <sstream>
+#include <string>
 #include <unistd.h>
-
-#include <atomic>
 
 #include "analyze/analyze.h"
 #include "errors.h"
@@ -24,6 +29,7 @@ See the Mulan PSL v2 for more details. */
 #include "optimizer/planner.h"
 #include "portal.h"
 #include "recovery/log_recovery.h"
+#include "system/sm_meta.h"
 #include "transaction/concurrency/lock_manager.h"
 #define SOCK_PORT 8765
 #define MAX_CONN_LIMIT 8
@@ -83,7 +89,133 @@ void dfs2(int &a, int i, char *data_recv) {
   memcpy(data_recv, te[i].data(), te[i].size());
   a = te[i].size();
 }
+
+void load_data(std::string data_send) {
+  std::stringstream stream(data_send);
+  std::string file_path, table_name; {
+    std::string tem;
+    stream >> tem;
+    stream >> file_path;
+    stream >> tem;
+    stream >> table_name;
+    table_name.pop_back();
+  }
+  TabMeta &table = sm_manager->db_.get_table(table_name);
+  auto &file_handle = sm_manager->fhs_[table_name];
+  std::ifstream file;
+  file.open(file_path);
+  if (!file.is_open()) {
+    std::cout << "current path:\n";
+    system("pwd");
+    std::cout << "load error\n";
+    return;
+  }
+  std::vector<std::vector<ColMeta>::iterator> col_its;
+  std::string line;
+  std::getline(file, line);
+  while (line.back() == '\r' || line.back() == '\n') line.pop_back();
+  line.push_back(',');
+  //解析line，去提取出来每一列对应的数据是原本table里的哪一列
+  {
+    // std::cout << "--------\n";
+    int pos = 0;
+    while (pos < line.size()) {
+      int r = line.find(',', pos);
+      //把[pos,r)之间的数据搞出来
+      std::string col_name = line.substr(pos, r - pos);
+      // std::cout << col_name << std::endl;
+      auto col_index = table.get_col(col_name);
+      col_its.push_back(col_index);
+      pos = r + 1;
+    }
+    // std::cout << "--------\n";
+
+  }
+  //然后遍历每一行，
+  while (std::getline(file, line)) {
+    while (line.back() == '\r' || line.back() == '\n') line.pop_back();
+    if (line.empty()) {
+      break;
+    }
+    line.push_back(',');
+    std::vector<Value> values;
+    int pos = 0;
+    int index = 0;
+    while (pos < line.size()) {
+      int r = line.find(',', pos);
+      //把[pos,r)之间的数据搞出来
+      Value val;
+      std::string tmp1;
+      tmp1 = line.substr(pos, r - pos);
+      switch (col_its[index]->type) {
+        case (ColType::TYPE_FLOAT): {
+          float tmp = std::atof(tmp1.data());
+          val.init_float(tmp);
+          break;
+        }
+        case (ColType::TYPE_INT): {
+          int tmp = std::atoi(tmp1.data());
+          val.init_int(tmp);
+          break;
+        }
+        case (ColType::TYPE_STRING): {
+          val.init_str(tmp1);
+          break;
+        }
+        default: {
+          assert(0);
+        }
+      }
+      values.push_back(val);
+      index++;
+      pos = r + 1;
+    }
+
+    //要把values写到一个Rmrecord里面
+
+    RmRecord rec(file_handle->get_file_hdr().record_size);
+    for (size_t i = 0; i < values.size(); i++) {
+      // continue;
+      auto col = *col_its[i];
+      auto &val = values[i];
+      if (col.type != val.type) {
+        if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
+          throw IncompatibleTypeError(coltype2str(col.type),
+                                      coltype2str(val.type));
+        }
+        if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
+        }
+        else {
+          throw IncompatibleTypeError(coltype2str(col.type),
+                                      coltype2str(val.type));
+        }
+      }
+
+      if (col.type != val.type) {
+        // val是整数，要把他转换成小数类型
+        Value tem;
+
+        tem.set_float(val.int_val);
+        tem.init_raw(sizeof(float));
+        memcpy(rec.data + col.offset, tem.raw->data, col.len);
+      }
+      else {
+        if (val.raw == nullptr) {
+          val.init_raw(col.len);
+        }
+        memcpy(rec.data + col.offset, val.raw->data, col.len);
+      }
+    }
+
+    file_handle->insert_record(rec.data, nullptr);
+
+  }
+}
+
 void *client_handler(void *sock_fd) {
+
+  bool is_output = true;
+
   int fd = *((int *)sock_fd);
   pthread_mutex_unlock(sockfd_mutex);
 
@@ -142,6 +274,26 @@ void *client_handler(void *sock_fd) {
       exit(1);
     }
 
+    if (strncmp(data_recv, "load", 4) == 0) {
+      load_data(data_recv);
+      memset(data_send, '\0', BUFFER_LENGTH);
+
+      if (write(fd, data_send, offset + 1) == -1) {
+        break;
+      }
+      continue;
+    }
+    //set output_file off
+    if (strncmp(data_recv, "set output_file off", 19) == 0) {
+      is_output = false;
+      memset(data_send, '\0', BUFFER_LENGTH);
+
+      if (write(fd, data_send, offset + 1) == -1) {
+        break;
+      }
+      continue;
+    }
+
     std::cout << "Read from client " << fd << ": " << data_recv << std::endl;
 
     memset(data_send, '\0', BUFFER_LENGTH);
@@ -150,6 +302,7 @@ void *client_handler(void *sock_fd) {
     // 开启事务，初始化系统所需的上下文信息（包括事务对象指针、锁管理器指针、日志管理器指针、存放结果的buffer、记录结果长度的变量）
     Context *context = new Context(lock_manager.get(), log_manager.get(),
                                    nullptr, data_send, &offset);
+    context->is_output = is_output;
     context->tx_manager_ = txn_manager.get();
     SetTransaction(&txn_id, context);
 
@@ -182,10 +335,12 @@ void *client_handler(void *sock_fd) {
           txn_manager->abort(context->txn_, log_manager.get());
           std::cout << e.GetInfo() << std::endl;
 
-          std::fstream outfile;
-          outfile.open("output.txt", std::ios::out | std::ios::app);
-          outfile << str;
-          outfile.close();
+          if (context->is_output) {
+            std::fstream outfile;
+            outfile.open("output.txt", std::ios::out | std::ios::app);
+            outfile << str;
+            outfile.close();
+          }
         } catch (RMDBError &e) {
           // 遇到异常，需要打印failure到output.txt文件中，并发异常信息返回给客户端
           std::cerr << e.what() << std::endl;
@@ -195,18 +350,23 @@ void *client_handler(void *sock_fd) {
           data_send[e.get_msg_len() + 1] = '\0';
           offset = e.get_msg_len() + 1;
 
-          // 将报错信息写入output.txt
-          std::fstream outfile;
-          outfile.open("output.txt", std::ios::out | std::ios::app);
-          outfile << "failure\n";
+          if (context->is_output) {
+
+            // 将报错信息写入output.txt
+            std::fstream outfile;
+            outfile.open("output.txt", std::ios::out | std::ios::app);
+            outfile << "failure\n";
           outfile.close();
+          }
         }
       }
     } else {
-      std::fstream outfile;
-      outfile.open("output.txt", std::ios::out | std::ios::app);
-      outfile << "failure\n";
-      outfile.close();
+      if (context->is_output) {
+        std::fstream outfile;
+        outfile.open("output.txt", std::ios::out | std::ios::app);
+        outfile << "failure\n";
+        outfile.close();
+      }
     }
     if (finish_analyze == false) {
       // std::fstream outfile;
@@ -230,8 +390,8 @@ void *client_handler(void *sock_fd) {
 
   // Clear
   std::cout << "Terminating current client_connection..." << std::endl;
-  close(fd);           // close a file descriptor.
-  pthread_exit(NULL);  // terminate calling thread!
+  close(fd); // close a file descriptor.
+  pthread_exit(NULL); // terminate calling thread!
 }
 
 void start_server() {
@@ -246,7 +406,7 @@ void start_server() {
   struct sockaddr_in s_addr_in{};
 
   // 初始化连接
-  sockfd_server = socket(AF_INET, SOCK_STREAM, 0);  // ipv4,TCP
+  sockfd_server = socket(AF_INET, SOCK_STREAM, 0); // ipv4,TCP
   assert(sockfd_server != -1);
   int val = 1;
   setsockopt(sockfd_server, SOL_SOCKET, SO_REUSEADDR, &val, sizeof(val));
@@ -286,22 +446,22 @@ void start_server() {
                         (socklen_t *)(&client_length));
     if (sockfd == -1) {
       std::cout << "Accept error!" << std::endl;
-      continue;  // ignore current socket ,continue while loop.
+      continue; // ignore current socket ,continue while loop.
     }
 
     // 和客户端建立连接，并开启一个线程负责处理客户端请求
     if (pthread_create(&thread_id, nullptr, &client_handler,
                        (void *)(&sockfd)) != 0) {
       std::cout << "Create thread fail!" << std::endl;
-      break;  // break while loop
+      break; // break while loop
     }
   }
 
   // Clear
   std::cout << " Try to close all client-connection.\n";
   int ret = shutdown(
-      sockfd_server,
-      SHUT_WR);  // shut down the all or part of a full-duplex connection.
+    sockfd_server,
+    SHUT_WR); // shut down the all or part of a full-duplex connection.
   if (ret == -1) {
     printf("%s\n", strerror(errno));
   }

@@ -1,3 +1,13 @@
 {
-    "C_Cpp.default.compilerPath": "/usr/bin/g++"
+    "C_Cpp.default.compilerPath": "/usr/bin/g++",
+    "clangd.arguments": [
+        "--background-index",
+        "--background-index-priority=low",
+        "--background-index-batch-size=5",
+        "--completion-style=detailed",
+        "--header-insertion=never",
+        "--clang-tidy",
+        "--memory-limit=8192",
+        "--cache-dir=/tmp/clangd_cache"
+    ],
 }

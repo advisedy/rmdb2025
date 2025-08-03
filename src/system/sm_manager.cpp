@@ -24,7 +24,7 @@ See the Mulan PSL v2 for more details. */
  * @return {bool} 返回是否为一个文件夹
  * @param {string&} db_name 数据库文件名称，与文件夹同名
  */
-bool SmManager::is_dir(const std::string& db_name) {
+bool SmManager::is_dir(const std::string &db_name) {
   struct stat st;
   return stat(db_name.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
@@ -33,27 +33,29 @@ bool SmManager::is_dir(const std::string& db_name) {
  * @description: 创建数据库，所有的数据库相关文件都放在数据库同名文件夹下
  * @param {string&} db_name 数据库名称
  */
-void SmManager::create_db(const std::string& db_name) {
+void SmManager::create_db(const std::string &db_name) {
   if (is_dir(db_name)) {
     throw DatabaseExistsError(db_name);
   }
   // 为数据库创建一个子目录
   std::string cmd = "mkdir " + db_name;
-  if (system(cmd.c_str()) < 0) {  // 创建一个名为db_name的目录
+  if (system(cmd.c_str()) < 0) {
+    // 创建一个名为db_name的目录
     throw UnixError();
   }
-  if (chdir(db_name.c_str()) < 0) {  // 进入名为db_name的目录
+  if (chdir(db_name.c_str()) < 0) {
+    // 进入名为db_name的目录
     throw UnixError();
   }
   // 创建系统目录
-  DbMeta* new_db = new DbMeta();
+  DbMeta *new_db = new DbMeta();
   new_db->name_ = db_name;
 
   // 注意，此处ofstream会在当前目录创建(如果没有此文件先创建)和打开一个名为DB_META_NAME的文件
   std::ofstream ofs(DB_META_NAME);
 
   // 将new_db中的信息，按照定义好的operator<<操作符，写入到ofs打开的DB_META_NAME文件中
-  ofs << *new_db;  // 注意：此处重载了操作符<<
+  ofs << *new_db; // 注意：此处重载了操作符<<
 
   delete new_db;
 
@@ -70,7 +72,7 @@ void SmManager::create_db(const std::string& db_name) {
  * @description: 删除数据库，同时需要清空相关文件以及数据库同名文件夹
  * @param {string&} db_name 数据库名称，与文件夹同名
  */
-void SmManager::drop_db(const std::string& db_name) {
+void SmManager::drop_db(const std::string &db_name) {
   if (!is_dir(db_name)) {
     throw DatabaseNotFoundError(db_name);
   }
@@ -85,7 +87,7 @@ void SmManager::drop_db(const std::string& db_name) {
  * 打开数据库，找到数据库对应的文件夹，并加载数据库元数据和相关文件
  * @param {string&} db_name 数据库名称，与文件夹同名
  */
-void SmManager::open_db(const std::string& db_name) {
+void SmManager::open_db(const std::string &db_name) {
   // db_.name_ = db_name;
 
   // 数据库不存在
@@ -106,11 +108,11 @@ void SmManager::open_db(const std::string& db_name) {
   if (ifs.fail()) {
     throw UnixError();
   }
-  ifs >> db_;  // 注意：此处重载了操作符>>
+  ifs >> db_; // 注意：此处重载了操作符>>
 
-  for (auto& [table_name, tab_meta] : db_.tabs_) {
+  for (auto &[table_name, tab_meta]: db_.tabs_) {
     fhs_[table_name] = rm_manager_->open_file(table_name);
-    for (auto& index : tab_meta.indexes) {
+    for (auto &index: tab_meta.indexes) {
       auto ix_name =
           get_ix_manager()->get_index_name(index.tab_name, index.cols);
       ihs_[ix_name] = ix_manager_->open_index(index.tab_name, index.cols);
@@ -135,12 +137,12 @@ void SmManager::close_db() {
   db_.name_.clear();
   db_.tabs_.clear();
 
-  for (auto& [_, file_handle] : fhs_) {
+  for (auto &[_, file_handle]: fhs_) {
     std::ignore = _;
     rm_manager_->close_file(file_handle.get());
   }
 
-  for (auto& [_, index_handle] : ihs_) {
+  for (auto &[_, index_handle]: ihs_) {
     std::ignore = _;
     ix_manager_->close_index(index_handle.get());
   }
@@ -158,53 +160,70 @@ void SmManager::close_db() {
  * 显示所有的表,通过测试需要将其结果写入到output.txt,详情看题目文档
  * @param {Context*} context
  */
-void SmManager::show_tables(Context* context) {
+void SmManager::show_tables(Context *context) {
   std::fstream outfile;
   // outfile.open("output.txt", std::ios::out | std::ios::app);
   //   std::cout << "*" << db_.name_ + "/output.txt*" << std::endl;
-  outfile.open("output.txt", std::ios::out | std::ios::app);
-  outfile << "| Tables |\n";
+  if (context->is_output) {
+    outfile.open("output.txt", std::ios::out | std::ios::app);
+    outfile << "| Tables |\n";
+  }
   RecordPrinter printer(1);
   printer.print_separator(context);
   printer.print_record({"Tables"}, context);
   printer.print_separator(context);
-  for (auto& entry : db_.tabs_) {
-    auto& tab = entry.second;
+  for (auto &entry: db_.tabs_) {
+    auto &tab = entry.second;
     printer.print_record({tab.name}, context);
-    outfile << "| " << tab.name << " |\n";
+    if (context->is_output) {
+      outfile << "| " << tab.name << " |\n";
+    }
   }
   printer.print_separator(context);
-  outfile.close();
+  if (context->is_output) {
+
+    outfile.close();
+  }
 }
 
-void SmManager::show_index(const std::string& tab_name, Context* context) {
+void SmManager::show_index(const std::string &tab_name, Context *context) {
   std::fstream outfile;
-  outfile.open("output.txt", std::ios::out | std::ios::app);
-  auto& table = db_.get_table(tab_name);
+  if (context->is_output) {
+    outfile.open("output.txt", std::ios::out | std::ios::app);
+  }
+  auto &table = db_.get_table(tab_name);
   RecordPrinter printer(3);
-  for (const auto& index : table.indexes) {
+  for (const auto &index: table.indexes) {
     std::vector<std::string> strs;
-    outfile
-        << "| " << tab_name
-        << " | unique | (";  // 不是我说，这里太弱智，括号后面多加一个空格，结果一直零分。
+    if (context->is_output) {
+      outfile
+          << "| " << tab_name
+          << " | unique | ("; // 不是我说，这里太弱智，括号后面多加一个空格，结果一直零分。
+    }
     strs.push_back(tab_name);
     strs.push_back("unique");
     std::string str;
     str += "(";
     for (int i = 0; i < index.col_num; i++) {
       if (i != 0) {
-        outfile << ",";
+        if (context->is_output) { outfile << ","; }
         str += ",";
       }
-      outfile << index.cols[i].name;
+      if (context->is_output) {
+        outfile << index.cols[i].name;
+      }
       str += index.cols[i].name;
     }
-    outfile << ") |\n";
+    if (context->is_output) {
+      outfile << ") |\n";
+    }
     str += ")";
     strs.push_back(str);
     printer.print_index(strs, context);
   }
-  outfile.close();
+  if (context->is_output) {
+    outfile.close();
+  }
 }
 
 /**
@@ -212,8 +231,8 @@ void SmManager::show_index(const std::string& tab_name, Context* context) {
  * @param {string&} tab_name 表名称
  * @param {Context*} context
  */
-void SmManager::desc_table(const std::string& tab_name, Context* context) {
-  TabMeta& tab = db_.get_table(tab_name);
+void SmManager::desc_table(const std::string &tab_name, Context *context) {
+  TabMeta &tab = db_.get_table(tab_name);
 
   std::vector<std::string> captions = {"Field", "Type", "Index"};
   RecordPrinter printer(captions.size());
@@ -222,7 +241,7 @@ void SmManager::desc_table(const std::string& tab_name, Context* context) {
   printer.print_record(captions, context);
   printer.print_separator(context);
   // Print fields
-  for (auto& col : tab.cols) {
+  for (auto &col: tab.cols) {
     std::vector<std::string> field_info = {col.name, coltype2str(col.type),
                                            col.index ? "YES" : "NO"};
     printer.print_record(field_info, context);
@@ -237,9 +256,9 @@ void SmManager::desc_table(const std::string& tab_name, Context* context) {
  * @param {vector<ColDef>&} col_defs 表的字段
  * @param {Context*} context
  */
-void SmManager::create_table(const std::string& tab_name,
-                             const std::vector<ColDef>& col_defs,
-                             Context* context) {
+void SmManager::create_table(const std::string &tab_name,
+                             const std::vector<ColDef> &col_defs,
+                             Context *context) {
   if (db_.is_table(tab_name)) {
     throw TableExistsError(tab_name);
   }
@@ -247,7 +266,7 @@ void SmManager::create_table(const std::string& tab_name,
   int curr_offset = 0;
   TabMeta tab;
   tab.name = tab_name;
-  for (auto& col_def : col_defs) {
+  for (auto &col_def: col_defs) {
     ColMeta col = {.tab_name = tab_name,
                    .name = col_def.name,
                    .type = col_def.type,
@@ -259,8 +278,8 @@ void SmManager::create_table(const std::string& tab_name,
   }
   // Create & open record file
   int record_size =
-      curr_offset;  // record_size就是col
-                    // meta所占的大小（表的元数据也是以记录的形式进行存储的）
+      curr_offset; // record_size就是col
+  // meta所占的大小（表的元数据也是以记录的形式进行存储的）
   rm_manager_->create_file(tab_name, record_size);
   db_.tabs_[tab_name] = tab;
   // fhs_[tab_name] = rm_manager_->open_file(tab_name);
@@ -274,17 +293,17 @@ void SmManager::create_table(const std::string& tab_name,
  * @param {string&} tab_name 表的名称
  * @param {Context*} context
  */
-void SmManager::drop_table(const std::string& tab_name, Context* context) {
+void SmManager::drop_table(const std::string &tab_name, Context *context) {
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
   // std::cout << "1\n";
   // 不知道为什么会报错该死的
-  auto& table = db_.get_table(tab_name);
-  for (auto& index : table.indexes) {
+  auto &table = db_.get_table(tab_name);
+  for (auto &index: table.indexes) {
     auto ix_manager = get_ix_manager();
     auto index_name = ix_manager->get_index_name(tab_name, index.cols);
-    auto& ih_ = ihs_.at(index_name);
+    auto &ih_ = ihs_.at(index_name);
     ix_manager_->close_index(ih_.get());
     ix_manager_->destroy_index(tab_name, index.cols);
     ihs_.erase(index_name);
@@ -292,7 +311,7 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
   table.indexes.clear();
   // std::cout << "2\n";
   if (fhs_.count(tab_name)) {
-    auto& filehandle = fhs_[tab_name];
+    auto &filehandle = fhs_[tab_name];
     // std::cout << "3\n";
     rm_manager_->close_file(filehandle.get());
     // std::cout << "4\n";
@@ -330,17 +349,17 @@ void SmManager::drop_table(const std::string& tab_name, Context* context) {
  * @param {vector<string>&} col_names 索引包含的字段名称
  * @param {Context*} context
  */
-void SmManager::create_index(const std::string& tab_name,
-                             const std::vector<std::string>& col_names,
-                             Context* context) {
+void SmManager::create_index(const std::string &tab_name,
+                             const std::vector<std::string> &col_names,
+                             Context *context) {
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
 
   int len = 0;
   std::vector<ColMeta> cols;
-  auto& table = db_.get_table(tab_name);
-  for (auto& name : col_names) {
+  auto &table = db_.get_table(tab_name);
+  for (auto &name: col_names) {
     cols.push_back(table.get_colmeta(name));
     len += cols.back().len;
   }
@@ -363,10 +382,10 @@ void SmManager::create_index(const std::string& tab_name,
   index_meta.col_tot_len = len;
 
   // B+树
-  auto& filehandle = fhs_[tab_name];
+  auto &filehandle = fhs_[tab_name];
   auto tree = ix_manager_->open_index(tab_name, cols);
 
-  char* key = new char[len];
+  char *key = new char[len];
   auto scan = std::make_unique<RmScan>(filehandle.get());
   for (; !scan->is_end(); scan->next()) {
     auto rid = scan->rid();
@@ -389,13 +408,13 @@ void SmManager::create_index(const std::string& tab_name,
  * @param {vector<string>&} col_names 索引包含的字段名称
  * @param {Context*} context
  */
-void SmManager::drop_index(const std::string& tab_name,
-                           const std::vector<std::string>& col_names,
-                           Context* context) {
+void SmManager::drop_index(const std::string &tab_name,
+                           const std::vector<std::string> &col_names,
+                           Context *context) {
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
-  auto& table = db_.get_table(tab_name);
+  auto &table = db_.get_table(tab_name);
   if (!table.is_index(col_names)) {
     throw IndexNotFoundError(tab_name, col_names);
   }
@@ -406,11 +425,10 @@ void SmManager::drop_index(const std::string& tab_name,
   ix_manager_->destroy_index(tab_name, col_names);
   table.indexes.erase(table.get_index_meta(col_names));
   ihs_.erase(ix_name);
-
 }
 
-bool cmp_vector(const std::vector<ColMeta>& v1,
-                const std::vector<ColMeta>& v2) {
+bool cmp_vector(const std::vector<ColMeta> &v1,
+                const std::vector<ColMeta> &v2) {
   if (v1.size() != v2.size()) {
     return false;
   }
@@ -431,8 +449,8 @@ bool cmp_vector(const std::vector<ColMeta>& v1,
  * @param {vector<ColMeta>&} 索引包含的字段元数据
  * @param {Context*} context
  */
-void SmManager::drop_index(const std::string& tab_name,
-                           const std::vector<ColMeta>& cols, Context* context) {
+void SmManager::drop_index(const std::string &tab_name,
+                           const std::vector<ColMeta> &cols, Context *context) {
   std::vector<std::string> col_names;
   for (auto col : cols) {
     col_names.push_back(col.name);
@@ -440,19 +458,20 @@ void SmManager::drop_index(const std::string& tab_name,
   drop_index(tab_name, col_names, context);
 }
 
-IxIndexHandle* SmManager::get_index_handle(const std::string& tab_name,
-                                           const std::vector<ColMeta>& cols) {
+IxIndexHandle *SmManager::get_index_handle(const std::string &tab_name,
+                                           const std::vector<ColMeta> &cols) {
   std::string ix_name = ix_manager_->get_index_name(tab_name, cols);
-  auto* tree = ihs_.at(ix_name).get();
+  auto *tree = ihs_.at(ix_name).get();
   return tree;
 }
 
-IxIndexHandle* SmManager::get_index_handle(const IndexMeta& index) {
+IxIndexHandle *SmManager::get_index_handle(const IndexMeta &index) {
   // std::string name = index.tab_name;
   return get_index_handle(index.tab_name, index.cols);
 }
 
-// void SmManager::redo_index(const std::string &tab_name, TabMeta &table_meta, const std::vector<std::string> &col_names,
+// void SmManager::redo_index(const std::string &tab_name, TabMeta &table_meta,
+// const std::vector<std::string> &col_names,
 //                            const IndexMeta &index, Context *context) {
 //   std::string index_name = ix_manager_->get_index_name(index);
 //   ix_manager_->close_index(ihs_[index_name].get());
@@ -466,14 +485,14 @@ IxIndexHandle* SmManager::get_index_handle(const IndexMeta& index) {
 //     total_len += col_metas.back().len;
 //   }
 //
-//   // auto ix_name = std::move(ix_manager_->get_index_name(tab_name, col_names));
-//   ix_manager_->create_index(index_name, col_metas);
-//   auto &&ih = ix_manager_->open_index(index_name);
-//   auto &&fh = fhs_[tab_name];
+//   // auto ix_name = std::move(ix_manager_->get_index_name(tab_name,
+//   col_names)); ix_manager_->create_index(index_name, col_metas); auto &&ih =
+//   ix_manager_->open_index(index_name); auto &&fh = fhs_[tab_name];
 //
 //   int offset = 0;
 //   char *key = new char[total_len];
-//   for (auto &&scan = std::make_unique<RmScan>(fh.get()); !scan->is_end(); scan->next()) {
+//   for (auto &&scan = std::make_unique<RmScan>(fh.get()); !scan->is_end();
+//   scan->next()) {
 //     auto &&rid = scan->rid();
 //     auto &&record = fh->get_record(rid, context);
 //     offset = 0;
