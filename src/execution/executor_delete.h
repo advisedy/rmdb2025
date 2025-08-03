@@ -121,6 +121,8 @@ class DeleteExecutor : public AbstractExecutor {
       // }
 
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
+      fh_->  delete_record(rid, context_);
+
       LU::solve_delete(context_, tab_name_, rid, *record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
