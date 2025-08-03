@@ -164,22 +164,22 @@ class UpdateExecutor : public AbstractExecutor {
       apply(new_record.get());
 
       // 检测key是否已经存在
-      for (size_t i = 0; i < tab_.indexes.size(); i++) {
-        IndexMeta index = tab_.indexes[i];
-        auto *tree = sm_manager_->get_index_handle(index);
-        int len = index.col_tot_len;
-        char *key = new char[len];
-        SV::set_value(key, new_record.get(), index);
-        Rid new_rid;
-        bool res = tree->have_key(key, new_rid, nullptr);
-        // bool res = tree->have_key(key, new_rid, context_->txn_);
-
-        if (res && (new_rid != rid)) {
-          delete[] key;
-          throw InternalError("update error");
-        }
-        delete[] key;
-      }
+      // for (size_t i = 0; i < tab_.indexes.size(); i++) {
+      //   IndexMeta index = tab_.indexes[i];
+      //   auto *tree = sm_manager_->get_index_handle(index);
+      //   int len = index.col_tot_len;
+      //   char *key = new char[len];
+      //   SV::set_value(key, new_record.get(), index);
+      //   Rid new_rid;
+      //   bool res = tree->have_key(key, new_rid, nullptr);
+      //   // bool res = tree->have_key(key, new_rid, context_->txn_);
+      //
+      //   if (res && (new_rid != rid)) {
+      //     delete[] key;
+      //     throw InternalError("update error");
+      //   }
+      //   delete[] key;
+      // }
       // auto queue =
       //     context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
       // auto &checktor = context_->lock_mgr_->deadlock_detector_;
@@ -247,26 +247,26 @@ class UpdateExecutor : public AbstractExecutor {
       auto res = context_->tx_manager_->get_contact_write_gap(
           context_->txn_->get_transaction_id());
 
-      // // 检查delete冲突
-      // for (auto one : res.del_conds_) {
-      //   if (EC::compareConds(record.get(), tab_.cols, one)) {
-      //     throw TransactionAbortException(context_->txn_->get_transaction_id(),
-      //                                     AbortReason::UPGRADE_CONFLICT);
-      //   }
-      // }
-      // // 检查insert冲突
-      // for (auto &[table, record] : res.insert_values_) {
-      //   for (auto one_cond : conds_) {
-      //     if (EC::compareConds(&record, table.cols, one_cond)) {
-      //       throw TransactionAbortException(
-      //           context_->txn_->get_transaction_id(),
-      //           AbortReason::UPGRADE_CONFLICT);
-      //     }
-      //   }
-      // }
+      // 检查delete冲突
+      for (auto one: res.del_conds_) {
+        if (EC::compareConds(record.get(), tab_.cols, one)) {
+          throw TransactionAbortException(context_->txn_->get_transaction_id(),
+                                          AbortReason::UPGRADE_CONFLICT);
+        }
+      }
+      // 检查insert冲突
+      for (auto &[table, record]: res.insert_values_) {
+        for (auto one_cond: conds_) {
+          if (EC::compareConds(&record, table.cols, one_cond)) {
+            throw TransactionAbortException(
+              context_->txn_->get_transaction_id(),
+              AbortReason::UPGRADE_CONFLICT);
+          }
+        }
+      }
 
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
-      fh_->update_record(rid, new_record->data, context_);
+      // fh_->update_record(rid, new_record->data, context_);
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
@@ -283,7 +283,7 @@ class UpdateExecutor : public AbstractExecutor {
         char *new_key = new char[len];
         SV::set_value(key, record.get(), index);
         SV::set_value(new_key, new_record.get(), index);
-        tree->delete_entry(key, nullptr);
+        // tree->delete_entry(key, nullptr);
         tree->insert_entry(new_key, rid, nullptr);
         // tree->delete_entry(key, context_->txn_);
         // tree->insert_entry(new_key, rid, context_->txn_);

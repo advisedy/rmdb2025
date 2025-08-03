@@ -84,44 +84,22 @@ class DeleteExecutor : public AbstractExecutor {
                                         AbortReason::UPGRADE_CONFLICT};
       }
 
-      // // 检查dml之间的冲突
-      // auto version_link_opt =
-      //     context_->tx_manager_->GetVersionLink(tab_name_, rid);
-      // if ((version_link_opt.has_value() &&
-      //      version_link_opt->prev_.prev_txn_ !=
-      //          context_->txn_->get_transaction_id()) ||
-      //     (!version_link_opt.has_value())) {
-      //   // 检查insert冲突
-      //   // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
-      //   for (int i = 0; i < context_->tx_manager_->insert_values_.size();
-      //   i++) {
-      //     auto &[table, record] = context_->tx_manager_->insert_values_[i];
-      //     if (table.name != tab_name_) continue;
-      //     for (auto one_cond : conds_) {
-      //       if (EC::compareConds(&record, table.cols, one_cond)) {
-      //         throw TransactionAbortException(
-      //             context_->txn_->get_transaction_id(),
-      //             AbortReason::UPGRADE_CONFLICT);
-      //       }
-      //     }
-      //   }
-      // }
 
       auto res = context_->tx_manager_->get_contact_write_gap(
           context_->txn_->get_transaction_id());
-      // // 检查insert冲突
-      // for (auto &[table, record] : res.insert_values_) {
-      //   for (auto one_cond : conds_) {
-      //     if (EC::compareConds(&record, table.cols, one_cond)) {
-      //       throw TransactionAbortException(
-      //           context_->txn_->get_transaction_id(),
-      //           AbortReason::UPGRADE_CONFLICT);
-      //     }
-      //   }
-      // }
+      // 检查insert冲突
+      for (auto &[table, record]: res.insert_values_) {
+        for (auto one_cond: conds_) {
+          if (EC::compareConds(&record, table.cols, one_cond)) {
+            throw TransactionAbortException(
+              context_->txn_->get_transaction_id(),
+              AbortReason::UPGRADE_CONFLICT);
+          }
+        }
+      }
 
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
-      fh_->  delete_record(rid, context_);
+      // fh_->delete_record(rid, context_);
 
       LU::solve_delete(context_, tab_name_, rid, *record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
@@ -133,7 +111,7 @@ class DeleteExecutor : public AbstractExecutor {
         char *key = new char[len];
         SV::set_value(key, record.get(), index);
         // tree->delete_entry(key, context_->txn_);
-        tree->delete_entry(key, context_->txn_);
+        // tree->delete_entry(key, context_->txn_);
 
         delete[] key;
       }

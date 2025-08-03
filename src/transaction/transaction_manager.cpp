@@ -585,7 +585,7 @@ auto TransactionManager::MVCCGetOKRecord(Context *context,
                                          const std::string &tab_name,
                                          const Rid &rid, RmRecord record)
     -> std::unique_ptr<RmRecord> {
-  return std::make_unique<RmRecord>(record);
+  // return std::make_unique<RmRecord>(record);
 
   auto version_link_opt = GetVersionLink(tab_name, rid);
   if (!version_link_opt.has_value()) {
@@ -788,7 +788,7 @@ TransactionManager::GetVersionLink(const std::string &tab_name, Rid rid) {
 auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid,
                                            const std::string &tab_name)
     -> bool {
-  return false;
+  // return false;
 
   auto version_link_opt = GetVersionLink(tab_name, rid);
   if (!version_link_opt.has_value()) {

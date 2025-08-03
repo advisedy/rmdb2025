@@ -49,8 +49,13 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序">
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_delete.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_delete.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_insert.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_insert.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/execution/executor_update.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_update.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -368,7 +373,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:test:lock_manager 修改函数" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug 2.0 上了读锁" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug 3.0 上了读锁" />
@@ -393,7 +397,8 @@
     <MESSAGE value="load：test：5.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数" />
     <MESSAGE value="load：test：6.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁" />
     <MESSAGE value="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序" />
-    <option name="LAST_COMMIT_MESSAGE" value="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序" />
+    <MESSAGE value="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
