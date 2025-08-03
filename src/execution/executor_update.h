@@ -164,38 +164,37 @@ class UpdateExecutor : public AbstractExecutor {
       apply(new_record.get());
 
       // 检测key是否已经存在
-      // for (size_t i = 0; i < tab_.indexes.size(); i++) {
-      //   IndexMeta index = tab_.indexes[i];
-      //   auto *tree = sm_manager_->get_index_handle(index);
-      //   int len = index.col_tot_len;
-      //   char *key = new char[len];
-      //
-      //   SV::set_value(key, new_record.get(), index);
-      //   Rid new_rid;
-      //   bool res = tree->have_key(key, new_rid, nullptr);
-      //   // bool res = tree->have_key(key, new_rid, context_->txn_);
-      //
-      //   if (res && (new_rid != rid)) {
-      //     delete[] key;
-      //     throw InternalError("update error");
-      //   }
-      //   delete[] key;
-      // }
+      for (size_t i = 0; i < tab_.indexes.size(); i++) {
+        IndexMeta index = tab_.indexes[i];
+        auto *tree = sm_manager_->get_index_handle(index);
+        int len = index.col_tot_len;
+        char *key = new char[len];
+        SV::set_value(key, new_record.get(), index);
+        Rid new_rid;
+        bool res = tree->have_key(key, new_rid, nullptr);
+        // bool res = tree->have_key(key, new_rid, context_->txn_);
 
-      // for (auto &index : tab_.indexes) {
-      //   auto *tree = sm_manager_->get_index_handle(index);
-      //   int len = index.col_tot_len;
-      //   char *key = new char[len];
-      //   char *new_key = new char[len];
-      //   SV::set_value(key, record.get(), index);
-      //   SV::set_value(new_key, new_record.get(), index);
-      //   tree->delete_entry(key, nullptr);
-      //   tree->insert_entry(new_key, rid, nullptr);
-      //   // tree->delete_entry(key, context_->txn_);
-      //   // tree->insert_entry(new_key, rid, context_->txn_);
-      //   delete[] key;
-      //   delete[] new_key;
-      // }
+        if (res && (new_rid != rid)) {
+          delete[] key;
+          throw InternalError("update error");
+        }
+        delete[] key;
+      }
+
+      for (auto &index: tab_.indexes) {
+        auto *tree = sm_manager_->get_index_handle(index);
+        int len = index.col_tot_len;
+        char *key = new char[len];
+        char *new_key = new char[len];
+        SV::set_value(key, record.get(), index);
+        SV::set_value(new_key, new_record.get(), index);
+        tree->delete_entry(key, nullptr);
+        tree->insert_entry(new_key, rid, nullptr);
+        // tree->delete_entry(key, context_->txn_);
+        // tree->insert_entry(new_key, rid, context_->txn_);
+        delete[] key;
+        delete[] new_key;
+      }
 
       // auto queue =
       //     context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);

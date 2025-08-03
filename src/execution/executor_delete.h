@@ -42,19 +42,17 @@ class DeleteExecutor : public AbstractExecutor {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
 
-      // for (size_t i = 0; i < tab_.indexes.size(); i++) {
-      //   IndexMeta index = tab_.indexes[i];
-      //   auto *tree = sm_manager_->get_index_handle(index);
-      //
-      //   int len = index.col_tot_len;
-      //   char *key = new char[len];
-      //   SV::set_value(key, record.get(), index);
-      //
-      //   // tree->delete_entry(key, context_->txn_);
-      //   tree->delete_entry(key, context_->txn_);
-      //
-      //   delete[] key;
-      // }
+      for (size_t i = 0; i < tab_.indexes.size(); i++) {
+        IndexMeta index = tab_.indexes[i];
+        auto *tree = sm_manager_->get_index_handle(index);
+   int len = index.col_tot_len;
+        char *key = new char[len];
+        SV::set_value(key, record.get(), index);
+   // tree->delete_entry(key, context_->txn_);
+        tree->delete_entry(key, context_->txn_);
+
+        delete[] key;
+      }
 
       // fh_->  delete_record(rid, context_);
 
