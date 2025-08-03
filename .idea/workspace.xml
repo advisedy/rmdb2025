@@ -6,6 +6,7 @@
   <component name="BackendCodeEditorMiscSettings">
     <option name="/Default/Environment/Hierarchy/GeneratedFilesCacheKey/Timestamp/@EntryValue" value="59" type="long" />
     <option name="/Default/Housekeeping/GlobalSettingsUpgraded/IsUpgraded/@EntryValue" value="true" type="bool" />
+    <option name="/Default/Housekeeping/LiveTemplatesHousekeeping/HotspotSessionHintIsShown/@EntryValue" value="true" type="bool" />
   </component>
   <component name="CMakePresetLoader">{
   &quot;useNewFormat&quot;: true
@@ -48,10 +49,7 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：3.0 把之前的注释掉的索引加回来">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/executor_delete.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_delete.h" afterDir="false" />
-    </list>
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：4.0 暂时先去掉冲突抛的异常来测试索引" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -303,27 +301,27 @@
       </method>
     </configuration>
     <list>
+      <item itemvalue="CMake 应用程序.analyze" />
+      <item itemvalue="CMake 应用程序.b_plus_tree_insert_test" />
+      <item itemvalue="CMake 应用程序.execution" />
       <item itemvalue="CMake 应用程序.gmock" />
       <item itemvalue="CMake 应用程序.gmock_main" />
       <item itemvalue="CMake 应用程序.gtest" />
       <item itemvalue="CMake 应用程序.gtest_main" />
-      <item itemvalue="CMake 应用程序.b_plus_tree_insert_test" />
-      <item itemvalue="CMake 应用程序.rmdb" />
-      <item itemvalue="CMake 应用程序.unit_test" />
-      <item itemvalue="CMake 应用程序.analyze" />
-      <item itemvalue="CMake 应用程序.execution" />
       <item itemvalue="CMake 应用程序.index" />
-      <item itemvalue="CMake 应用程序.planner" />
+      <item itemvalue="CMake 应用程序.lru_replacer" />
       <item itemvalue="CMake 应用程序.parser" />
-      <item itemvalue="CMake 应用程序.test_parser" />
+      <item itemvalue="CMake 应用程序.planner" />
       <item itemvalue="CMake 应用程序.record" />
       <item itemvalue="CMake 应用程序.records" />
       <item itemvalue="CMake 应用程序.recovery" />
       <item itemvalue="CMake 应用程序.recoverys" />
-      <item itemvalue="CMake 应用程序.lru_replacer" />
+      <item itemvalue="CMake 应用程序.rmdb" />
       <item itemvalue="CMake 应用程序.storage" />
       <item itemvalue="CMake 应用程序.system" />
+      <item itemvalue="CMake 应用程序.test_parser" />
       <item itemvalue="CMake 应用程序.transaction" />
+      <item itemvalue="CMake 应用程序.unit_test" />
     </list>
   </component>
   <component name="TaskManager">
@@ -368,7 +366,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:test:修复了insert的bug，要先插入再lock 2.0" />
     <MESSAGE value="MVCC:test:修复了insert的bug，要先插入再lock 3.0" />
     <MESSAGE value="MVCC:test:lock_manager 1.0" />
     <MESSAGE value="MVCC:test:lock_manager 2.0 取消异常，测试" />
@@ -393,7 +390,8 @@
     <MESSAGE value="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)" />
     <MESSAGE value="load：test：2.0 添加了set output_file off命令" />
     <MESSAGE value="load：test：3.0 把之前的注释掉的索引加回来" />
-    <option name="LAST_COMMIT_MESSAGE" value="load：test：3.0 把之前的注释掉的索引加回来" />
+    <MESSAGE value="load：test：4.0 暂时先去掉冲突抛的异常来测试索引" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：4.0 暂时先去掉冲突抛的异常来测试索引" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
