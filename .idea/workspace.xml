@@ -49,7 +49,9 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：6.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁" />
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序">
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_update.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_update.h" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -366,7 +368,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:test:lock_manager 2.0 取消异常，测试" />
     <MESSAGE value="MVCC:test:lock_manager 修改函数" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug 2.0 上了读锁" />
@@ -391,7 +392,8 @@
     <MESSAGE value="load：test：4.0 暂时先去掉冲突抛的异常来测试索引" />
     <MESSAGE value="load：test：5.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数" />
     <MESSAGE value="load：test：6.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁" />
-    <option name="LAST_COMMIT_MESSAGE" value="load：test：6.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁" />
+    <MESSAGE value="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -433,7 +435,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_update.h</url>
-          <line>296</line>
+          <line>295</line>
           <option name="timeStamp" value="14" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">

@@ -180,7 +180,7 @@ class UpdateExecutor : public AbstractExecutor {
         }
         delete[] key;
       }
-  // auto queue =
+      // auto queue =
       //     context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
       // auto &checktor = context_->lock_mgr_->deadlock_detector_;
       // for (auto one : queue) {
