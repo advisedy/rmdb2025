@@ -48,61 +48,9 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)">
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/analyze.h.6A2B91D264F84697.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/analyze.h.6A2B91D264F84697.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/bitmap.h.D4097264B13377BB.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/bitmap.h.D4097264B13377BB.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/buffer_pool_manager.h.A7B2A5044FF3C413.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/buffer_pool_manager.h.A7B2A5044FF3C413.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/common.h.1CE5C1C73744A962.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/common.h.1CE5C1C73744A962.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/context.h.253D72E99DD9E181.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/context.h.253D72E99DD9E181.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/exception.h.48470F5DECBE9B23.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/exception.h.48470F5DECBE9B23.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/execution_defs.h.99B6F63E1FE0EF90.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/execution_defs.h.99B6F63E1FE0EF90.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/execution_manager.h.7D1C5E625C9E1E15.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/execution_manager.h.7D1C5E625C9E1E15.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_abstract.h.6788608F1777CE0D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_abstract.h.6788608F1777CE0D.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_cond_help.h.7925BECA774FF49D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_cond_help.h.7925BECA774FF49D.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_delete.h.38857CAC255551B9.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_delete.h.38857CAC255551B9.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_index_scan.h.3CC7CFC15DD3E461.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_index_scan.h.3CC7CFC15DD3E461.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_insert.h.C5F865840E9AE19D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_insert.h.C5F865840E9AE19D.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_nestedloop_join.h.2541C2114AEE8364.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_nestedloop_join.h.2541C2114AEE8364.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_projection.h.CAD690045AB67FA1.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_projection.h.CAD690045AB67FA1.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_seq_scan.h.BC4120F6C953B41B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_seq_scan.h.BC4120F6C953B41B.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_update.h.B3C7E2F951689804.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_update.h.B3C7E2F951689804.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix.h.EA7F246FD0AB5E03.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix.h.EA7F246FD0AB5E03.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_defs.h.F7956DC0C90E619E.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_defs.h.F7956DC0C90E619E.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_index_handle.h.68CC5A73C372265B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_index_handle.h.68CC5A73C372265B.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_manager.h.CC40967A06989716.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_manager.h.CC40967A06989716.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_scan.h.C16BDBAABD3001EA.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_scan.h.C16BDBAABD3001EA.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/lock_manager.h.058551F49027CD4B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/lock_manager.h.058551F49027CD4B.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/log_defs.h.C9CCCEF9BE6B7E73.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/log_defs.h.C9CCCEF9BE6B7E73.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/log_manager.h.D3414455956DDB9D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/log_manager.h.D3414455956DDB9D.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/lru_replacer.h.BE5790EE67787881.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/lru_replacer.h.BE5790EE67787881.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/page.h.9CB8F6483FE14BAD.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/page.h.9CB8F6483FE14BAD.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/plan.h.6CF1177BFE25D93A.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/plan.h.6CF1177BFE25D93A.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/planner.cpp.6ADF4A5910D4E56B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/planner.cpp.6ADF4A5910D4E56B.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/planner.h.CDC6068209B008E0.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/planner.h.CDC6068209B008E0.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/record_printer.h.67782F07967B19EC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/record_printer.h.67782F07967B19EC.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/replacer.h.131758E6E8DA0BF3.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/replacer.h.131758E6E8DA0BF3.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm.h.72C5716E259640C3.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm.h.72C5716E259640C3.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_defs.h.E867588E7F0A2E78.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_defs.h.E867588E7F0A2E78.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_file_handle.h.E378ABD6B5A09964.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_file_handle.h.E378ABD6B5A09964.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_manager.h.8DDDD596FA43BB1D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_manager.h.8DDDD596FA43BB1D.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rm_scan.h.95C00EAC3651181E.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rm_scan.h.95C00EAC3651181E.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rwlatch.h.9E3588A6FC13721F.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rwlatch.h.9E3588A6FC13721F.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm.h.A4C4263EA4B23E56.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm.h.A4C4263EA4B23E56.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_defs.h.675FB0CF2688F131.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_defs.h.675FB0CF2688F131.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_manager.h.660DBAC3AE1BBA12.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_manager.h.660DBAC3AE1BBA12.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_meta.h.6D0E2B3704A14CFE.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_meta.h.6D0E2B3704A14CFE.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/transaction.h.E1DC593882417A91.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/transaction.h.E1DC593882417A91.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.h.34582FABE4DBB999.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.h.34582FABE4DBB999.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/txn_defs.h.55F1E8A13836D7C2.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/txn_defs.h.55F1E8A13836D7C2.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/watermark.h.803B4E77459EB4AC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/watermark.h.803B4E77459EB4AC.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/editor.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/editor.xml" afterDir="false" />
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：3.0 把之前的注释掉的索引加回来">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.vscode/settings.json" beforeDir="false" afterPath="$PROJECT_DIR$/.vscode/settings.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/common/context.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/common/context.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/execution_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/execution_manager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rmdb.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/rmdb.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/system/sm_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/system/sm_manager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/test.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_delete.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_delete.h" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -420,8 +368,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:test:测试新等老 1.0" />
-    <MESSAGE value="MVCC:test:修复了insert的bug，要先插入再lock 1.0" />
     <MESSAGE value="MVCC:test:修复了insert的bug，要先插入再lock 2.0" />
     <MESSAGE value="MVCC:test:修复了insert的bug，要先插入再lock 3.0" />
     <MESSAGE value="MVCC:test:lock_manager 1.0" />
@@ -445,7 +391,9 @@
     <MESSAGE value="MVCC:test:加了死锁检测器 (last: 18.40)" />
     <MESSAGE value="MVCC:test:加了死锁检测器之后取消了行级锁的throw (last: 18.40)" />
     <MESSAGE value="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)" />
-    <option name="LAST_COMMIT_MESSAGE" value="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)" />
+    <MESSAGE value="load：test：2.0 添加了set output_file off命令" />
+    <MESSAGE value="load：test：3.0 把之前的注释掉的索引加回来" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：3.0 把之前的注释掉的索引加回来" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -487,7 +435,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_update.h</url>
-          <line>297</line>
+          <line>296</line>
           <option name="timeStamp" value="14" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
