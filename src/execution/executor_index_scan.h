@@ -18,19 +18,18 @@ Mulan PSL v2 for more details. */
 #include "system/sm.h"
 
 class IndexScanExecutor : public AbstractExecutor {
- private:
-  std::string tab_name_;          // 表名称
-  TabMeta tab_;                   // 表的元数据
-  std::vector<Condition> conds_;  // 扫描条件
+private:
+  std::string tab_name_;         // 表名称
+  TabMeta tab_;                  // 表的元数据
+  std::vector<Condition> conds_; // 扫描条件
   std::vector<Condition> conds2_;
-  RmFileHandle *fh_;                  // 表的数据文件句柄
-  std::vector<ColMeta> cols_;         // 需要读取的字段
-  size_t len_;                        // 选取出来的一条记录的长度
-  std::vector<Condition> fed_conds_;  // 扫描条件，和conds_字段相同
+  RmFileHandle *fh_;                 // 表的数据文件句柄
+  std::vector<ColMeta> cols_;        // 需要读取的字段
+  size_t len_;                       // 选取出来的一条记录的长度
+  std::vector<Condition> fed_conds_; // 扫描条件，和conds_字段相同
 
-  std::vector<std::string>
-      index_col_names_;   // index scan涉及到的索引包含的字段
-  IndexMeta index_meta_;  // index scan涉及到的索引元数据
+  std::vector<std::string> index_col_names_; // index scan涉及到的索引包含的字段
+  IndexMeta index_meta_; // index scan涉及到的索引元数据
 
   Rid rid_;
   std::unique_ptr<RecScan> scan_;
@@ -39,7 +38,7 @@ class IndexScanExecutor : public AbstractExecutor {
 
   std::unique_ptr<RmRecord> now_record_;
 
- public:
+public:
   IndexScanExecutor(SmManager *sm_manager, std::string tab_name,
                     std::vector<Condition> conds,
                     std::vector<std::string> index_col_names,
@@ -136,61 +135,61 @@ class IndexScanExecutor : public AbstractExecutor {
     } else {
       int pos = conds2_.size() - 1;
       switch (conds2_.back().op) {
-        case OP_EQ:
-          pos += 1;
-          set_min(key, pos);
-          lower = tree->lower_bound(key);
-          set_max(key, pos);
-          upper = tree->upper_bound(key);
-          break;
-        case OP_GE:
-          set_min(key, pos + 1);
-          lower = tree->lower_bound(key);
-          //   if (pos > 0) {
-          set_max(key, pos);
-          upper = tree->upper_bound(key);
-          //   }
-          break;
-        case OP_GT:
-          set_max(key, pos + 1);
-          lower = tree->lower_bound(key);
-          //   if (pos > 0) {
-          set_max(key, pos);
-          upper = tree->upper_bound(key);
-          //   }
-          break;
-        case OP_LE:
-          //   set_max(key, pos + 1);
-          //   upper = tree->upper_bound(key);
-          //   if (pos > 0) {
-          //   set_min(key, pos);
-          //   lower = tree->lower_bound(key);
-          //   }
-          //   if (pos - 1 >= 0) {
-          set_min(key, pos);
-          lower = tree->lower_bound(key);
-          //   }
-          set_max(key, pos + 1);
-          upper = tree->upper_bound(key);
-          break;
-        case OP_LT:
+      case OP_EQ:
+        pos += 1;
+        set_min(key, pos);
+        lower = tree->lower_bound(key);
+        set_max(key, pos);
+        upper = tree->upper_bound(key);
+        break;
+      case OP_GE:
+        set_min(key, pos + 1);
+        lower = tree->lower_bound(key);
+        //   if (pos > 0) {
+        set_max(key, pos);
+        upper = tree->upper_bound(key);
+        //   }
+        break;
+      case OP_GT:
+        set_max(key, pos + 1);
+        lower = tree->lower_bound(key);
+        //   if (pos > 0) {
+        set_max(key, pos);
+        upper = tree->upper_bound(key);
+        //   }
+        break;
+      case OP_LE:
+        //   set_max(key, pos + 1);
+        //   upper = tree->upper_bound(key);
+        //   if (pos > 0) {
+        //   set_min(key, pos);
+        //   lower = tree->lower_bound(key);
+        //   }
+        //   if (pos - 1 >= 0) {
+        set_min(key, pos);
+        lower = tree->lower_bound(key);
+        //   }
+        set_max(key, pos + 1);
+        upper = tree->upper_bound(key);
+        break;
+      case OP_LT:
 
-          //   set_min(key, pos + 1);
-          //   upper = tree->lower_bound(key);
-          //   if (pos > 0) {
-          //   set_min(key, pos);
-          //   lower = tree->lower_bound(key);
-          //   }
-          //   if (pos - 1 >= 0) {
-          set_min(key, pos);
-          lower = tree->lower_bound(key);
-          //   }
-          set_min(key, pos + 1);
-          upper = tree->upper_bound(key);
-          break;
-        default:
-          assert(0);
-          break;
+        //   set_min(key, pos + 1);
+        //   upper = tree->lower_bound(key);
+        //   if (pos > 0) {
+        //   set_min(key, pos);
+        //   lower = tree->lower_bound(key);
+        //   }
+        //   if (pos - 1 >= 0) {
+        set_min(key, pos);
+        lower = tree->lower_bound(key);
+        //   }
+        set_min(key, pos + 1);
+        upper = tree->upper_bound(key);
+        break;
+      default:
+        assert(0);
+        break;
       }
     }
 
@@ -201,7 +200,11 @@ class IndexScanExecutor : public AbstractExecutor {
 
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
-      now_record_ = fh_->get_record(rid_, context_);
+      auto record = fh_->get_record(rid_, context_);
+      now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
+                                                           rid_, *record);
+      if (now_record_ == nullptr)
+        continue;
       if (EC::compareConds(now_record_.get(), cols_, conds_)) {
         break;
       }
@@ -215,7 +218,11 @@ class IndexScanExecutor : public AbstractExecutor {
     scan_->next();
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
-      now_record_ = fh_->get_record(rid_, context_);
+      auto record = fh_->get_record(rid_, context_);
+      now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
+                                                           rid_, *record);
+      if (now_record_ == nullptr)
+        continue;
       if (EC::compareConds(now_record_.get(), cols_, conds_)) {
         break;
       }
