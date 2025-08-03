@@ -180,23 +180,7 @@ class UpdateExecutor : public AbstractExecutor {
         }
         delete[] key;
       }
-
-      for (auto &index: tab_.indexes) {
-        auto *tree = sm_manager_->get_index_handle(index);
-        int len = index.col_tot_len;
-        char *key = new char[len];
-        char *new_key = new char[len];
-        SV::set_value(key, record.get(), index);
-        SV::set_value(new_key, new_record.get(), index);
-        tree->delete_entry(key, nullptr);
-        tree->insert_entry(new_key, rid, nullptr);
-        // tree->delete_entry(key, context_->txn_);
-        // tree->insert_entry(new_key, rid, context_->txn_);
-        delete[] key;
-        delete[] new_key;
-      }
-
-      // auto queue =
+  // auto queue =
       //     context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
       // auto &checktor = context_->lock_mgr_->deadlock_detector_;
       // for (auto one : queue) {
@@ -290,6 +274,21 @@ class UpdateExecutor : public AbstractExecutor {
         //   context_->tx_manager_->update_conds_.push_back(one);
         tx_manager->add_update_write_in_gap(
             context_->txn_->get_transaction_id(), one);
+      }
+
+      for (auto &index: tab_.indexes) {
+        auto *tree = sm_manager_->get_index_handle(index);
+        int len = index.col_tot_len;
+        char *key = new char[len];
+        char *new_key = new char[len];
+        SV::set_value(key, record.get(), index);
+        SV::set_value(new_key, new_record.get(), index);
+        tree->delete_entry(key, nullptr);
+        tree->insert_entry(new_key, rid, nullptr);
+        // tree->delete_entry(key, context_->txn_);
+        // tree->insert_entry(new_key, rid, context_->txn_);
+        delete[] key;
+        delete[] new_key;
       }
 
       tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *new_record,
