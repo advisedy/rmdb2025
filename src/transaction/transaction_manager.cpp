@@ -255,7 +255,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
       case WType::INSERT_TUPLE: {
         file_handle->delete_record(rid, context);
 
-        for (auto index: table.indexes) {
+        for (auto index : table.indexes) {
           std::string ix_name =
               sm_manager_->get_ix_manager()->get_index_name(index);
           char *key = new char[index.col_tot_len];
@@ -277,7 +277,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
       case WType::DELETE_TUPLE: {
         // file_handle->insert_record(rid, record.data);
 
-        for (auto index: table.indexes) {
+        for (auto index : table.indexes) {
           std::string ix_name =
               sm_manager_->get_ix_manager()->get_index_name(index);
           char *key = new char[index.col_tot_len];
@@ -302,7 +302,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
         auto &new_record = write_record->GetNewRecord();
         // file_handle->update_record(rid, record.data, context);
 
-        for (auto index: table.indexes) {
+        for (auto index : table.indexes) {
           std::string ix_name =
               sm_manager_->get_ix_manager()->get_index_name(index);
           char *key = new char[index.col_tot_len];
