@@ -172,6 +172,7 @@ public:
     }
 
     bool lock_exclusive_on_record(Context *context, std::string tab_name, const Rid &rid) {
+        return false;
         int fd = context->tx_manager_->get_tab_fd(tab_name);
         assert(fd!=-1);
         return lock_exclusive_on_record(context, rid, fd);
