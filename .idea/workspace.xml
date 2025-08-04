@@ -50,7 +50,7 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="b+：test：1.1：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据" />
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="b+：test：1.2：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据，加上了检测key是否唯一" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -1225,7 +1225,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:给select加了共享锁" />
     <MESSAGE value="MVCC:取消了：给select加了共享锁" />
     <MESSAGE value="MVCC:给select加了共享锁 2.0" />
     <MESSAGE value="MVCC:给scan算子取消了共享锁" />
@@ -1250,7 +1249,8 @@
     <MESSAGE value="load：test：8.3 到现在已经不知道自己在写什么了（las ok)" />
     <MESSAGE value="b+：test：1.0：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定)" />
     <MESSAGE value="b+：test：1.1：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据" />
-    <option name="LAST_COMMIT_MESSAGE" value="b+：test：1.1：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据" />
+    <MESSAGE value="b+：test：1.2：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据，加上了检测key是否唯一" />
+    <option name="LAST_COMMIT_MESSAGE" value="b+：test：1.2：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据，加上了检测key是否唯一" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
