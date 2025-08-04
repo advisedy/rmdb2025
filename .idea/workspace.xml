@@ -50,9 +50,8 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：1.1 优化了一点点（las：stops running)">
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：1.2 优化了一点点 判空（las：stops running)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rmdb.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/rmdb.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -1229,7 +1228,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:给dml算子取消了排他锁，修改了read_ts时间戳" />
     <MESSAGE value="MVCC:test:给dml算子取消了排他锁，修改了read_ts时间戳 2.0" />
     <MESSAGE value="MVCC:test:把dml的内容挪到了commit" />
     <MESSAGE value="MVCC:test:把dml的内容挪到了commit,insert没有挪 (last: 6.0)" />
@@ -1254,7 +1252,8 @@
     <MESSAGE value="B+：test：通过了索引和MVCC的版本" />
     <MESSAGE value="load：test：1.0 把cmake偷摸改成O2加release试试咋样" />
     <MESSAGE value="load：test：1.1 优化了一点点（las：stops running)" />
-    <option name="LAST_COMMIT_MESSAGE" value="load：test：1.1 优化了一点点（las：stops running)" />
+    <MESSAGE value="load：test：1.2 优化了一点点 判空（las：stops running)" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：1.2 优化了一点点 判空（las：stops running)" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
