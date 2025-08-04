@@ -147,14 +147,14 @@ class InsertExecutor : public AbstractExecutor {
         context_->txn_->get_transaction_id());
 
     // 检查delete冲突
-    for (auto one: res.del_conds_) {
+    for (auto one : res.del_conds_) {
       if (EC::compareConds(&rec, tab_.cols, one)) {
         throw TransactionAbortException(context_->txn_->get_transaction_id(),
                                         AbortReason::UPGRADE_CONFLICT);
       }
     }
     // 检查update冲突
-    for (auto one: res.update_conds_) {
+    for (auto one : res.update_conds_) {
       if (EC::compareConds(&rec, tab_.cols, one)) {
         throw TransactionAbortException(context_->txn_->get_transaction_id(),
                                         AbortReason::UPGRADE_CONFLICT);
@@ -178,9 +178,7 @@ class InsertExecutor : public AbstractExecutor {
       int len = index.col_tot_len;
       char *key = new char[len];
       SV::set_value(key, &rec, index);
-      tree->insert_entry(key, rid_, nullptr);
-
-      // tree->insert_entry(key, rid_, context_->txn_);
+      tree->insert_entry(key, rid_, context_->txn_);
     }
     // Insert into record file
 

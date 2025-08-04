@@ -42,8 +42,6 @@ class DeleteExecutor : public AbstractExecutor {
     for (auto &rid : rids_) {
       auto record = fh_->get_record(rid, context_);
 
-
-
       // fh_->  delete_record(rid, context_);
 
       // if (context_ != nullptr && context_->txn_ != nullptr) {
@@ -84,20 +82,18 @@ class DeleteExecutor : public AbstractExecutor {
                                         AbortReason::UPGRADE_CONFLICT};
       }
 
-
       auto res = context_->tx_manager_->get_contact_write_gap(
           context_->txn_->get_transaction_id());
       // 检查insert冲突
-      for (auto &[table, record]: res.insert_values_) {
-        for (auto one_cond: conds_) {
+      for (auto &[table, record] : res.insert_values_) {
+        for (auto one_cond : conds_) {
           if (EC::compareConds(&record, table.cols, one_cond)) {
             throw TransactionAbortException(
-              context_->txn_->get_transaction_id(),
-              AbortReason::UPGRADE_CONFLICT);
+                context_->txn_->get_transaction_id(),
+                AbortReason::UPGRADE_CONFLICT);
           }
         }
       }
-
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       // fh_->delete_record(rid, context_);
 

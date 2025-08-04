@@ -163,9 +163,10 @@ std::pair<int, int> IxNodeHandle::insert(const char *key, const Rid &value) {
   // 3. 如果key不重复则插入键值对
   // 4. 返回完成插入操作之后的键值对数量
   auto &&pos = lower_bound(key);
-  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
-    return {page_hdr->num_key, -1};
-  }
+  // 8.5 如果key重复了，也需要插入，为了支持MVCC
+  //  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
+  //    return {page_hdr->num_key, -1};
+  //  }
   insert_pair(pos, key, value);
   return {page_hdr->num_key, pos};
 }
@@ -479,13 +480,14 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
   auto [nums, pos] = node->insert(key, value);
   // std::cout << "here0\n";
 
-  if (prev_nums == nums) {
-    // 插入的ket重复了
-    // std::cout << "重复\n";
-    buffer_pool_manager_->unpin_page(node->get_page_id(), false);
-    delete node;
-    return INVALID_PAGE_ID;
-  }
+  // 8.5
+  //  if (prev_nums == nums) {
+  //    // 插入的ket重复了
+  //    // std::cout << "重复\n";
+  //    buffer_pool_manager_->unpin_page(node->get_page_id(), false);
+  //    delete node;
+  //    return INVALID_PAGE_ID;
+  //  }
 
   if (pos == 0) {
     maintain_parent(node);

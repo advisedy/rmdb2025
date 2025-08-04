@@ -248,19 +248,19 @@ class UpdateExecutor : public AbstractExecutor {
           context_->txn_->get_transaction_id());
 
       // 检查delete冲突
-      for (auto one: res.del_conds_) {
+      for (auto one : res.del_conds_) {
         if (EC::compareConds(record.get(), tab_.cols, one)) {
           throw TransactionAbortException(context_->txn_->get_transaction_id(),
                                           AbortReason::UPGRADE_CONFLICT);
         }
       }
       // 检查insert冲突
-      for (auto &[table, record]: res.insert_values_) {
-        for (auto one_cond: conds_) {
+      for (auto &[table, record] : res.insert_values_) {
+        for (auto one_cond : conds_) {
           if (EC::compareConds(&record, table.cols, one_cond)) {
             throw TransactionAbortException(
-              context_->txn_->get_transaction_id(),
-              AbortReason::UPGRADE_CONFLICT);
+                context_->txn_->get_transaction_id(),
+                AbortReason::UPGRADE_CONFLICT);
           }
         }
       }
@@ -276,7 +276,7 @@ class UpdateExecutor : public AbstractExecutor {
             context_->txn_->get_transaction_id(), one);
       }
 
-      for (auto &index: tab_.indexes) {
+      for (auto &index : tab_.indexes) {
         auto *tree = sm_manager_->get_index_handle(index);
         int len = index.col_tot_len;
         char *key = new char[len];
@@ -284,9 +284,7 @@ class UpdateExecutor : public AbstractExecutor {
         SV::set_value(key, record.get(), index);
         SV::set_value(new_key, new_record.get(), index);
         // tree->delete_entry(key, nullptr);
-        tree->insert_entry(new_key, rid, nullptr);
-        // tree->delete_entry(key, context_->txn_);
-        // tree->insert_entry(new_key, rid, context_->txn_);
+        tree->insert_entry(new_key, rid, context_->txn_);
         delete[] key;
         delete[] new_key;
       }

@@ -4,9 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="BackendCodeEditorMiscSettings">
-    <option name="/Default/Environment/Hierarchy/GeneratedFilesCacheKey/Timestamp/@EntryValue" value="59" type="long" />
+    <option name="/Default/Environment/Hierarchy/GeneratedFilesCacheKey/Timestamp/@EntryValue" value="72" type="long" />
     <option name="/Default/Housekeeping/GlobalSettingsUpgraded/IsUpgraded/@EntryValue" value="true" type="bool" />
     <option name="/Default/Housekeeping/LiveTemplatesHousekeeping/HotspotSessionHintIsShown/@EntryValue" value="true" type="bool" />
+    <option name="/Default/Housekeeping/OptionsDialog/SelectedPageId/@EntryValue" value="InlayHintsGeneralOptionsPageId" type="string" />
   </component>
   <component name="CMakePresetLoader">{
   &quot;useNewFormat&quot;: true
@@ -49,13 +50,15 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作">
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：8.3 到现在已经不知道自己在写什么了（las ok)">
+      <change beforePath="$PROJECT_DIR$/.idea/editor.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/editor.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/defs.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/defs.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/execution/executor_delete.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_delete.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_index_scan.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_index_scan.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/execution/executor_insert.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_insert.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/execution/executor_update.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_update.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/index/ix_index_handle.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/index/ix_index_handle.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -64,7 +67,6 @@
   </component>
   <component name="ExecutionTargetManager" SELECTED_TARGET="CMakeBuildProfile:Debug-WSL" />
   <component name="FormatOnSaveOptions">
-    <option name="myFormatOnlyChangedLines" value="true" />
     <option name="myRunOnSave" value="true" />
   </component>
   <component name="Git.Settings">
@@ -176,26 +178,27 @@
     <option name="sortByType" value="true" />
     <option name="sortKey" value="BY_TYPE" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;CMake 应用程序.rmdb.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.west.config.association.type.startup.service&quot;: &quot;true&quot;,
-    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;p8.2&quot;,
-    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settingsdialog.IDE.editor.colors.语言默认设置&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "CMake 应用程序.rmdb.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.RadMigrateCodeStyle": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "RunOnceActivity.west.config.association.type.startup.service": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "cidr.known.project.marker": "true",
+    "full.screen.before.presentation.mode": "false",
+    "git-widget-placeholder": "p8.2",
+    "ignore.virus.scanning.warn.message": "true",
+    "last_opened_file_path": "//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "actions.on.save"
   }
-}</component>
+}]]></component>
   <component name="RunAnythingCache">
     <option name="myCommands">
       <command value="." />
@@ -344,6 +347,9 @@
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="UnknownFeatures">
+    <option featureType="com.intellij.fileTypeFactory" implementationName=".clang-format" />
+  </component>
   <component name="VCPKGProject">
     <isAutomaticCheckingOnLaunch value="false" />
     <isAutomaticFoundErrors value="true" />
@@ -373,7 +379,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug 2.0 上了读锁" />
     <MESSAGE value="MVCC:test:lock_manager 修复了比较最早时间戳的bug 3.0 上了读锁" />
     <MESSAGE value="MVCC:给select加了共享锁" />
@@ -398,7 +403,8 @@
     <MESSAGE value="load：test：6.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁" />
     <MESSAGE value="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序" />
     <MESSAGE value="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作" />
-    <option name="LAST_COMMIT_MESSAGE" value="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作" />
+    <MESSAGE value="load：test：8.3 到现在已经不知道自己在写什么了（las ok)" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：8.3 到现在已经不知道自己在写什么了（las ok)" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -440,7 +446,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_update.h</url>
-          <line>295</line>
+          <line>293</line>
           <option name="timeStamp" value="14" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
@@ -460,7 +466,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_insert.h</url>
-          <line>186</line>
+          <line>184</line>
           <option name="timeStamp" value="20" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
@@ -507,6 +513,21 @@
           <url>file://$PROJECT_DIR$/src/transaction/concurrency/lock_manager.cpp</url>
           <line>92</line>
           <option name="timeStamp" value="33" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
+          <line>70</line>
+          <option name="timeStamp" value="34" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
+          <line>99</line>
+          <option name="timeStamp" value="36" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
+          <line>89</line>
+          <option name="timeStamp" value="37" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>
