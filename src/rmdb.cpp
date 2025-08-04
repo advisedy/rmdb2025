@@ -105,15 +105,15 @@ void load_data(std::string data_send) {
   std::ifstream file;
   file.open(file_path);
   if (!file.is_open()) {
-    std::cout << "current path:\n";
-    system("pwd");
-    std::cout << "load error\n";
+    // std::cout << "current path:\n";
+    // system("pwd");
+    // std::cout << "load error\n";
     return;
   }
   std::vector<std::vector<ColMeta>::iterator> col_its;
   std::string line;
   std::getline(file, line);
-  while (line.back() == '\r' || line.back() == '\n') line.pop_back();
+  while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
   line.push_back(',');
   //解析line，去提取出来每一列对应的数据是原本table里的哪一列
   {
@@ -131,6 +131,7 @@ void load_data(std::string data_send) {
     // std::cout << "--------\n";
 
   }
+  char *key = new char [ file_handle->get_file_hdr().record_size];
   //然后遍历每一行，
   while (std::getline(file, line)) {
     while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
@@ -141,13 +142,13 @@ void load_data(std::string data_send) {
     std::vector<Value> values;
     int pos = 0;
     int index = 0;
-    RmRecord rec(file_handle->get_file_hdr().record_size);
+    // RmRecord rec(file_handle->get_file_hdr().record_size);
 
     while (pos < line.size()) {
       int r = line.find(',', pos);
       //把[pos,r)之间的数据搞出来
       Value val;
-      std::string&& tmp1  = line.substr(pos, r - pos);
+      std::string tmp1  = line.substr(pos, r - pos);
       // tmp1 = line.substr(pos, r - pos);
       switch (col_its[index]->type) {
         case (ColType::TYPE_FLOAT): {
@@ -190,13 +191,13 @@ void load_data(std::string data_send) {
 
           tem.set_float(val.int_val);
           tem.init_raw(sizeof(float));
-          memcpy(rec.data + col.offset, tem.raw->data, col.len);
+          memcpy(key + col.offset, tem.raw->data, col.len);
         }
         else {
           if (val.raw == nullptr) {
             val.init_raw(col.len);
           }
-          memcpy(rec.data + col.offset, val.raw->data, col.len);
+          memcpy(key + col.offset, val.raw->data, col.len);
         }
       }
       // values.push_back(val);
@@ -239,9 +240,10 @@ void load_data(std::string data_send) {
     //   }
     // }
 
-    file_handle->insert_record(rec.data, nullptr);
+    file_handle->insert_record(key, nullptr);
 
   }
+  delete[] key;
 }
 
 void *client_handler(void *sock_fd) {
