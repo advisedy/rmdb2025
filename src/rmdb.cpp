@@ -133,7 +133,7 @@ void load_data(std::string data_send) {
   }
   //然后遍历每一行，
   while (std::getline(file, line)) {
-    while (line.back() == '\r' || line.back() == '\n') line.pop_back();
+    while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
     if (line.empty()) {
       break;
     }
@@ -141,12 +141,14 @@ void load_data(std::string data_send) {
     std::vector<Value> values;
     int pos = 0;
     int index = 0;
+    RmRecord rec(file_handle->get_file_hdr().record_size);
+
     while (pos < line.size()) {
       int r = line.find(',', pos);
       //把[pos,r)之间的数据搞出来
       Value val;
-      std::string tmp1;
-      tmp1 = line.substr(pos, r - pos);
+      std::string&& tmp1  = line.substr(pos, r - pos);
+      // tmp1 = line.substr(pos, r - pos);
       switch (col_its[index]->type) {
         case (ColType::TYPE_FLOAT): {
           float tmp = std::atof(tmp1.data());
@@ -166,46 +168,76 @@ void load_data(std::string data_send) {
           assert(0);
         }
       }
-      values.push_back(val);
+      //把val写进record里
+      {
+        auto col = *col_its[index];
+        if (col.type != val.type) {
+          if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
+            throw IncompatibleTypeError(coltype2str(col.type),
+                                        coltype2str(val.type));
+          }
+          if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
+          }
+          else {
+            throw IncompatibleTypeError(coltype2str(col.type),
+                                        coltype2str(val.type));
+          }
+        }
+
+        if (col.type != val.type) {
+          // val是整数，要把他转换成小数类型
+          Value tem;
+
+          tem.set_float(val.int_val);
+          tem.init_raw(sizeof(float));
+          memcpy(rec.data + col.offset, tem.raw->data, col.len);
+        }
+        else {
+          if (val.raw == nullptr) {
+            val.init_raw(col.len);
+          }
+          memcpy(rec.data + col.offset, val.raw->data, col.len);
+        }
+      }
+      // values.push_back(val);
       index++;
       pos = r + 1;
     }
 
     //要把values写到一个Rmrecord里面
 
-    RmRecord rec(file_handle->get_file_hdr().record_size);
-    for (size_t i = 0; i < values.size(); i++) {
-      // continue;
-      auto col = *col_its[i];
-      auto &val = values[i];
-      if (col.type != val.type) {
-        if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
-          throw IncompatibleTypeError(coltype2str(col.type),
-                                      coltype2str(val.type));
-        }
-        if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
-        }
-        else {
-          throw IncompatibleTypeError(coltype2str(col.type),
-                                      coltype2str(val.type));
-        }
-      }
-
-      if (col.type != val.type) {
-        // val是整数，要把他转换成小数类型
-        Value tem;
-
-        tem.set_float(val.int_val);
-        tem.init_raw(sizeof(float));
-        memcpy(rec.data + col.offset, tem.raw->data, col.len);
-      }
-      else {
-        if (val.raw == nullptr) {
-          val.init_raw(col.len);
-        }
-        memcpy(rec.data + col.offset, val.raw->data, col.len);
-      }
-    }
+    // for (size_t i = 0; i < values.size(); i++) {
+    //   // continue;
+    //   auto col = *col_its[i];
+    //   auto &val = values[i];
+    //   if (col.type != val.type) {
+    //     if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
+    //       throw IncompatibleTypeError(coltype2str(col.type),
+    //                                   coltype2str(val.type));
+    //     }
+    //     if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
+    //     }
+    //     else {
+    //       throw IncompatibleTypeError(coltype2str(col.type),
+    //                                   coltype2str(val.type));
+    //     }
+    //   }
+    //
+    //   if (col.type != val.type) {
+    //     // val是整数，要把他转换成小数类型
+    //     Value tem;
+    //
+    //     tem.set_float(val.int_val);
+    //     tem.init_raw(sizeof(float));
+    //     memcpy(rec.data + col.offset, tem.raw->data, col.len);
+    //   }
+    //   else {
+    //     if (val.raw == nullptr) {
+    //       val.init_raw(col.len);
+    //     }
+    //     memcpy(rec.data + col.offset, val.raw->data, col.len);
+    //   }
+    // }
 
     file_handle->insert_record(rec.data, nullptr);
 
@@ -277,6 +309,15 @@ void *client_handler(void *sock_fd) {
     if (strncmp(data_recv, "load", 4) == 0) {
       load_data(data_recv);
       memset(data_send, '\0', BUFFER_LENGTH);
+      // 立即刷新页面到磁盘确保数据持久化
+      for (auto &[_, fh] : sm_manager->fhs_) {
+        buffer_pool_manager->flush_all_pages(fh->GetFd());
+      }
+      for (auto &[_, ih] : sm_manager->ihs_) {
+        buffer_pool_manager->flush_all_pages(ih->GetFd());
+      }
+
+
 
       if (write(fd, data_send, offset + 1) == -1) {
         break;

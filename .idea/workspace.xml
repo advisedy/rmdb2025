@@ -50,9 +50,24 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="B+：test：通过了索引和MVCC的版本">
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：1.0 把cmake偷摸改成O2加release试试咋样">
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/context.h.253D72E99DD9E181.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/context.h.253D72E99DD9E181.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/defs.h.9180A3FA66DFE5DF.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/defs.h.9180A3FA66DFE5DF.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/execution_manager.cpp.AE060F47C4230FAC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/execution_manager.cpp.AE060F47C4230FAC.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_cond_help.h.7925BECA774FF49D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_cond_help.h.7925BECA774FF49D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_delete.h.38857CAC255551B9.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_delete.h.38857CAC255551B9.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_index_scan.h.3CC7CFC15DD3E461.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_index_scan.h.3CC7CFC15DD3E461.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_insert.h.C5F865840E9AE19D.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_insert.h.C5F865840E9AE19D.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_semi_join.h.953DCCD0B5DE264F.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_semi_join.h.953DCCD0B5DE264F.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/executor_update.h.B3C7E2F951689804.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/executor_update.h.B3C7E2F951689804.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/ix_index_handle.cpp.50C684D8E807F2A1.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/ix_index_handle.cpp.50C684D8E807F2A1.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/lock_manager.h.058551F49027CD4B.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/lock_manager.h.058551F49027CD4B.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rmdb.cpp.CA37DDE64EE42DF5.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rmdb.cpp.CA37DDE64EE42DF5.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/sm_manager.cpp.7A8D9A12D150C750.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/sm_manager.cpp.7A8D9A12D150C750.idx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.cpp.FBC45BBF676532FC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.cpp.FBC45BBF676532FC.idx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/CMakeLists.txt" beforeDir="false" afterPath="$PROJECT_DIR$/CMakeLists.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/index/ix_index_handle.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/index/ix_index_handle.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/rmdb.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/rmdb.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -1229,7 +1244,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:给select加了共享锁 2.0" />
     <MESSAGE value="MVCC:给scan算子取消了共享锁" />
     <MESSAGE value="MVCC:给dml算子取消了排他锁，修改了read_ts时间戳" />
     <MESSAGE value="MVCC:test:给dml算子取消了排他锁，修改了read_ts时间戳 2.0" />
@@ -1254,7 +1268,8 @@
     <MESSAGE value="b+：test：1.1：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据" />
     <MESSAGE value="b+：test：1.2：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据，加上了检测key是否唯一" />
     <MESSAGE value="B+：test：通过了索引和MVCC的版本" />
-    <option name="LAST_COMMIT_MESSAGE" value="B+：test：通过了索引和MVCC的版本" />
+    <MESSAGE value="load：test：1.0 把cmake偷摸改成O2加release试试咋样" />
+    <option name="LAST_COMMIT_MESSAGE" value="load：test：1.0 把cmake偷摸改成O2加release试试咋样" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

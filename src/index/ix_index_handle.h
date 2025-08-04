@@ -19,11 +19,13 @@ enum class Operation {
   DELETE
 };  // 三种操作：查找、插入、删除
 
+
 static const bool binary_search = false;
 
 inline int ix_compare(const char *a, const char *b,
                       const std::vector<ColType> &col_types,
                       const std::vector<int> &col_lens) {
+
   int offset = 0;
   for (size_t i = 0; i < col_types.size(); ++i) {
     int res = EC::compare(a + offset, b + offset, col_types[i], col_lens[i]);
@@ -222,6 +224,8 @@ class IxIndexHandle {
   std::mutex root_latch_;
 
  public:
+
+  int GetFd()const {return fd_;}
   IxIndexHandle(DiskManager *disk_manager,
                 BufferPoolManager *buffer_pool_manager, int fd);
 
