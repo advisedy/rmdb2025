@@ -92,7 +92,9 @@ void dfs2(int &a, int i, char *data_recv) {
 
 void load_data(std::string data_send) {
   std::stringstream stream(data_send);
-  std::string file_path, table_name; {
+  std::string file_path, table_name;
+  {
+
     std::string tem;
     stream >> tem;
     stream >> file_path;
@@ -131,7 +133,9 @@ void load_data(std::string data_send) {
     // std::cout << "--------\n";
 
   }
-  char *key = new char [ file_handle->get_file_hdr().record_size];
+  // char *key = new char [ file_handle->get_file_hdr().record_size];
+  char * key =
+    new char[file_handle->get_file_hdr().num_records_per_page * file_handle->get_file_hdr().record_size];
   //然后遍历每一行，
   while (std::getline(file, line)) {
     while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
@@ -143,7 +147,7 @@ void load_data(std::string data_send) {
     int pos = 0;
     int index = 0;
     // RmRecord rec(file_handle->get_file_hdr().record_size);
-
+    memset(key,0,sizeof(key));
     while (pos < line.size()) {
       int r = line.find(',', pos);
       //把[pos,r)之间的数据搞出来
@@ -308,7 +312,7 @@ void *client_handler(void *sock_fd) {
       exit(1);
     }
 
-    if (strncmp(data_recv, "load", 4) == 0) {
+    if (strncasecmp(data_recv, "LOAD", 4) == 0) {
       load_data(data_recv);
       memset(data_send, '\0', BUFFER_LENGTH);
       // 立即刷新页面到磁盘确保数据持久化
