@@ -445,6 +445,7 @@ public:
         char *key = new char[len];
         SV::set_value(key, &rec, index_);
         tree->insert_entry(key, rid, nullptr);
+        delete[] key;
     }
 
   }
