@@ -57,9 +57,9 @@ class RmFileHandle {
   DiskManager *disk_manager_;
   BufferPoolManager *buffer_pool_manager_;
   int fd_;              // 打开文件后产生的文件句柄
-  RmFileHdr file_hdr_;  // 文件头，维护当前表文件的元数据
 
  public:
+  RmFileHdr file_hdr_;  // 文件头，维护当前表文件的元数据
   RmFileHandle(DiskManager *disk_manager,
                BufferPoolManager *buffer_pool_manager, int fd)
       : disk_manager_(disk_manager),
@@ -102,6 +102,23 @@ class RmFileHandle {
   RmPageHandle create_new_page_handle();
 
   RmPageHandle fetch_page_handle(int page_no) const;
+
+  void load_record(int &page_no, char *&data, int nums_record, int page_size)
+  {
+    PageId page_id{fd_, page_no};
+    auto &&page_handle = RmPageHandle(&file_hdr_, buffer_pool_manager_->new_page(&page_id));
+    assert(page_id.page_no == page_no);
+    memcpy(page_handle.slots, data, page_size);
+    for (int i = 0; i < nums_record; ++i)
+    {
+      Bitmap::set(page_handle.bitmap, i);
+    }
+    page_handle.page_hdr->num_records += nums_record;
+    page_handle.page_hdr->next_free_page_no = INVALID_PAGE_ID;
+    file_hdr_.num_pages++;
+    // file_hdr_.first_free_page_no = page_handle.page_hdr->next_free_page_no;
+    buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
+  }
 
  private:
   RmPageHandle create_page_handle();

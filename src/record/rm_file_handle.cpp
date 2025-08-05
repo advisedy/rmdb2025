@@ -269,7 +269,6 @@ RmPageHandle RmFileHandle::create_page_handle() {
   //     1.2 有空闲页：直接获取第一个空闲页
   // 2. 生成page handle并返回给上层
   int page_no = check();
-
   if (page_no == -1) {
     auto page_handle = create_new_page_handle();
     return page_handle;
@@ -277,18 +276,7 @@ RmPageHandle RmFileHandle::create_page_handle() {
   file_hdr_.first_free_page_no = page_no;
   RmPageHandle page_handle = fetch_page_handle(page_no);
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
-  //   std::cout << "----" << page_no << " " <<
-  //   page_handle.page_hdr->num_records
-  //             << " " << file_hdr_.num_records_per_page << std::endl;
   return page_handle;
-  //   auto page_no = file_hdr_.first_free_page_no;
-  //   PageId page_id;
-  //   page_id.fd = fd_;
-  //   page_id.page_no = page_no;
-  //   Page* page = buffer_pool_manager_->fetch_page(page_id);
-  //   RmPageHandle page_handle(&file_hdr_, page);
-
-  //   return page_handle;
 }
 
 /**

@@ -21,7 +21,7 @@ See the Mulan PSL v2 for more details. */
 #include <sstream>
 #include <string>
 #include <unistd.h>
-
+#include <sys/mman.h>
 #include "analyze/analyze.h"
 #include "errors.h"
 #include "optimizer/optimizer.h"
@@ -90,7 +90,372 @@ void dfs2(int &a, int i, char *data_recv) {
   a = te[i].size();
 }
 
+// void load_datada(std::string file_path, std::string tab_name) {
+// #define ENABLE_BULK_LOADING 1
+//   // static std::mutex load_mutex;
+//   // std::lock_guard<std::mutex> lock(load_mutex);
+//
+//   int fd_ = -1;
+//   char *file_content = nullptr;
+//   size_t file_size = 0;
+//   fd_ = open(file_path.c_str(), O_RDONLY);
+//   if (fd_ == -1) {
+//     throw FileNotFoundError(file_path);
+//   }
+//   auto &tab = sm_manager->db_.get_table(tab_name);
+//   auto fh_ = sm_manager->fhs_[tab_name].get();
+//   int record_len = fh_->get_file_hdr().record_size;
+//   int max_record_num = fh_->get_file_hdr().num_records_per_page;
+//   struct stat sb;
+//   if (fstat(fd_, &sb) == -1) {
+//     perror("Error in getting file size");
+//     close(fd_);
+//     return;
+//   }
+//
+//   file_size = sb.st_size;
+//   // fclose(file);
+//   file_content = static_cast<char *>(
+//       mmap(nullptr, file_size, PROT_READ, MAP_PRIVATE, fd_, 0));
+//   if (file_content == MAP_FAILED) {
+//     close(fd_);
+//     perror("mmap failed");
+//     return;
+//   }
+//   std::vector<std::string> cols;
+//   // std::string cur_line;
+//   size_t pos = 0;
+//   // char *new_line_pos=std::find(file_content, file_content + file_size, '\n');
+//   // pos=new_line_pos - file_content+1;
+//   for (int i = 0; i < file_size; i++) {
+//     if (file_content[i] == '\n') {
+//       pos = i + 1;
+//       break;
+//     }
+//   }
+//
+//   // 按页刷入数据
+//   auto page_size = record_len * max_record_num;
+//   char *page_buf = new char[page_size];
+//   char *cur = page_buf;
+//
+//   // 从第一页开始存数据
+//   int page_no = 1;
+//   int row = 0;
+//   int num = 0;
+//   int sum = 0;
+//
+//   auto &cols_meta = tab.cols;
+//   int col_idx = 0;
+//
+//   // 使用唯一的事务ID，避免冲突
+//   static std::atomic<txn_id_t> load_txn_counter{1000};
+//   auto *txn = new Transaction(load_txn_counter.fetch_add(1));
+//
+// #if ENABLE_BULK_LOADING
+//   // 使用bulk-loading策略
+//   // 为每个索引创建一个键值对集合
+//   std::unordered_map<std::string, std::vector<std::pair<std::string, Rid>>>
+//       index_entries;
+//   for (auto &index : tab.indexes) {
+//     auto idx_name = sm_manager->get_ix_manager()->get_index_name(index);
+//     index_entries[idx_name] = std::vector<std::pair<std::string, Rid>>();
+//   }
+// #endif
+//
+//   for (size_t j = pos; j < file_size; j++) {
+//     if (file_content[j] == ',') {
+//       switch (cols_meta[col_idx].type) {
+//       case TYPE_INT:
+//         *reinterpret_cast<int *>(cur + sum + cols_meta[col_idx].offset) =
+//             std::atoi(file_content + pos);
+//         break;
+//       case TYPE_FLOAT:
+//         *reinterpret_cast<float *>(cur + sum + cols_meta[col_idx].offset) =
+//             std::atof(file_content + pos);
+//         break;
+//       case TYPE_STRING:
+//         memcpy(cur + sum + cols_meta[col_idx].offset, file_content + pos,
+//                cols_meta[col_idx].len);
+//         break;
+//       default:
+//         break;
+//       }
+//       col_idx++;
+//       pos = j + 1;
+//     } else if (file_content[j] == '\n' || j == file_size - 1) {
+//       switch (cols_meta[col_idx].type) {
+//       case TYPE_INT:
+//         *reinterpret_cast<int *>(cur + sum + cols_meta[col_idx].offset) =
+//             std::atoi(file_content + pos);
+//         break;
+//       case TYPE_FLOAT:
+//         *reinterpret_cast<float *>(cur + sum + cols_meta[col_idx].offset) =
+//             std::atof(file_content + pos);
+//         break;
+//       case TYPE_STRING:
+//         memcpy(cur + sum + cols_meta[col_idx].offset, file_content + pos,
+//                cols_meta[col_idx].len);
+//         break;
+//       default:
+//         break;
+//       }
+//       col_idx = 0;
+//       pos = j + 1;
+//
+// #if ENABLE_BULK_LOADING
+//       // 收集索引键值对
+//       for (auto &index : tab.indexes) {
+//         auto idx_name = sm_manager->get_ix_manager()->get_index_name(index);
+//         char *primary_key = new char[index.col_tot_len];
+//         int idx_offset =0 ;
+//         for (auto &col_meta : index.cols) {
+//           // 修复：使用当前记录的正确偏移量
+//           memcpy(primary_key + idx_offset, cur + sum + col_meta.offset,
+//                  col_meta.len);
+//           idx_offset+=col_meta.len;
+//         }
+//         // 将键值对添加到对应索引的集合中
+//         std::string key_str(primary_key, index.col_tot_len);
+//         // 修复RID计算：使用实际的页面号和slot号
+//         int slot_no = row % max_record_num;
+//         index_entries[idx_name].push_back({key_str, {page_no, slot_no}});
+//         delete[] primary_key;
+//       }
+// #else
+//       // 在非bulk-loading模式下，暂存索引数据，等记录存储后再插入
+//       // 这样可以确保使用实际的RID而不是计算的RID
+//       // 注意：索引插入将在load_record调用后进行
+// #endif
+//
+//       sum += record_len;
+//       if ((row + 1) % max_record_num == 0 || j == file_size - 1) {
+//         num = (row + 1) % max_record_num == 0 ? (row == 0 ? 1 : max_record_num)
+//                                               : (row + 1) % max_record_num;
+//
+//         // 先存储记录
+//         fh_->load_record(page_no, cur, num, sum);
+//
+//         page_no++;
+//         sum = 0;
+//       }
+//       row++;
+//     }
+//   }
+//
+// #if ENABLE_BULK_LOADING
+//   // 对每个索引执行批量加载
+//   for (auto &[idx_name, entries] : index_entries) {
+//     auto ih_ = sm_manager->ihs_.at(idx_name).get();
+//
+//     // 预先提取索引列的类型和长度信息，避免在排序比较中重复构建
+//     // auto &index = tab.indexes.at(idx_name);
+//     IndexMeta index;
+//     for (auto one:tab.indexes) {
+//       auto name = sm_manager->get_ix_manager()->get_index_name(one);
+//       if (name == idx_name) {
+//         index = one;
+//         break;
+//       }
+//     }
+//     std::vector<ColType> col_types;
+//     std::vector<int> col_lens;
+//     for (const auto &col : index.cols) {
+//       col_types.push_back(col.type);
+//       col_lens.push_back(col.len);
+//     }
+//
+//     // 对键值对进行排序（按键排序）
+//     std::sort(entries.begin(), entries.end(),
+//               [&col_types, &col_lens](const std::pair<std::string, Rid> &a,
+//                                       const std::pair<std::string, Rid> &b) {
+//                 // 使用与ix_compare相同的比较逻辑
+//                 return ix_compare(a.first.c_str(), b.first.c_str(), col_types,
+//                                   col_lens) < 0;
+//               });
+//
+//     // 检查唯一性约束
+//     for (size_t i = 1; i < entries.size(); i++) {
+//   if (ix_compare(entries[i].first.c_str(), entries[i - 1].first.c_str(),
+//                      col_types, col_lens) == 0) {
+//         // 发现重复键，抛出异常
+//         throw InternalError(
+//             "Duplicate key found during bulk loading for index: " + idx_name);
+//       }
+//     }
+//
+//     // 执行批量加载
+//     ih_->bulk_load_entries(entries, txn);
+//   }
+// #endif
+//
+//   delete txn;
+//   // if (primary_key_buf != nullptr) {
+//   //     delete[] primary_key_buf;
+//   // }
+//   if (munmap(file_content, file_size) == -1) {
+//     perror("munmap failed");
+//   }
+//   close(fd_);
+//   if (num < max_record_num) {
+//     fh_->file_hdr_.first_free_page_no = page_no -1;
+//     // fh_->get_file_hdr().first_free_page_no = page_no - 1;
+//   }
+//   for (auto &[_, fh] : sm_manager->fhs_) {
+//     buffer_pool_manager->flush_all_pages(fh->GetFd());
+//   }
+//   for (auto &[_, ih] : sm_manager->ihs_) {
+//     buffer_pool_manager->flush_all_pages(ih->GetFd());
+//   }
+//   delete[] page_buf;
+// }
+
+class LoadManager {
+
+  std::string file_path_;
+  std::string table_name_;
+  TabMeta* table_;
+  RmFileHandle* file_handle_;
+  IndexMeta index_;
+  bool have_index_{false};
+  std::ifstream file_;
+  std::vector<std::vector<ColMeta>::iterator> col_its_;
+  std::string line_;
+
+  bool init(std::string data_send) {
+    std::stringstream stream(data_send);
+    std::string tem;
+    stream >> tem;
+    stream >> file_path_;
+    stream >> tem;
+    stream >> table_name_;
+    table_name_.pop_back();
+    table_ = &sm_manager->db_.get_table(table_name_);
+    file_handle_ = sm_manager->fhs_[table_name_].get();
+    have_index_ = false;
+    if (!table_->indexes.empty()) {
+      have_index_ = true;
+      index_ = table_->indexes[0];
+    }
+    file_.open(file_path_);
+    if (!file_.is_open()) {
+      return false;
+    }
+    std::getline(file_, line_);
+    while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n')) line_.pop_back();
+    line_.push_back(',');
+    //解析line，去提取出来每一列对应的数据是原本table里的哪一列
+    col_its_.clear();
+    {
+
+      int pos = 0;
+      while (pos < line_.size()) {
+        int r = line_.find(',', pos);
+        //把[pos,r)之间的数据搞出来
+        std::string col_name = line_.substr(pos, r - pos);
+        auto col_index = table_->get_col(col_name);
+        col_its_.push_back(col_index);
+        pos = r + 1;
+      }
+
+    }
+  }
+public:
+    void load_data(char * data_send) {
+      init(data_send);
+      //经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
+      //然后遍历每一行，
+  while (std::getline(file_, line_)) {
+    while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n')) line_.pop_back();
+    if (line_.empty()) {
+      break;
+    }
+    line_.push_back(',');
+    std::vector<Value> values;
+    int pos = 0;
+    int i = 0;
+    RmRecord rec(file_handle_->get_file_hdr().record_size);
+    //接下来把line上的数据都放到value上
+    while (pos < line_.size()) {
+      int r = line_.find(',', pos);
+      //把[pos,r)之间的数据搞出来
+      Value val;
+      std::string tmp1  = line_.substr(pos, r - pos);
+      switch (col_its_[i]->type) {
+        case (ColType::TYPE_FLOAT): {
+          float tmp = std::atof(tmp1.data());
+          val.init_float(tmp);
+          break;
+        }
+        case (ColType::TYPE_INT): {
+          int tmp = std::atoi(tmp1.data());
+          val.init_int(tmp);
+          break;
+        }
+        case (ColType::TYPE_STRING): {
+          val.init_str(tmp1);
+          break;
+        }
+        default: {
+          assert(0);
+        }
+      }
+
+      values.push_back(val);
+      i++;
+      pos = r + 1;
+    }
+
+    //要把values写到一个Rmrecord里面
+    for (size_t i = 0; i < values.size(); i++) {
+      auto col = *col_its_[i];
+      auto &val = values[i];
+      if (col.type != val.type) {
+        if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
+          throw IncompatibleTypeError(coltype2str(col.type),
+                                      coltype2str(val.type));
+        }
+        if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
+        }
+        else {
+          throw IncompatibleTypeError(coltype2str(col.type),
+                                      coltype2str(val.type));
+        }
+      }
+
+      if (col.type != val.type) {
+        // val是整数，要把他转换成小数类型
+        Value tem;
+        tem.set_float(val.int_val);
+        tem.init_raw(sizeof(float));
+        memcpy(rec.data + col.offset, tem.raw->data, col.len);
+      }
+      else {
+        if (val.raw == nullptr) {
+          val.init_raw(col.len);
+        }
+        memcpy(rec.data + col.offset, val.raw->data, col.len);
+      }
+    }
+
+    Rid rid = file_handle_->insert_record(rec.data, nullptr);
+    if (have_index_) {
+        auto *tree = sm_manager->get_index_handle(index_);
+        int len = index_.col_tot_len;
+        char *key = new char[len];
+        SV::set_value(key, &rec, index_);
+        tree->insert_entry(key, rid, nullptr);
+    }
+
+  }
+      file_.close();
+    }
+};
+LoadManager load_manager;
+
 void load_data(std::string data_send) {
+  load_manager.load_data(data_send.data());
+  return;
   std::stringstream stream(data_send);
   std::string file_path, table_name;
   {
@@ -102,8 +467,16 @@ void load_data(std::string data_send) {
     stream >> table_name;
     table_name.pop_back();
   }
+ // load_datada(file_path,table_name);
+  // return;
   TabMeta &table = sm_manager->db_.get_table(table_name);
   auto &file_handle = sm_manager->fhs_[table_name];
+  IndexMeta index;
+  bool have_index=false;
+  if (!table.indexes.empty()) {
+    have_index = true;
+    index = table.indexes[0];
+  }
   std::ifstream file;
   file.open(file_path);
   if (!file.is_open()) {
@@ -133,9 +506,8 @@ void load_data(std::string data_send) {
     // std::cout << "--------\n";
 
   }
-  // char *key = new char [ file_handle->get_file_hdr().record_size];
-  char * key =
-    new char[file_handle->get_file_hdr().num_records_per_page * file_handle->get_file_hdr().record_size];
+  char *key = new char [ file_handle->get_file_hdr().record_size];
+  // char * index_key = new char []
   //然后遍历每一行，
   while (std::getline(file, line)) {
     while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
@@ -204,6 +576,17 @@ void load_data(std::string data_send) {
           memcpy(key + col.offset, val.raw->data, col.len);
         }
       }
+      // {
+      //   // Insert into index
+      //   for (size_t i = 0; i < tab_.indexes.size(); ++i) {
+      //     auto &index = tab_.indexes[i];
+      //     auto *tree = sm_manager_->get_index_handle(index);
+      //     int len = index.col_tot_len;
+      //     char *key = new char[len];
+      //     SV::set_value(key, &rec, index);
+      //     tree->insert_entry(key, rid_, context_->txn_);
+      //   }
+      // }
       // values.push_back(val);
       index++;
       pos = r + 1;
