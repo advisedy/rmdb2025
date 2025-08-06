@@ -10,6 +10,8 @@ See the Mulan PSL v2 for more details. */
 
 #pragma once
 
+#include <cstring>
+
 #include "defs.h"
 #include "storage/buffer_pool_manager.h"
 
@@ -34,10 +36,10 @@ struct TupleMeta {
 /* 文件头，记录表数据文件的元信息，写入磁盘中文件的第0号页面 */
 struct RmFileHdr {
   int record_size;  // 表中每条记录的大小，由于不包含变长字段，因此当前字段初始化后保持不变
-  int num_pages = 1;         // 文件中分配的页面个数（初始化为1）
+  int num_pages = 1;  // 文件中分配的页面个数（初始化为1）
   int num_records_per_page;  // 每个页面最多能存储的元组个数
   int first_free_page_no =
-      -1;           // 文件中当前第一个包含空闲空间的页面号（初始化为-1）
+      -1;  // 文件中当前第一个包含空闲空间的页面号（初始化为-1）
   int bitmap_size;  // 每个页面bitmap大小
 };
 
@@ -70,7 +72,6 @@ struct RmRecord {
     // time_=other.time_;
     // is_deleted_ = other.is_deleted_;
     has_value = other.has_value;
-
   };
 
   RmRecord& operator=(const RmRecord& other) {
@@ -97,7 +98,7 @@ struct RmRecord {
     // is_deleted_ = false;
   }
 
-  RmRecord(int size_, char* data_, timestamp_t ti=INVALID_TIMESTAMP) {
+  RmRecord(int size_, char* data_, timestamp_t ti = INVALID_TIMESTAMP) {
     size = size_;
     data = new char[size_];
     memcpy(data, data_, size_);
@@ -105,15 +106,15 @@ struct RmRecord {
     // time_=ti;
     // is_deleted_ = false;
     has_commit_ = false;
-
   }
+
+  void ClearData() { memset(data, 0, size); }
 
   void SetData(char* data_) { memcpy(data, data_, size); }
 
   void Deserialize(const char* data_) {
     size = *reinterpret_cast<const int*>(data_);
     if (allocated_) {
-
       delete[] data;
     }
     data = new char[size];

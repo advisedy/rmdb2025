@@ -417,6 +417,15 @@ class SetValue {
       off += col.len;
     }
   }
+
+  static void set_value(char *key, const char *record, const IndexMeta &index) {
+    int off = 0;
+
+    for (auto &col : index.cols) {
+      memcpy(key + off, record + col.offset, col.len);
+      off += col.len;
+    }
+  }
 };
 
 using SV = SetValue;

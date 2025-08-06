@@ -23,6 +23,7 @@ See the Mulan PSL v2 for more details. */
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "analyze/analyze.h"
 #include "common/common.h"
@@ -369,7 +370,7 @@ class LoadManager {
     }
   }
 
-  void set_values_from_record(const RmRecord &rec, std::vector<Value> &values) {
+  void set_record_from_line(RmRecord &rec, int have_read) {
     int pos = 0;
     int i = 0;
 
@@ -379,28 +380,27 @@ class LoadManager {
       Value val;
 
       std::string tmp1 = line_.substr(pos, r - pos);
-      switch (col_its_[i]->type) {
+      auto col = *col_its_[i];
+      switch (col.type) {
         case (ColType::TYPE_FLOAT): {
           float tmp = std::atof(tmp1.data());
-          val.init_float(tmp);
+          memcpy(rec.data + have_read + col.offset, &tmp, col.len);
           break;
         }
         case (ColType::TYPE_INT): {
           int tmp = std::atoi(tmp1.data());
-          val.init_int(tmp);
+          memcpy(rec.data + have_read + col.offset, &tmp, col.len);
           break;
         }
         case (ColType::TYPE_STRING): {
-          val.init_str(tmp1);
+          memcpy(rec.data + have_read + col.offset, &tmp1, col.len);
           break;
         }
         default: {
           assert(0);
         }
       }
-
-      values.push_back(val);
-
+      // values.push_back(val);
       i++;
       pos = r + 1;
     }
@@ -411,6 +411,12 @@ class LoadManager {
     init(data_send);
     //经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
     //然后遍历每一行，
+
+    // std::vector<RmRecord> records;
+    auto file_hdr = file_handle_->get_file_hdr();
+    RmRecord record_sum{file_hdr.record_size * file_hdr.num_records_per_page};
+    int have_read = 0;
+    int page_no = 1;
     while (std::getline(file_, line_)) {
       while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n'))
         line_.pop_back();
@@ -419,53 +425,33 @@ class LoadManager {
       }
       line_.push_back(',');
 
-      std::vector<Value> values;
+      //接下来把line上的数据都放到record上
 
-      RmRecord rec(file_handle_->get_file_hdr().record_size);
-
-      //接下来把line上的数据都放到value上
-      set_values_from_record(rec, values);
-
-      //要把values写到一个Rmrecord里面
-      for (size_t i = 0; i < values.size(); i++) {
-        auto col = *col_its_[i];
-        auto &val = values[i];
-        if (col.type != val.type) {
-          if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
-            throw IncompatibleTypeError(coltype2str(col.type),
-                                        coltype2str(val.type));
-          }
-          if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
-          } else {
-            throw IncompatibleTypeError(coltype2str(col.type),
-                                        coltype2str(val.type));
-          }
-        }
-
-        if (col.type != val.type) {
-          // val是整数，要把他转换成小数类型
-          Value tem;
-          tem.set_float(val.int_val);
-          tem.init_raw(sizeof(float));
-          memcpy(rec.data + col.offset, tem.raw->data, col.len);
-        } else {
-          if (val.raw == nullptr) {
-            val.init_raw(col.len);
-          }
-          memcpy(rec.data + col.offset, val.raw->data, col.len);
-        }
+      set_record_from_line(record_sum, have_read);
+      have_read += file_hdr.record_size;
+      if (have_read >= record_sum.size) {
+        file_handle_->load_record(page_no++, record_sum.data,
+                                  file_hdr.num_records_per_page, have_read);
       }
-      Rid rid = file_handle_->insert_record(rec.data, nullptr);
-      if (have_index_) {
-        // std::cout<<"加载了索引的数据\n";
-        auto *tree = sm_manager->get_index_handle(index_);
-        int len = index_.col_tot_len;
-        char *key = new char[len];
-        SV::set_value(key, &rec, index_);
-        tree->insert_entry(key, rid, nullptr);
-        delete[] key;
+
+      // Rid rid = file_handle_->insert_record(record_sum.data -
+      // file_hdr.record_size, nullptr); if (have_index_) {
+      //   // std::cout<<"加载了索引的数据\n";
+      //   auto *tree = sm_manager->get_index_handle(index_);
+      //   int len = index_.col_tot_len;
+      //   char *key = new char[len];
+      //   SV::set_value(key, record_sum.data - file_hdr.record_size, index_);
+      //   tree->insert_entry(key, rid, nullptr);
+      //   delete[] key;
+      // }
+
+      if (have_read >= record_sum.size) {
+        have_read = 0;
+        record_sum.ClearData();
       }
     }
+    file_handle_->load_record(page_no++, record_sum.data,
+                              have_read / file_hdr.record_size, have_read);
     file_.close();
   }
 };

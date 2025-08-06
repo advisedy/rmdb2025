@@ -23,7 +23,7 @@ class RmManager;
 /* 对表数据文件中的页面进行封装 */
 struct RmPageHandle {
   const RmFileHdr *file_hdr;  // 当前页面所在文件的文件头指针
-  Page *page;                 // 页面的实际数据，包括页面存储的数据、元信息等
+  Page *page;  // 页面的实际数据，包括页面存储的数据、元信息等
   RmPageHdr *
       page_hdr;  // page->data的第一部分，存储页面元信息，指针指向首地址，长度为sizeof(RmPageHdr)
   char *
@@ -56,7 +56,7 @@ class RmFileHandle {
  private:
   DiskManager *disk_manager_;
   BufferPoolManager *buffer_pool_manager_;
-  int fd_;              // 打开文件后产生的文件句柄
+  int fd_;  // 打开文件后产生的文件句柄
 
  public:
   RmFileHdr file_hdr_;  // 文件头，维护当前表文件的元数据
@@ -103,14 +103,13 @@ class RmFileHandle {
 
   RmPageHandle fetch_page_handle(int page_no) const;
 
-  void load_record(int &page_no, char *&data, int nums_record, int page_size)
-  {
+  void load_record(int page_no, char *&data, int nums_record, int page_size) {
     PageId page_id{fd_, page_no};
-    auto &&page_handle = RmPageHandle(&file_hdr_, buffer_pool_manager_->new_page(&page_id));
+    auto &&page_handle =
+        RmPageHandle(&file_hdr_, buffer_pool_manager_->new_page(&page_id));
     assert(page_id.page_no == page_no);
     memcpy(page_handle.slots, data, page_size);
-    for (int i = 0; i < nums_record; ++i)
-    {
+    for (int i = 0; i < nums_record; ++i) {
       Bitmap::set(page_handle.bitmap, i);
     }
     page_handle.page_hdr->num_records += nums_record;
