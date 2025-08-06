@@ -10,6 +10,8 @@ See the Mulan PSL v2 for more details. */
 
 #include "rm_file_handle.h"
 
+#include <cassert>
+
 /**
  * @description: 获取当前表中记录号为rid的记录
  * @param {Rid&} rid 记录号，指定记录的位置
@@ -66,7 +68,7 @@ auto RmFileHandle::check() -> int {
   return -1;
 }
 
-Rid RmFileHandle::get_insert_record_pos(Context *context) {
+Rid RmFileHandle::get_insert_record_pos(Context* context) {
   RmPageHandle page_handle = create_page_handle();
   if (page_handle.page == nullptr) {
     // std::cout << "nulllll" << std::endl;
@@ -79,7 +81,6 @@ Rid RmFileHandle::get_insert_record_pos(Context *context) {
 
   return Rid{page_handle.page->get_page_id().page_no, pos};
 }
-
 
 /**
  * @description: 在当前表中插入一条记录，不指定插入位置
@@ -97,26 +98,19 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
   //   std::cout << "@111" << std::endl;
 
   RmPageHandle page_handle = create_page_handle();
-  //   std::cout << "@222" << std::endl;
   if (page_handle.page == nullptr) {
-    // std::cout << "nulllll" << std::endl;
     return Rid{-1, -1};
   }
 
-  //   std::cout << "109: " << page_handle.page_hdr->num_records << std::endl;
-
   int pos =
       Bitmap::first_bit(0, page_handle.bitmap, file_hdr_.num_records_per_page);
-  //   std::cout << "POS: " << pos << " " << "mapsize: " <<
-  //   file_hdr_.bitmap_size
-  //             << std::endl;
+
   assert(pos < file_hdr_.num_records_per_page);
 
   char* data_pos = page_handle.get_slot(pos);
   memcpy(data_pos, buf, file_hdr_.record_size);
-  //   context->data_send_ = buf;
+
   Bitmap::set(page_handle.bitmap, pos);
-  //   std::cout << "nulllll2222" << std::endl;
 
   page_handle.page_hdr->num_records++;
   if (page_handle.page_hdr->num_records == file_hdr_.num_records_per_page) {
@@ -136,7 +130,6 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
  */
 void RmFileHandle::insert_record(const Rid& rid, char* buf) {
   auto page_handle = fetch_page_handle(rid.page_no);
-
   if (Bitmap::is_set(page_handle.bitmap, rid.slot_no)) {
     return;
   }

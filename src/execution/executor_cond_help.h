@@ -12,7 +12,7 @@
 #include "system/sm_meta.h"
 
 class ExeCom {
-private:
+ private:
   // static int compare_strings(const char *a, int len_a, const char *b,
   //                            int len_b) {
   //   int min_len = len_a < len_b ? len_a : len_b;
@@ -29,7 +29,7 @@ private:
   //   }
   // }
 
-public:
+ public:
   // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
   static bool cmp_cond(const RmRecord *record, ColMeta col_meta,
                        ColMeta col_meta2, Condition &cond) {
@@ -77,20 +77,20 @@ public:
       //   std::cout << "81283123asda2***\n";
       int cmp = compare(lhs_data, rhs_data, data_type, col_meta.len);
       switch (cond.op) {
-      case OP_EQ:
-        return cmp == 0;
-      case OP_NE:
-        return cmp != 0;
-      case OP_LT:
-        return cmp < 0;
-      case OP_GT:
-        return cmp > 0;
-      case OP_LE:
-        return cmp <= 0;
-      case OP_GE:
-        return cmp >= 0;
-      default:
-        throw InternalError("Unexpected op type!");
+        case OP_EQ:
+          return cmp == 0;
+        case OP_NE:
+          return cmp != 0;
+        case OP_LT:
+          return cmp < 0;
+        case OP_GT:
+          return cmp > 0;
+        case OP_LE:
+          return cmp <= 0;
+        case OP_GE:
+          return cmp >= 0;
+        default:
+          throw InternalError("Unexpected op type!");
       }
     } else {
       // 如果右边是一个col的话
@@ -135,20 +135,20 @@ public:
       //   }
       int cmp = compare(lhs_data, rhs_data, data_type, col_meta.len);
       switch (cond.op) {
-      case OP_EQ:
-        return cmp == 0;
-      case OP_NE:
-        return cmp != 0;
-      case OP_LT:
-        return cmp < 0;
-      case OP_GT:
-        return cmp > 0;
-      case OP_LE:
-        return cmp <= 0;
-      case OP_GE:
-        return cmp >= 0;
-      default:
-        throw InternalError("Unexpected op type!");
+        case OP_EQ:
+          return cmp == 0;
+        case OP_NE:
+          return cmp != 0;
+        case OP_LT:
+          return cmp < 0;
+        case OP_GT:
+          return cmp > 0;
+        case OP_LE:
+          return cmp <= 0;
+        case OP_GE:
+          return cmp >= 0;
+        default:
+          throw InternalError("Unexpected op type!");
       }
     }
 
@@ -176,32 +176,32 @@ public:
     return tmp;
   }
 
-public:
+ public:
   // a>b返回1，=返回0，<返回-1
   static int compare(const char *a, const char *b, ColType col_type,
                      int col_len) {
     switch (col_type) {
-    case TYPE_INT: {
-      const int ai = *reinterpret_cast<const int *>(a);
-      const int bi = *reinterpret_cast<const int *>(b);
-      // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
-      //           << std::endl;
-      return (ai > bi) - (ai < bi);
-    }
-    case TYPE_FLOAT: {
-      const float af = *reinterpret_cast<const float *>(a);
-      const float bf = *reinterpret_cast<const float *>(b);
-      // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
-      //           << std::endl;
-      return (af > bf) - (af < bf);
-    }
-    case TYPE_STRING:
-      // std::cout << "WHAT!?" << std::endl;
-      // return memcmp(a, b, col_len);
-      return memcmp(a, b, col_len);
+      case TYPE_INT: {
+        const int ai = *reinterpret_cast<const int *>(a);
+        const int bi = *reinterpret_cast<const int *>(b);
+        // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
+        //           << std::endl;
+        return (ai > bi) - (ai < bi);
+      }
+      case TYPE_FLOAT: {
+        const float af = *reinterpret_cast<const float *>(a);
+        const float bf = *reinterpret_cast<const float *>(b);
+        // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
+        //           << std::endl;
+        return (af > bf) - (af < bf);
+      }
+      case TYPE_STRING:
+        // std::cout << "WHAT!?" << std::endl;
+        // return memcmp(a, b, col_len);
+        return memcmp(a, b, col_len);
 
-    default:
-      throw InternalError("Unexpected data type!");
+      default:
+        throw InternalError("Unexpected data type!");
     }
   }
 
@@ -226,47 +226,47 @@ public:
 
     int cmp = compare_value(l_rec, r_rec);
     switch (cond.op) {
-    case OP_EQ:
-      return cmp == 0;
-    case OP_NE:
-      return cmp != 0;
-    case OP_LT:
-      return cmp < 0;
-    case OP_GT:
-      return cmp > 0;
-    case OP_LE:
-      return cmp <= 0;
-    case OP_GE:
-      return cmp >= 0;
-    default:
-      throw InternalError("Unexpected op type！");
+      case OP_EQ:
+        return cmp == 0;
+      case OP_NE:
+        return cmp != 0;
+      case OP_LT:
+        return cmp < 0;
+      case OP_GT:
+        return cmp > 0;
+      case OP_LE:
+        return cmp <= 0;
+      case OP_GE:
+        return cmp >= 0;
+      default:
+        throw InternalError("Unexpected op type！");
     }
   }
 
   static int compare(const char *a, const char *b, int col_len,
                      ColType col_type) {
     switch (col_type) {
-    case TYPE_INT: {
-      const int ai = *reinterpret_cast<const int *>(a);
-      const int bi = *reinterpret_cast<const int *>(b);
-      // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
-      //           << std::endl;
-      return (ai > bi) - (ai < bi);
-    }
-    case TYPE_FLOAT: {
-      const float af = *reinterpret_cast<const float *>(a);
-      const float bf = *reinterpret_cast<const float *>(b);
-      // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
-      //           << std::endl;
-      return (af > bf) - (af < bf);
-    }
-    case TYPE_STRING:
-      // std::cout << "WHAT!?" << std::endl;
-      // return memcmp(a, b, col_len);
-      return memcmp(a, b, col_len);
+      case TYPE_INT: {
+        const int ai = *reinterpret_cast<const int *>(a);
+        const int bi = *reinterpret_cast<const int *>(b);
+        // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
+        //           << std::endl;
+        return (ai > bi) - (ai < bi);
+      }
+      case TYPE_FLOAT: {
+        const float af = *reinterpret_cast<const float *>(a);
+        const float bf = *reinterpret_cast<const float *>(b);
+        // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
+        //           << std::endl;
+        return (af > bf) - (af < bf);
+      }
+      case TYPE_STRING:
+        // std::cout << "WHAT!?" << std::endl;
+        // return memcmp(a, b, col_len);
+        return memcmp(a, b, col_len);
 
-    default:
-      throw InternalError("Unexpected data type!");
+      default:
+        throw InternalError("Unexpected data type!");
     }
   }
   // 传递record，cols，conds去判断这个record是否可以
@@ -365,7 +365,7 @@ class SetValue {
   static constexpr int mmin_c = 0;
   static constexpr int mmax_c = 255;
 
-public:
+ public:
   static void set_min(char *&key, int pos, std::vector<Condition> &conds,
                       std::vector<ColMeta> &cols) {
     int off = 0;
@@ -422,7 +422,7 @@ public:
 using SV = SetValue;
 
 class LogUpdate {
-public:
+ public:
   /**
    * 将这个InsertLog填入事务里的writeset里，方便进行回溯。
    * WriteRecord只是用来进行操作的恢复。
@@ -489,32 +489,32 @@ public:
 using LU = LogUpdate;
 
 class GetValue {
-public:
+ public:
   static Value get_value(const std::unique_ptr<RmRecord> &record, size_t offset,
                          ColType col_type) {
     const char *buf = record->data + offset;
     Value val;
     switch (col_type) {
-    case TYPE_INT: {
-      int a = *reinterpret_cast<const int *>(buf);
-      val.set_int(a);
-      val.init_raw(sizeof(int));
-      return val;
-    }
-    case TYPE_FLOAT: {
-      float a = *reinterpret_cast<const float *>(buf);
-      val.set_float(a);
-      val.init_raw(sizeof(float));
-      return val;
-    }
-    case TYPE_STRING: {
-      std::string a(buf, strnlen(buf, 512)); // 假设最大字符串长度为256
-      val.set_str(a);
-      val.init_raw(a.size());
-      return val;
-    }
-    default:
-      throw InternalError("GV::get_value : type error");
+      case TYPE_INT: {
+        int a = *reinterpret_cast<const int *>(buf);
+        val.set_int(a);
+        val.init_raw(sizeof(int));
+        return val;
+      }
+      case TYPE_FLOAT: {
+        float a = *reinterpret_cast<const float *>(buf);
+        val.set_float(a);
+        val.init_raw(sizeof(float));
+        return val;
+      }
+      case TYPE_STRING: {
+        std::string a(buf, strnlen(buf, 512));  // 假设最大字符串长度为256
+        val.set_str(a);
+        val.init_raw(a.size());
+        return val;
+      }
+      default:
+        throw InternalError("GV::get_value : type error");
     }
     throw InternalError("GV::get_value : type error");
     return val;
@@ -525,26 +525,26 @@ public:
     const char *buf = record.data + offset;
     Value val;
     switch (col_type) {
-    case TYPE_INT: {
-      int a = *reinterpret_cast<const int *>(buf);
-      val.set_int(a);
-      val.init_raw(sizeof(int));
-      return val;
-    }
-    case TYPE_FLOAT: {
-      float a = *reinterpret_cast<const float *>(buf);
-      val.set_float(a);
-      val.init_raw(sizeof(float));
-      return val;
-    }
-    case TYPE_STRING: {
-      std::string a(buf, strnlen(buf, 512)); // 假设最大字符串长度为256
-      val.set_str(a);
-      val.init_raw(a.size());
-      return val;
-    }
-    default:
-      throw InternalError("GV::get_value : type error");
+      case TYPE_INT: {
+        int a = *reinterpret_cast<const int *>(buf);
+        val.set_int(a);
+        val.init_raw(sizeof(int));
+        return val;
+      }
+      case TYPE_FLOAT: {
+        float a = *reinterpret_cast<const float *>(buf);
+        val.set_float(a);
+        val.init_raw(sizeof(float));
+        return val;
+      }
+      case TYPE_STRING: {
+        std::string a(buf, strnlen(buf, 512));  // 假设最大字符串长度为256
+        val.set_str(a);
+        val.init_raw(a.size());
+        return val;
+      }
+      default:
+        throw InternalError("GV::get_value : type error");
     }
     throw InternalError("GV::get_value : type error");
     return val;
@@ -554,35 +554,41 @@ public:
 using GV = GetValue;
 
 class AboutValue {
-public:
+ public:
   static inline void add(Value &a, const Value &b) {
     switch (a.type) {
-    case TYPE_INT: {
-      const int ai = a.int_val;
-      const int bi = b.int_val;
-      const int res = ai + bi;
-      a.set_int(res);
-      a.raw = nullptr;
-      a.init_raw(sizeof(int));
-      break;
-    }
-    case TYPE_FLOAT: {
-      const float ai = a.float_val;
-      const float bi = b.float_val;
-      const float res = ai + bi;
-      a.set_float(res);
-      a.raw = nullptr;
-      a.init_raw(sizeof(float));
-      break;
-    }
-    case TYPE_STRING:
-    default:
-      throw InternalError("Unexpected data type to add!");
+      case TYPE_INT: {
+        const int ai = a.int_val;
+        const int bi = b.int_val;
+        const int res = ai + bi;
+        a.set_int(res);
+        a.raw = nullptr;
+        a.init_raw(sizeof(int));
+        break;
+      }
+      case TYPE_FLOAT: {
+        const float ai = a.float_val;
+        const float bi = b.float_val;
+        const float res = ai + bi;
+        a.set_float(res);
+        a.raw = nullptr;
+        a.init_raw(sizeof(float));
+        break;
+      }
+      case TYPE_STRING:
+      default:
+        throw InternalError("Unexpected data type to add!");
     }
   }
 };
 
 using AV = AboutValue;
+
+// class Other {
+
+//  public:
+//   void SetRecFromValues(const std::vector<Value> values)
+// };
 
 //////////////////////////////////////////////////////////////////////
 ///以下是一些函数

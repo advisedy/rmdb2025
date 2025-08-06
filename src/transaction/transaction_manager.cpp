@@ -16,6 +16,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/executor_cond_help.h"
 #include "record/rm_file_handle.h"
 #include "system/sm_manager.h"
+#include "transaction/transaction.h"
 
 std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map = {};
 std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map_alive_ =
@@ -252,81 +253,81 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
       auto &file_handle = sm_manager_->fhs_[table.name];
       switch (write_record->GetWriteType()) {
-      case WType::INSERT_TUPLE: {
-        file_handle->delete_record(rid, context);
+        case WType::INSERT_TUPLE: {
+          file_handle->delete_record(rid, context);
 
-        for (auto index : table.indexes) {
-          std::string ix_name =
-              sm_manager_->get_ix_manager()->get_index_name(index);
-          char *key = new char[index.col_tot_len];
-          SV::set_value(key, &record, index);
-          auto &tree = sm_manager_->ihs_[ix_name];
-          tree->delete_entry(key, txn);
-          delete[] key;
+          for (auto index : table.indexes) {
+            std::string ix_name =
+                sm_manager_->get_ix_manager()->get_index_name(index);
+            char *key = new char[index.col_tot_len];
+            SV::set_value(key, &record, index);
+            auto &tree = sm_manager_->ihs_[ix_name];
+            tree->delete_entry(key, txn);
+            delete[] key;
+          }
+
+          // TODO 生成删除日志
+          DeleteLogRecord *delete_record = new DeleteLogRecord(
+              txn->get_transaction_id(), record, rid, table.name);
+          delete_record->prev_lsn_ = txn->get_prev_lsn();
+          lsn_t lsn = log_manager->add_log_to_buffer(delete_record);
+          txn->set_prev_lsn(lsn);
+
+          break;
         }
+        case WType::DELETE_TUPLE: {
+          // file_handle->insert_record(rid, record.data);
 
-        // TODO 生成删除日志
-        DeleteLogRecord *delete_record = new DeleteLogRecord(
-            txn->get_transaction_id(), record, rid, table.name);
-        delete_record->prev_lsn_ = txn->get_prev_lsn();
-        lsn_t lsn = log_manager->add_log_to_buffer(delete_record);
-        txn->set_prev_lsn(lsn);
+          for (auto index : table.indexes) {
+            std::string ix_name =
+                sm_manager_->get_ix_manager()->get_index_name(index);
+            char *key = new char[index.col_tot_len];
+            SV::set_value(key, &record, index);
+            auto &tree = sm_manager_->ihs_[ix_name];
+            tree->insert_entry(key, rid, txn);
+            delete[] key;
+          }
 
-        break;
-      }
-      case WType::DELETE_TUPLE: {
-        // file_handle->insert_record(rid, record.data);
-
-        for (auto index : table.indexes) {
-          std::string ix_name =
-              sm_manager_->get_ix_manager()->get_index_name(index);
-          char *key = new char[index.col_tot_len];
-          SV::set_value(key, &record, index);
-          auto &tree = sm_manager_->ihs_[ix_name];
-          tree->insert_entry(key, rid, txn);
-          delete[] key;
+          // TODO 生成插入日志
+          InsertLogRecord *insert_record = new InsertLogRecord(
+              txn->get_transaction_id(), record, rid, table.name);
+          insert_record->prev_lsn_ = txn->get_prev_lsn();
+          lsn_t lsn = log_manager->add_log_to_buffer(insert_record);
+          txn->set_prev_lsn(lsn);
+          break;
         }
+        case WType::UPDATE_TUPLE: {
+          // auto new_record = file_handle->get_record(rid, context);
 
-        // TODO 生成插入日志
-        InsertLogRecord *insert_record = new InsertLogRecord(
-            txn->get_transaction_id(), record, rid, table.name);
-        insert_record->prev_lsn_ = txn->get_prev_lsn();
-        lsn_t lsn = log_manager->add_log_to_buffer(insert_record);
-        txn->set_prev_lsn(lsn);
-        break;
-      }
-      case WType::UPDATE_TUPLE: {
-        // auto new_record = file_handle->get_record(rid, context);
+          // 8.1
+          auto &new_record = write_record->GetNewRecord();
+          // file_handle->update_record(rid, record.data, context);
 
-        // 8.1
-        auto &new_record = write_record->GetNewRecord();
-        // file_handle->update_record(rid, record.data, context);
+          for (auto index : table.indexes) {
+            std::string ix_name =
+                sm_manager_->get_ix_manager()->get_index_name(index);
+            char *key = new char[index.col_tot_len];
+            char *new_key = new char[index.col_tot_len];
+            SV::set_value(key, &record, index);
+            SV::set_value(new_key, &new_record, index);
+            auto &tree = sm_manager_->ihs_[ix_name];
+            tree->delete_entry(new_key, txn);
+            tree->insert_entry(key, rid, txn);
+            delete[] key;
+            delete[] new_key;
+          }
 
-        for (auto index : table.indexes) {
-          std::string ix_name =
-              sm_manager_->get_ix_manager()->get_index_name(index);
-          char *key = new char[index.col_tot_len];
-          char *new_key = new char[index.col_tot_len];
-          SV::set_value(key, &record, index);
-          SV::set_value(new_key, &new_record, index);
-          auto &tree = sm_manager_->ihs_[ix_name];
-          tree->delete_entry(new_key, txn);
-          tree->insert_entry(key, rid, txn);
-          delete[] key;
-          delete[] new_key;
+          // TODO 生成个update日志
+          UpdateLogRecord *update_record = new UpdateLogRecord(
+              txn->get_transaction_id(), new_record, record, rid, table.name);
+          update_record->prev_lsn_ = txn->get_prev_lsn();
+          lsn_t lsn = log_manager->add_log_to_buffer(update_record);
+          txn->set_prev_lsn(lsn);
+          break;
         }
-
-        // TODO 生成个update日志
-        UpdateLogRecord *update_record = new UpdateLogRecord(
-            txn->get_transaction_id(), new_record, record, rid, table.name);
-        update_record->prev_lsn_ = txn->get_prev_lsn();
-        lsn_t lsn = log_manager->add_log_to_buffer(update_record);
-        txn->set_prev_lsn(lsn);
-        break;
-      }
-      default:
-        // 不可能到这
-        assert(0);
+        default:
+          // 不可能到这
+          assert(0);
       }
     }
   }
@@ -725,7 +726,7 @@ bool TransactionManager::UpdateVersionLink(
   assert(prev_version.has_value());
   VersionUndoLink version = prev_version.value();
   page_versions[{tab_name, rid}] =
-      version; // 这里直接用[]访问了，毕竟没有的话也要创建一个出来
+      version;  // 这里直接用[]访问了，毕竟没有的话也要创建一个出来
 
   return true;
 }
@@ -750,8 +751,8 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
   return tx->GetUndoLog(link.prev_log_idx_);
 }
 
-std::optional<VersionUndoLink>
-TransactionManager::GetVersionLink(const std::string &tab_name, Rid rid) {
+std::optional<VersionUndoLink> TransactionManager::GetVersionLink(
+    const std::string &tab_name, Rid rid) {
   // TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
 
   std::unique_lock lock(version_info_mutex_);
@@ -823,6 +824,7 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid,
           return true;
         }
         return false;
+
       } else {
         // 到这里，说明没有提交，而且最新的时间戳不是自己
         return true;
@@ -835,7 +837,6 @@ auto TransactionManager::MVCCCheckConfilct(Context *context, const Rid &rid,
   if (version_link.in_progress_) {
     // 代表还没有提交
     UndoLink link = version_link.prev_;
-
     // 如果link不合法的话，应该就是没有冲突吧。
     if (link.prev_txn_ == INVALID_TXN_ID) {
       return false;

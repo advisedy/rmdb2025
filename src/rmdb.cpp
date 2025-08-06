@@ -8,29 +8,35 @@ EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
-#include <atomic>
-#include <cstring>
 #include <fcntl.h>
-#include <iosfwd>
-#include <iostream>
 #include <netinet/in.h>
 #include <readline/history.h>
 #include <readline/readline.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#include <atomic>
+#include <cstring>
+#include <iosfwd>
+#include <iostream>
 #include <sstream>
 #include <string>
-#include <unistd.h>
-#include <sys/mman.h>
+
 #include "analyze/analyze.h"
+#include "common/common.h"
+#include "defs.h"
 #include "errors.h"
 #include "optimizer/optimizer.h"
 #include "optimizer/plan.h"
 #include "optimizer/planner.h"
 #include "portal.h"
+#include "record/rm_defs.h"
 #include "recovery/log_recovery.h"
 #include "system/sm_meta.h"
 #include "transaction/concurrency/lock_manager.h"
+
 #define SOCK_PORT 8765
 #define MAX_CONN_LIMIT 8
 
@@ -125,7 +131,8 @@ void dfs2(int &a, int i, char *data_recv) {
 //   std::vector<std::string> cols;
 //   // std::string cur_line;
 //   size_t pos = 0;
-//   // char *new_line_pos=std::find(file_content, file_content + file_size, '\n');
+//   // char *new_line_pos=std::find(file_content, file_content + file_size,
+//   '\n');
 //   // pos=new_line_pos - file_content+1;
 //   for (int i = 0; i < file_size; i++) {
 //     if (file_content[i] == '\n') {
@@ -230,7 +237,8 @@ void dfs2(int &a, int i, char *data_recv) {
 //
 //       sum += record_len;
 //       if ((row + 1) % max_record_num == 0 || j == file_size - 1) {
-//         num = (row + 1) % max_record_num == 0 ? (row == 0 ? 1 : max_record_num)
+//         num = (row + 1) % max_record_num == 0 ? (row == 0 ? 1 :
+//         max_record_num)
 //                                               : (row + 1) % max_record_num;
 //
 //         // 先存储记录
@@ -270,7 +278,8 @@ void dfs2(int &a, int i, char *data_recv) {
 //               [&col_types, &col_lens](const std::pair<std::string, Rid> &a,
 //                                       const std::pair<std::string, Rid> &b) {
 //                 // 使用与ix_compare相同的比较逻辑
-//                 return ix_compare(a.first.c_str(), b.first.c_str(), col_types,
+//                 return ix_compare(a.first.c_str(), b.first.c_str(),
+//                 col_types,
 //                                   col_lens) < 0;
 //               });
 //
@@ -280,7 +289,8 @@ void dfs2(int &a, int i, char *data_recv) {
 //                      col_types, col_lens) == 0) {
 //         // 发现重复键，抛出异常
 //         throw InternalError(
-//             "Duplicate key found during bulk loading for index: " + idx_name);
+//             "Duplicate key found during bulk loading for index: " +
+//             idx_name);
 //       }
 //     }
 //
@@ -311,11 +321,10 @@ void dfs2(int &a, int i, char *data_recv) {
 // }
 
 class LoadManager {
-
   std::string file_path_;
   std::string table_name_;
-  TabMeta* table_;
-  RmFileHandle* file_handle_;
+  TabMeta *table_;
+  RmFileHandle *file_handle_;
   IndexMeta index_;
   bool have_index_{false};
   std::ifstream file_;
@@ -342,12 +351,12 @@ class LoadManager {
       return false;
     }
     std::getline(file_, line_);
-    while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n')) line_.pop_back();
+    while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n'))
+      line_.pop_back();
     line_.push_back(',');
     //解析line，去提取出来每一列对应的数据是原本table里的哪一列
     col_its_.clear();
     {
-
       int pos = 0;
       while (pos < line_.size()) {
         int r = line_.find(',', pos);
@@ -357,30 +366,19 @@ class LoadManager {
         col_its_.push_back(col_index);
         pos = r + 1;
       }
-
     }
   }
-public:
-    void load_data(char * data_send) {
-      init(data_send);
-      //经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
-      //然后遍历每一行，
-  while (std::getline(file_, line_)) {
-    while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n')) line_.pop_back();
-    if (line_.empty()) {
-      break;
-    }
-    line_.push_back(',');
-    std::vector<Value> values;
+
+  void set_values_from_record(const RmRecord &rec, std::vector<Value> &values) {
     int pos = 0;
     int i = 0;
-    RmRecord rec(file_handle_->get_file_hdr().record_size);
-    //接下来把line上的数据都放到value上
+
     while (pos < line_.size()) {
       int r = line_.find(',', pos);
       //把[pos,r)之间的数据搞出来
       Value val;
-      std::string tmp1  = line_.substr(pos, r - pos);
+
+      std::string tmp1 = line_.substr(pos, r - pos);
       switch (col_its_[i]->type) {
         case (ColType::TYPE_FLOAT): {
           float tmp = std::atof(tmp1.data());
@@ -402,161 +400,43 @@ public:
       }
 
       values.push_back(val);
+
       i++;
       pos = r + 1;
     }
+  }
 
-    //要把values写到一个Rmrecord里面
-    for (size_t i = 0; i < values.size(); i++) {
-      auto col = *col_its_[i];
-      auto &val = values[i];
-      if (col.type != val.type) {
-        if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
-          throw IncompatibleTypeError(coltype2str(col.type),
-                                      coltype2str(val.type));
-        }
-        if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
-        }
-        else {
-          throw IncompatibleTypeError(coltype2str(col.type),
-                                      coltype2str(val.type));
-        }
+ public:
+  void load_data(const char *data_send) {
+    init(data_send);
+    //经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
+    //然后遍历每一行，
+    while (std::getline(file_, line_)) {
+      while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n'))
+        line_.pop_back();
+      if (line_.empty()) {
+        break;
       }
+      line_.push_back(',');
 
-      if (col.type != val.type) {
-        // val是整数，要把他转换成小数类型
-        Value tem;
-        tem.set_float(val.int_val);
-        tem.init_raw(sizeof(float));
-        memcpy(rec.data + col.offset, tem.raw->data, col.len);
-      }
-      else {
-        if (val.raw == nullptr) {
-          val.init_raw(col.len);
-        }
-        memcpy(rec.data + col.offset, val.raw->data, col.len);
-      }
-    }
+      std::vector<Value> values;
 
-    Rid rid = file_handle_->insert_record(rec.data, nullptr);
-    if (have_index_) {
-        auto *tree = sm_manager->get_index_handle(index_);
-        int len = index_.col_tot_len;
-        char *key = new char[len];
-        SV::set_value(key, &rec, index_);
-        tree->insert_entry(key, rid, nullptr);
-        delete[] key;
-    }
+      RmRecord rec(file_handle_->get_file_hdr().record_size);
 
-  }
-      file_.close();
-    }
-};
-LoadManager load_manager;
+      //接下来把line上的数据都放到value上
+      set_values_from_record(rec, values);
 
-void load_data(std::string data_send) {
-  load_manager.load_data(data_send.data());
-  return;
-  std::stringstream stream(data_send);
-  std::string file_path, table_name;
-  {
-
-    std::string tem;
-    stream >> tem;
-    stream >> file_path;
-    stream >> tem;
-    stream >> table_name;
-    table_name.pop_back();
-  }
- // load_datada(file_path,table_name);
-  // return;
-  TabMeta &table = sm_manager->db_.get_table(table_name);
-  auto &file_handle = sm_manager->fhs_[table_name];
-  IndexMeta index;
-  bool have_index=false;
-  if (!table.indexes.empty()) {
-    have_index = true;
-    index = table.indexes[0];
-  }
-  std::ifstream file;
-  file.open(file_path);
-  if (!file.is_open()) {
-    // std::cout << "current path:\n";
-    // system("pwd");
-    // std::cout << "load error\n";
-    return;
-  }
-  std::vector<std::vector<ColMeta>::iterator> col_its;
-  std::string line;
-  std::getline(file, line);
-  while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
-  line.push_back(',');
-  //解析line，去提取出来每一列对应的数据是原本table里的哪一列
-  {
-    // std::cout << "--------\n";
-    int pos = 0;
-    while (pos < line.size()) {
-      int r = line.find(',', pos);
-      //把[pos,r)之间的数据搞出来
-      std::string col_name = line.substr(pos, r - pos);
-      // std::cout << col_name << std::endl;
-      auto col_index = table.get_col(col_name);
-      col_its.push_back(col_index);
-      pos = r + 1;
-    }
-    // std::cout << "--------\n";
-
-  }
-  char *key = new char [ file_handle->get_file_hdr().record_size];
-  // char * index_key = new char []
-  //然后遍历每一行，
-  while (std::getline(file, line)) {
-    while ((!line.empty()) && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
-    if (line.empty()) {
-      break;
-    }
-    line.push_back(',');
-    std::vector<Value> values;
-    int pos = 0;
-    int index = 0;
-    // RmRecord rec(file_handle->get_file_hdr().record_size);
-    memset(key,0,sizeof(key));
-    while (pos < line.size()) {
-      int r = line.find(',', pos);
-      //把[pos,r)之间的数据搞出来
-      Value val;
-      std::string tmp1  = line.substr(pos, r - pos);
-      // tmp1 = line.substr(pos, r - pos);
-      switch (col_its[index]->type) {
-        case (ColType::TYPE_FLOAT): {
-          float tmp = std::atof(tmp1.data());
-          val.init_float(tmp);
-          break;
-        }
-        case (ColType::TYPE_INT): {
-          int tmp = std::atoi(tmp1.data());
-          val.init_int(tmp);
-          break;
-        }
-        case (ColType::TYPE_STRING): {
-          val.init_str(tmp1);
-          break;
-        }
-        default: {
-          assert(0);
-        }
-      }
-      //把val写进record里
-      {
-        auto col = *col_its[index];
+      //要把values写到一个Rmrecord里面
+      for (size_t i = 0; i < values.size(); i++) {
+        auto col = *col_its_[i];
+        auto &val = values[i];
         if (col.type != val.type) {
           if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
             throw IncompatibleTypeError(coltype2str(col.type),
                                         coltype2str(val.type));
           }
           if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
-          }
-          else {
+          } else {
             throw IncompatibleTypeError(coltype2str(col.type),
                                         coltype2str(val.type));
           }
@@ -565,77 +445,38 @@ void load_data(std::string data_send) {
         if (col.type != val.type) {
           // val是整数，要把他转换成小数类型
           Value tem;
-
           tem.set_float(val.int_val);
           tem.init_raw(sizeof(float));
-          memcpy(key + col.offset, tem.raw->data, col.len);
-        }
-        else {
+          memcpy(rec.data + col.offset, tem.raw->data, col.len);
+        } else {
           if (val.raw == nullptr) {
             val.init_raw(col.len);
           }
-          memcpy(key + col.offset, val.raw->data, col.len);
+          memcpy(rec.data + col.offset, val.raw->data, col.len);
         }
       }
-      // {
-      //   // Insert into index
-      //   for (size_t i = 0; i < tab_.indexes.size(); ++i) {
-      //     auto &index = tab_.indexes[i];
-      //     auto *tree = sm_manager_->get_index_handle(index);
-      //     int len = index.col_tot_len;
-      //     char *key = new char[len];
-      //     SV::set_value(key, &rec, index);
-      //     tree->insert_entry(key, rid_, context_->txn_);
-      //   }
-      // }
-      // values.push_back(val);
-      index++;
-      pos = r + 1;
+      Rid rid = file_handle_->insert_record(rec.data, nullptr);
+      if (have_index_) {
+        // std::cout<<"加载了索引的数据\n";
+        auto *tree = sm_manager->get_index_handle(index_);
+        int len = index_.col_tot_len;
+        char *key = new char[len];
+        SV::set_value(key, &rec, index_);
+        tree->insert_entry(key, rid, nullptr);
+        delete[] key;
+      }
     }
-
-    //要把values写到一个Rmrecord里面
-
-    // for (size_t i = 0; i < values.size(); i++) {
-    //   // continue;
-    //   auto col = *col_its[i];
-    //   auto &val = values[i];
-    //   if (col.type != val.type) {
-    //     if (col.type == TYPE_STRING || val.type == TYPE_STRING) {
-    //       throw IncompatibleTypeError(coltype2str(col.type),
-    //                                   coltype2str(val.type));
-    //     }
-    //     if (col.type == TYPE_FLOAT && val.type == TYPE_INT) {
-    //     }
-    //     else {
-    //       throw IncompatibleTypeError(coltype2str(col.type),
-    //                                   coltype2str(val.type));
-    //     }
-    //   }
-    //
-    //   if (col.type != val.type) {
-    //     // val是整数，要把他转换成小数类型
-    //     Value tem;
-    //
-    //     tem.set_float(val.int_val);
-    //     tem.init_raw(sizeof(float));
-    //     memcpy(rec.data + col.offset, tem.raw->data, col.len);
-    //   }
-    //   else {
-    //     if (val.raw == nullptr) {
-    //       val.init_raw(col.len);
-    //     }
-    //     memcpy(rec.data + col.offset, val.raw->data, col.len);
-    //   }
-    // }
-
-    file_handle->insert_record(key, nullptr);
-
+    file_.close();
   }
-  delete[] key;
+};
+LoadManager load_manager;
+
+void load_data(std::string data_send) {
+  load_manager.load_data(data_send.c_str());
+  return;
 }
 
 void *client_handler(void *sock_fd) {
-
   bool is_output = true;
 
   int fd = *((int *)sock_fd);
@@ -707,18 +548,15 @@ void *client_handler(void *sock_fd) {
         buffer_pool_manager->flush_all_pages(ih->GetFd());
       }
 
-
-
       if (write(fd, data_send, offset + 1) == -1) {
         break;
       }
       continue;
     }
-    //set output_file off
+    // set output_file off
     if (strncmp(data_recv, "set output_file off", 19) == 0) {
       is_output = false;
       memset(data_send, '\0', BUFFER_LENGTH);
-
       if (write(fd, data_send, offset + 1) == -1) {
         break;
       }
@@ -782,7 +620,6 @@ void *client_handler(void *sock_fd) {
           offset = e.get_msg_len() + 1;
 
           if (context->is_output) {
-
             // 将报错信息写入output.txt
             std::fstream outfile;
             outfile.open("output.txt", std::ios::out | std::ios::app);
@@ -821,8 +658,8 @@ void *client_handler(void *sock_fd) {
 
   // Clear
   std::cout << "Terminating current client_connection..." << std::endl;
-  close(fd); // close a file descriptor.
-  pthread_exit(NULL); // terminate calling thread!
+  close(fd);           // close a file descriptor.
+  pthread_exit(NULL);  // terminate calling thread!
 }
 
 void start_server() {
@@ -834,10 +671,10 @@ void start_server() {
 
   int sockfd_server;
   int fd_temp;
-  struct sockaddr_in s_addr_in{};
+  struct sockaddr_in s_addr_in {};
 
   // 初始化连接
-  sockfd_server = socket(AF_INET, SOCK_STREAM, 0); // ipv4,TCP
+  sockfd_server = socket(AF_INET, SOCK_STREAM, 0);  // ipv4,TCP
   assert(sockfd_server != -1);
   int val = 1;
   setsockopt(sockfd_server, SOL_SOCKET, SO_REUSEADDR, &val, sizeof(val));
@@ -863,7 +700,7 @@ void start_server() {
   while (!should_exit) {
     std::cout << "Waiting for new connection..." << std::endl;
     pthread_t thread_id;
-    struct sockaddr_in s_addr_client{};
+    struct sockaddr_in s_addr_client {};
     int client_length = sizeof(s_addr_client);
 
     if (setjmp(jmpbuf)) {
@@ -877,22 +714,22 @@ void start_server() {
                         (socklen_t *)(&client_length));
     if (sockfd == -1) {
       std::cout << "Accept error!" << std::endl;
-      continue; // ignore current socket ,continue while loop.
+      continue;  // ignore current socket ,continue while loop.
     }
 
     // 和客户端建立连接，并开启一个线程负责处理客户端请求
     if (pthread_create(&thread_id, nullptr, &client_handler,
                        (void *)(&sockfd)) != 0) {
       std::cout << "Create thread fail!" << std::endl;
-      break; // break while loop
+      break;  // break while loop
     }
   }
 
   // Clear
   std::cout << " Try to close all client-connection.\n";
   int ret = shutdown(
-    sockfd_server,
-    SHUT_WR); // shut down the all or part of a full-duplex connection.
+      sockfd_server,
+      SHUT_WR);  // shut down the all or part of a full-duplex connection.
   if (ret == -1) {
     printf("%s\n", strerror(errno));
   }
@@ -903,7 +740,6 @@ void start_server() {
 }
 
 int main(int argc, char **argv) {
-
   // int a, b;
   // a = -1;
   // memcpy(&b, &a, sizeof(int));

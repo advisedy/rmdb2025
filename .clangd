@@ -1,2 +1,30 @@
-CompileFlags:
-  Add: [-std=c++17]
+ CompileFlags:
+   Add: 
+     - -std=c++17
+   Remove: 
+     - "-I/usr/include/*"
+
+ Index:
+   Background: Build
+   External: None  # 修正点：只能设为 'None' 不能设为 false
+   MaxFileSize: 1024
+   Include: ["src/**", "include/**"]
+   Exclude: ["**/third_party/**", "**/build/**", "**/tests/**"]
+
+ Diagnostics:
+   UnusedIncludes: false
+   ClangTidy:
+     Checks: >
+       -*,
+       modernize-*,
+       readability-*
+
+ Completion:
+   IncludeNested: false
+   IncludeMacros: false
+   IncludeBriefComments: false
+
+ Caching:
+  Enabled: true
+  Path: ~/.cache/clangd-index
+  SizeMB: 2048
