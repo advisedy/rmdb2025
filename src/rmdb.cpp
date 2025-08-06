@@ -393,7 +393,7 @@ class LoadManager {
           break;
         }
         case (ColType::TYPE_STRING): {
-          memcpy(rec.data + have_read + col.offset, &tmp1, col.len);
+          memcpy(rec.data + have_read + col.offset, tmp1.data(), col.len);
           break;
         }
         default: {
@@ -412,7 +412,6 @@ class LoadManager {
     //经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
     //然后遍历每一行，
 
-    // std::vector<RmRecord> records;
     auto file_hdr = file_handle_->get_file_hdr();
     RmRecord record_sum{file_hdr.record_size * file_hdr.num_records_per_page};
     int have_read = 0;
@@ -432,6 +431,8 @@ class LoadManager {
       if (have_read >= record_sum.size) {
         file_handle_->load_record(page_no++, record_sum.data,
                                   file_hdr.num_records_per_page, have_read);
+        have_read = 0;
+        record_sum.ClearData();
       }
 
       // Rid rid = file_handle_->insert_record(record_sum.data -
@@ -444,14 +445,15 @@ class LoadManager {
       //   tree->insert_entry(key, rid, nullptr);
       //   delete[] key;
       // }
-
-      if (have_read >= record_sum.size) {
-        have_read = 0;
-        record_sum.ClearData();
-      }
     }
-    file_handle_->load_record(page_no++, record_sum.data,
-                              have_read / file_hdr.record_size, have_read);
+
+    //到最后读完了所有的行之后，如果have_read还有剩余的：
+    if (have_read > 0) {
+      file_handle_->load_record(page_no++, record_sum.data,
+                                have_read / file_hdr.record_size, have_read);
+      have_read = 0;
+      record_sum.ClearData();
+    }
     file_.close();
   }
 };
