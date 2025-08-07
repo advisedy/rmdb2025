@@ -435,8 +435,9 @@ class LoadManager {
       set_record_from_line(record_sum, have_read);
 
       if (have_index_) {
-        std::cout << "加载了索引的数据\n";
+        // std::cout << "加载了索引的数据\n";
         auto *tree = sm_manager->get_index_handle(index_);
+        memset(index_key, 0, index_len);
         SV::set_value(index_key, record_sum.data + have_read, index_);
         tree->insert_entry(index_key, rid, nullptr);
       }
