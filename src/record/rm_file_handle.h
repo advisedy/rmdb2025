@@ -104,6 +104,9 @@ class RmFileHandle {
   RmPageHandle fetch_page_handle(int page_no) const;
 
   void load_record(int page_no, char *&data, int nums_record, int page_size) {
+    if (nums_record == 0) {
+      return;
+    }
     PageId page_id{fd_, page_no};
     auto &&page_handle =
         RmPageHandle(&file_hdr_, buffer_pool_manager_->new_page(&page_id));

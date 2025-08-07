@@ -416,9 +416,15 @@ class LoadManager {
     RmRecord record_sum{file_hdr.record_size * file_hdr.num_records_per_page};
     int have_read = 0;
     int page_no = 1;
+    Rid rid{page_no, 0};
+    int index_len = index_.col_tot_len;
+    char *index_key = new char[index_len];
+
     while (std::getline(file_, line_)) {
-      while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n'))
+      while ((!line_.empty()) &&
+             (line_.back() == '\r' || line_.back() == '\n')) {
         line_.pop_back();
+      }
       if (line_.empty()) {
         break;
       }
@@ -427,33 +433,34 @@ class LoadManager {
       //接下来把line上的数据都放到record上
 
       set_record_from_line(record_sum, have_read);
+
+      if (have_index_) {
+        std::cout << "加载了索引的数据\n";
+        auto *tree = sm_manager->get_index_handle(index_);
+        SV::set_value(index_key, record_sum.data + have_read, index_);
+        tree->insert_entry(index_key, rid, nullptr);
+      }
+
       have_read += file_hdr.record_size;
+      rid.slot_no++;
       if (have_read >= record_sum.size) {
         file_handle_->load_record(page_no++, record_sum.data,
                                   file_hdr.num_records_per_page, have_read);
         have_read = 0;
         record_sum.ClearData();
+        rid.page_no = page_no;
+        rid.slot_no = 0;
       }
-
-      // Rid rid = file_handle_->insert_record(record_sum.data -
-      // file_hdr.record_size, nullptr); if (have_index_) {
-      //   // std::cout<<"加载了索引的数据\n";
-      //   auto *tree = sm_manager->get_index_handle(index_);
-      //   int len = index_.col_tot_len;
-      //   char *key = new char[len];
-      //   SV::set_value(key, record_sum.data - file_hdr.record_size, index_);
-      //   tree->insert_entry(key, rid, nullptr);
-      //   delete[] key;
-      // }
     }
 
     //到最后读完了所有的行之后，如果have_read还有剩余的：
     if (have_read > 0) {
-      file_handle_->load_record(page_no++, record_sum.data,
+      file_handle_->load_record(page_no, record_sum.data,
                                 have_read / file_hdr.record_size, have_read);
       have_read = 0;
       record_sum.ClearData();
     }
+    delete[] index_key;
     file_.close();
   }
 };
