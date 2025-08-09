@@ -166,10 +166,6 @@ class ExeCom {
       }
       return cols[i];
     }
-    // 不能走到这里
-    // std::cout << "***************" << std::endl;
-    // std::cout << "tab_name:" << tab_name << " name:" << name << std::endl;
-    // assert(0);
     ColMeta tmp;
     tmp.name = "other_one_one";
     return tmp;
