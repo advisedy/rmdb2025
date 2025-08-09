@@ -547,7 +547,7 @@ void *client_handler(void *sock_fd) {
       continue;
     }
     // set output_file off
-    if (strncmp(data_recv, "set output_file off", 19) == 0) {
+    if (strncasecmp(data_recv, "set output_file off", 19) == 0) {
       is_output = false;
       memset(data_send, '\0', BUFFER_LENGTH);
       if (write(fd, data_send, offset + 1) == -1) {

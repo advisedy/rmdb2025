@@ -63,28 +63,42 @@ class SeqScanExecutor : public AbstractExecutor {
       //   std::cout << "start3" << std::endl;
 
       rid_ = scan_->rid();
+
+      if (context_ && context_->tx_manager_) {
+        context_->tx_manager_->get_lock_manager()->lock_shared_on_record(
+            context_, tab_name_, rid_);
+      }
+
       now_record_ = fh_->get_record(rid_, context_);
+
+      if (context_ && context_->tx_manager_) {
+        context_->tx_manager_->get_lock_manager()->unlock(context_, tab_name_,
+                                                          rid_);
+      }
+
       if (context_ != nullptr && context_->tx_manager_ != nullptr) {
-        auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
+        auto record2 = context_->tx_manager_->MVCCGetOKRecord(
+            context_, tab_name_, rid_, *now_record_);
         now_record_ = std::move(record2);
         if (now_record_ == nullptr) {
           continue;
         }
         if (EC::compareConds(now_record_.get(), cols_, conds_)) {
-          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
+          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
+          // rid_);
           std::cout << "MMVC ok record\n";
           return;
         }
         continue;
       }
-      // auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
-      // if (!EC::compareConds(now_record_.get(), cols_, conds_)) {
-      // continue;
-      // } else {
-      // return;
+      // auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_,
+      // tab_name_, rid_, *now_record_); if
+      // (!EC::compareConds(now_record_.get(), cols_, conds_)) { continue; }
+      // else { return;
       // }
       if (EC::compareConds(now_record_.get(), cols_, conds_)) {
-        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
+        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
+        // rid_);
         return;
       }
     }
@@ -105,20 +119,23 @@ class SeqScanExecutor : public AbstractExecutor {
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
       if (context_ != nullptr && context_->tx_manager_ != nullptr) {
-        auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_, rid_, *now_record_);
+        auto record2 = context_->tx_manager_->MVCCGetOKRecord(
+            context_, tab_name_, rid_, *now_record_);
         now_record_ = std::move(record2);
         if (now_record_ == nullptr) {
           continue;
         }
         if (EC::compareConds(now_record_.get(), cols_, conds_)) {
-          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
+          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
+          // rid_);
           std::cout << "MMVC ok record\n";
           return;
         }
         continue;
       }
       if (EC::compareConds(now_record_.get(), cols_, conds_)) {
-        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_, rid_);
+        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
+        // rid_);
         return;
       }
     }
