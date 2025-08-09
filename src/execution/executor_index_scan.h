@@ -209,7 +209,7 @@ class IndexScanExecutor : public AbstractExecutor {
       now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
                                                            rid_, *record);
       if (now_record_ == nullptr) continue;
-      if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+      if (EC::compareConds(now_record_, cols_, conds_)) {
         if (has_rid_map_.find(rid_) == has_rid_map_.end()) {
           has_rid_map_[rid_] = true;
           break;
@@ -229,7 +229,7 @@ class IndexScanExecutor : public AbstractExecutor {
       now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
                                                            rid_, *record);
       if (now_record_ == nullptr) continue;
-      if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+      if (EC::compareConds(now_record_, cols_, conds_)) {
         if (has_rid_map_.find(rid_) == has_rid_map_.end()) {
           has_rid_map_[rid_] = true;
           break;

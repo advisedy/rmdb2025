@@ -37,11 +37,11 @@ class DeleteExecutor : public AbstractExecutor {
     rids_ = rids;
     context_ = context;
 
-    // X 锁
-    if (tab_.indexes.empty() && context_ != nullptr) {
-      context_->lock_mgr_->lock_exclusive_on_table(context_->txn_,
-                                                   fh_->GetFd());
-    }
+    // // X 锁
+    // if (tab_.indexes.empty() && context_ != nullptr) {
+    //   context_->lock_mgr_->lock_exclusive_on_table(context_->txn_,
+    //                                                fh_->GetFd());
+    // }
   }
 
   std::unique_ptr<RmRecord> Next() override {

@@ -31,6 +31,131 @@ class ExeCom {
 
  public:
   // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
+  static bool cmp_cond(const std::unique_ptr<RmRecord> &record,
+                       ColMeta col_meta, ColMeta col_meta2,
+                       const Condition &cond) {
+    // RmRecord l_record = *record;
+    // Condition r_cond = cond;
+    // int l_offset = col_meta.offset;
+    // return false;
+
+    // 如果右边是一个val的话
+    if (cond.is_rhs_val) {
+      // 得到col_meta对应的值，然后进行比较
+      char *lhs_data = record->data + col_meta.offset;
+      char *rhs_data = cond.rhs_val.raw->data;
+
+      Value l_v, r_v;
+      // int data_size = col_meta.len;
+      // int data_size2 = col_meta.len;
+      ColType data_type = col_meta.type;
+      // 解决int与float的比较问题
+      if (cond.rhs_val.type != col_meta.type) {
+        // data_size = sizeof(float);
+        // data_type = ColType::TYPE_FLOAT;
+        if (col_meta.type == ColType::TYPE_INT) {
+          // 将record的value转化成float
+          int a = *reinterpret_cast<const int *>(lhs_data);
+          l_v.set_float(a);
+          l_v.init_raw(sizeof(float));
+          lhs_data = l_v.raw->data;
+        } else if (col_meta.type == ColType::TYPE_FLOAT) {
+          // 将cond的value转化成float
+          int b = *reinterpret_cast<const int *>(rhs_data);
+          r_v.set_float(b);
+          r_v.init_raw(sizeof(float));
+          rhs_data = r_v.raw->data;
+        }
+      }
+
+      // if (col_meta.type == ColType::TYPE_STRING) {
+      //   data_size = strlen(lhs_data);
+      //   data_size2 = strlen(rhs_data);
+      // }
+
+      //   char *lhs_data = record->data + col_meta.offset;
+      //   char *rhs_data = cond.rhs_val.raw->data;
+      //   std::cout << "81283123asda2***\n";
+      int cmp = compare(lhs_data, rhs_data, data_type, col_meta.len);
+      switch (cond.op) {
+        case OP_EQ:
+          return cmp == 0;
+        case OP_NE:
+          return cmp != 0;
+        case OP_LT:
+          return cmp < 0;
+        case OP_GT:
+          return cmp > 0;
+        case OP_LE:
+          return cmp <= 0;
+        case OP_GE:
+          return cmp >= 0;
+        default:
+          throw InternalError("Unexpected op type!");
+      }
+    } else {
+      // 如果右边是一个col的话
+      // TODO
+      // 得到col_meta对应的值，和cond对应的列，然后找到cond对应的列的值，然后进行比较
+
+      char *lhs_data = record->data + col_meta.offset;
+      char *rhs_data = record->data + col_meta2.offset;
+      int data_size = col_meta.len;
+      int data_size2 = col_meta.len;
+      ColType data_type = col_meta.type;
+      Value l_v, r_v;
+
+      // 解决int与float的比较问题
+      if (col_meta2.type != col_meta.type) {
+        data_size = sizeof(float);
+        data_type = ColType::TYPE_FLOAT;
+        if (col_meta.type == ColType::TYPE_INT) {
+          // 将左侧的value转化成float
+          int a = *reinterpret_cast<const int *>(lhs_data);
+          l_v.set_float(a);
+          l_v.init_raw(sizeof(float));
+          lhs_data = l_v.raw->data;
+        } else if (col_meta.type == ColType::TYPE_FLOAT) {
+          // 将右侧的value转化成float
+          int b = *reinterpret_cast<const int *>(rhs_data);
+          r_v.set_float(b);
+          r_v.init_raw(sizeof(float));
+          rhs_data = r_v.raw->data;
+        }
+      }
+
+      // if (col_meta.type == ColType::TYPE_STRING) {
+      //   data_size = strlen(lhs_data);
+      //   data_size2 = strlen(rhs_data);
+      // }
+      //   if (lhs_data == nullptr) {
+      //     std::cout << "L" << std::endl;
+      //   }
+      //   if (rhs_data == nullptr) {
+      //     std::cout << "R\n";
+      //   }
+      int cmp = compare(lhs_data, rhs_data, data_type, col_meta.len);
+      switch (cond.op) {
+        case OP_EQ:
+          return cmp == 0;
+        case OP_NE:
+          return cmp != 0;
+        case OP_LT:
+          return cmp < 0;
+        case OP_GT:
+          return cmp > 0;
+        case OP_LE:
+          return cmp <= 0;
+        case OP_GE:
+          return cmp >= 0;
+        default:
+          throw InternalError("Unexpected op type!");
+      }
+    }
+
+    return false;
+  }
+  // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
   static bool cmp_cond(const RmRecord *record, ColMeta col_meta,
                        ColMeta col_meta2, const Condition &cond) {
     // RmRecord l_record = *record;
@@ -154,7 +279,6 @@ class ExeCom {
 
     return false;
   }
-
   static ColMeta findCol(const std::string &tab_name, const std::string &name,
                          const std::vector<ColMeta> &cols) {
     for (size_t i = 0; i < cols.size(); i++) {
@@ -266,6 +390,57 @@ class ExeCom {
   }
   // 传递record，cols，conds去判断这个record是否可以
   // 传递的是当前的record，还有当前record都拥有的cols，还有conds
+  static bool compareConds(const std::unique_ptr<RmRecord> &record,
+                           const std::vector<ColMeta> &cols,
+                           std::vector<Condition> &conds) {
+    for (size_t i = 0; i < conds.size(); i++) {
+      Condition &cond = conds[i];
+
+      // cond的左边的列
+      ColMeta c1 = findCol(cond.lhs_col.tab_name, cond.lhs_col.col_name, cols);
+      if (cond.is_rhs_val) {
+        if (!cmp_cond(record, c1, {}, cond)) {
+          return false;
+        }
+      } else {
+        ColMeta c2 =
+            findCol(cond.rhs_col.tab_name, cond.rhs_col.col_name, cols);
+        if (!cmp_cond(record, c1, c2, cond)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // 传递record，cols，conds去判断这个record是否可以
+  // 传递的是当前的record，还有当前record都拥有的cols，还有conds
+  static bool compareConds(const std::unique_ptr<RmRecord> &record,
+                           const std::vector<ColMeta> &cols, Condition cond) {
+    // for (size_t i = 0; i < conds.size(); i++) {
+    // Condition &cond = conds[i];
+
+    // cond的左边的列
+    ColMeta c1 = findCol(cond.lhs_col.tab_name, cond.lhs_col.col_name, cols);
+    if (c1.name == "other_one_one") {
+      return false;
+    }
+    if (cond.is_rhs_val) {
+      if (!cmp_cond(record, c1, {}, cond)) {
+        return false;
+      }
+    } else {
+      ColMeta c2 = findCol(cond.rhs_col.tab_name, cond.rhs_col.col_name, cols);
+      if (!cmp_cond(record, c1, c2, cond)) {
+        return false;
+      }
+    }
+    // }
+    return true;
+  }
+
+  // 传递record，cols，conds去判断这个record是否可以
+  // 传递的是当前的record，还有当前record都拥有的cols，还有conds
   static bool compareConds(const RmRecord *record,
                            const std::vector<ColMeta> &cols,
                            std::vector<Condition> &conds) {
@@ -337,14 +512,14 @@ class ExeCom {
       }
 
       if (cond.is_rhs_val) {
-        if (!cmp_cond(record.get(), c1, {}, cond)) {
+        if (!cmp_cond(record, c1, {}, cond)) {
           return false;
         }
       } else {
         ColMeta c2 =
             findCol(cond.rhs_col.tab_name, cond.rhs_col.col_name, cols);
         assert(c2.name != "other_one_one");
-        if (!cmp_cond(record.get(), c1, c2, cond)) {
+        if (!cmp_cond(record, c1, c2, cond)) {
           return false;
         }
       }

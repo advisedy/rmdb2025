@@ -52,10 +52,11 @@ class SeqScanExecutor : public AbstractExecutor {
 
     has_done = false;
 
-    // S 锁
-    if (context_ != nullptr) {
-      context_->lock_mgr_->lock_shared_on_table(context_->txn_, fh_->GetFd());
-    }
+    // // S 锁
+    // if (context_ != nullptr) {
+    //   context_->lock_mgr_->lock_shared_on_table(context_->txn_,
+    //   fh_->GetFd());
+    // }
   }
 
   void beginTuple() override {
@@ -94,7 +95,7 @@ class SeqScanExecutor : public AbstractExecutor {
         if (now_record_ == nullptr) {
           continue;
         }
-        if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+        if (EC::compareConds(now_record_, cols_, conds_)) {
           // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
           // rid_);
           // std::cout << "MMVC ok record\n";
@@ -107,7 +108,7 @@ class SeqScanExecutor : public AbstractExecutor {
       // (!EC::compareConds(now_record_.get(), cols_, conds_)) { continue; }
       // else { return;
       // }
-      if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+      if (EC::compareConds(now_record_, cols_, conds_)) {
         // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
         // rid_);
         return;
@@ -141,7 +142,7 @@ class SeqScanExecutor : public AbstractExecutor {
         if (now_record_ == nullptr) {
           continue;
         }
-        if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+        if (EC::compareConds(now_record_, cols_, conds_)) {
           // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
           // rid_);
           // std::cout << "MMVC ok record\n";
@@ -149,7 +150,7 @@ class SeqScanExecutor : public AbstractExecutor {
         }
         continue;
       }
-      if (EC::compareConds(now_record_.get(), cols_, conds_)) {
+      if (EC::compareConds(now_record_, cols_, conds_)) {
         // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
         // rid_);
         return;

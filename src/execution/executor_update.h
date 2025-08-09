@@ -156,11 +156,11 @@ class UpdateExecutor : public AbstractExecutor {
     rids_ = rids;
     context_ = context;
 
-    // X 锁
-    if (tab_.indexes.empty() && context_ != nullptr) {
-      context_->lock_mgr_->lock_exclusive_on_table(context_->txn_,
-                                                   fh_->GetFd());
-    }
+    // // X 锁
+    // if (tab_.indexes.empty() && context_ != nullptr) {
+    //   context_->lock_mgr_->lock_exclusive_on_table(context_->txn_,
+    //                                                fh_->GetFd());
+    // }
   }
   std::unique_ptr<RmRecord> Next() override {
     for (auto &rid : rids_) {
@@ -255,7 +255,7 @@ class UpdateExecutor : public AbstractExecutor {
 
       // 检查delete冲突
       for (auto one : res.del_conds_) {
-        if (EC::compareConds(record.get(), tab_.cols, one)) {
+        if (EC::compareConds(record, tab_.cols, one)) {
           throw TransactionAbortException(context_->txn_->get_transaction_id(),
                                           AbortReason::UPGRADE_CONFLICT);
         }
