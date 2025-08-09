@@ -15,18 +15,24 @@ See the Mulan PSL v2 for more details. */
 #include <setjmp.h>
 #include <signal.h>
 #include <sys/mman.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstring>
+#include <ctime>
 #include <iosfwd>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "analyze/analyze.h"
 #include "common/common.h"
+#include "common/context.h"
 #include "defs.h"
 #include "errors.h"
 #include "optimizer/optimizer.h"
@@ -36,6 +42,7 @@ See the Mulan PSL v2 for more details. */
 #include "record/rm_defs.h"
 #include "recovery/log_recovery.h"
 #include "system/sm_meta.h"
+// #include "thread_pool.h"
 #include "transaction/concurrency/lock_manager.h"
 
 #define SOCK_PORT 8765
@@ -321,7 +328,21 @@ void dfs2(int &a, int i, char *data_recv) {
 //   delete[] page_buf;
 // }
 
+void print_now_time() {
+  auto now = std::chrono::system_clock::now();
+  std::time_t now_time = std::chrono::system_clock::to_time_t(now);
+  // / 转换为本地时间（线程安全版本）
+  std::tm tm_result;
+  localtime_r(&now_time, &tm_result);  // 使用 POSIX 的 localtime_r
+
+  // 格式化时间
+  char buffer[120];
+  strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", &tm_result);
+  std::cout << "当前时间: " << buffer << std::endl;
+}
+
 class LoadManager {
+  //  public:
   std::string file_path_;
   std::string table_name_;
   TabMeta *table_;
@@ -331,7 +352,7 @@ class LoadManager {
   std::ifstream file_;
   std::vector<std::vector<ColMeta>::iterator> col_its_;
   std::string line_;
-
+  // Context context_;
   bool init(std::string data_send) {
     std::stringstream stream(data_send);
     std::string tem;
@@ -343,6 +364,7 @@ class LoadManager {
     table_ = &sm_manager->db_.get_table(table_name_);
     file_handle_ = sm_manager->fhs_[table_name_].get();
     have_index_ = false;
+    index_.col_tot_len = 1;
     if (!table_->indexes.empty()) {
       have_index_ = true;
       index_ = table_->indexes[0];
@@ -368,6 +390,7 @@ class LoadManager {
         pos = r + 1;
       }
     }
+    return true;
   }
 
   void set_record_from_line(RmRecord &rec, int have_read) {
@@ -407,19 +430,25 @@ class LoadManager {
   }
 
  public:
-  void load_data(const char *data_send) {
+  void load_data(const char *data_send, Context *context_) {
+    print_now_time();
     init(data_send);
     // 经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
     // 然后遍历每一行，
 
+    // ThreadPool pool_;
+    // pool_.init();
     auto file_hdr = file_handle_->get_file_hdr();
     RmRecord record_sum{file_hdr.record_size * file_hdr.num_records_per_page};
     int have_read = 0;
     int page_no = 1;
     Rid rid{page_no, 0};
+    int have_rec_cnt = 0;
+    char *index_key = new char[index_.col_tot_len];
     int index_len = index_.col_tot_len;
-    char *index_key = new char[index_len];
-
+    char *index_data =
+        new char[index_.col_tot_len * file_hdr.num_records_per_page];
+    int index_data_offset = 0;
     while (std::getline(file_, line_)) {
       while ((!line_.empty()) &&
              (line_.back() == '\r' || line_.back() == '\n')) {
@@ -429,9 +458,8 @@ class LoadManager {
         break;
       }
       line_.push_back(',');
-
       // 接下来把line上的数据都放到record上
-
+      //  std::cout << "page_no:" << page_no << std::endl;
       set_record_from_line(record_sum, have_read);
 
       if (have_index_) {
@@ -439,18 +467,48 @@ class LoadManager {
         auto *tree = sm_manager->get_index_handle(index_);
         memset(index_key, 0, index_len);
         SV::set_value(index_key, record_sum.data + have_read, index_);
-        tree->insert_entry(index_key, rid, nullptr);
+        // auto rec = std::make_shared<RmRecord>(index_key, index_len);
+        tree->insert_entry(index_key, rid, context_->txn_);
+
+        // tree->insert_entry(rec->data, rid, context_->txn_);
+        // pool_.submit([tree, rec, rid, context_] {
+        // tree->insert_entry(rec->data, rid, context_->txn_);
+        // });
       }
 
       have_read += file_hdr.record_size;
       rid.slot_no++;
+      have_rec_cnt++;
       if (have_read >= record_sum.size) {
-        file_handle_->load_record(page_no++, record_sum.data,
+        file_handle_->load_record(page_no, record_sum.data,
                                   file_hdr.num_records_per_page, have_read);
+
+        // if (have_index_) {
+        //   memset(index_data, 0,
+        //          file_hdr.num_records_per_page * index_.col_tot_len);
+        //   index_data_offset = 0;
+        //   have_read = 0;
+        //   for (int k = 0; k < have_rec_cnt; k++) {
+        //     for (auto &index_col : index_.cols) {
+        //       memcpy(index_data + index_data_offset,
+        //              record_sum.data + (have_read + index_col.offset),
+        //              index_col.len);
+        //       index_data_offset += index_col.len;
+        //     }
+        //     have_read += file_handle_->file_hdr_.record_size;
+        //   }
+        //   auto *tree = sm_manager->get_index_handle(index_);
+        //   tree->insert_one_page_data(index_data, page_no, 0, 0 +
+        //   have_rec_cnt,
+        //                              nullptr);
+        // }
+
+        page_no++;
         have_read = 0;
         record_sum.ClearData();
         rid.page_no = page_no;
         rid.slot_no = 0;
+        have_rec_cnt = 0;
       }
     }
 
@@ -458,16 +516,233 @@ class LoadManager {
     if (have_read > 0) {
       file_handle_->load_record(page_no, record_sum.data,
                                 have_read / file_hdr.record_size, have_read);
+
+      // if (have_index_) {
+      //   memset(index_data, 0,
+      //          file_hdr.num_records_per_page * index_.col_tot_len);
+      //   index_data_offset = 0;
+      //   have_read = 0;
+      //   for (int k = 0; k < have_rec_cnt; k++) {
+      //     for (auto &index_col : index_.cols) {
+      //       memcpy(index_data + index_data_offset,
+      //              record_sum.data + (have_read + index_col.offset),
+      //              index_col.len);
+      //       index_data_offset += index_col.len;
+      //     }
+      //     have_read += file_handle_->file_hdr_.record_size;
+      //   }
+      //   auto *tree = sm_manager->get_index_handle(index_);
+      //   tree->insert_one_page_data(index_data, page_no, 0, 0 + have_rec_cnt,
+      //                              nullptr);
+      // }
+
       have_read = 0;
       record_sum.ClearData();
+      rid.page_no = page_no;
+      rid.slot_no = 0;
+      have_rec_cnt = 0;
     }
+    // std::cout << "pool start s\n";
+    // while (!pool_.is_empty()) {
+    //   // std::cout << "pool start one one \n";
+    //   std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    // }
+    // pool_.shutdown();
+    // delete[] index_key;
+    print_now_time();
+    delete[] index_data;
     delete[] index_key;
     file_.close();
   }
+
+  // void test(const char *data_send, Context *context_) {
+  //   print_now_time();
+  //   // init(data_send);
+  //   std::stringstream stream(data_send);
+  //   std::string tem;
+  //
+  //   stream >> tem;
+  //   stream >> file_path_;
+  //   stream >> tem;
+  //   stream >> table_name_;
+  //   table_name_.pop_back();
+  //   table_ = &sm_manager->db_.get_table(table_name_);
+  //   file_handle_ = sm_manager->fhs_[table_name_].get();
+  //   have_index_ = false;
+  //   if (!table_->indexes.empty()) {
+  //     have_index_ = true;
+  //     index_ = table_->indexes[0];
+  //   }
+  //
+  //   int recore_size = file_handle_->get_file_hdr().record_size;  // 记录大小
+  //   int num_page = file_handle_->get_file_hdr().num_pages;       // 页数
+  //   int num_records_per_page =
+  //       file_handle_->get_file_hdr().num_records_per_page;
+  //   int first_free_page_no = file_handle_->get_file_hdr().first_free_page_no;
+  //   // 我们整页整页的往 page里面放数据
+  //   if (first_free_page_no == -1) {
+  //     file_handle_->create_new_page_handle();
+  //     sm_manager->get_bpm()->unpin_page(
+  //         {file_handle_->GetFd(),
+  //          file_handle_->get_file_hdr().first_free_page_no},
+  //         true);
+  //     first_free_page_no = file_handle_->file_hdr_.first_free_page_no;
+  //   }
+  //
+  //   int data_offset = 0;  // 用于copy到data里面的offset
+  //   char *data = new char[num_records_per_page * recore_size];
+  //
+  //   // 我们尝试用 getline 来实现 因为更简单一点 虽然上面用read可能会更快
+  //   int index_init_len = 1;
+  //   // have_index = false;
+  //   if (have_index_) {
+  //     index_init_len = index_.col_tot_len;
+  //   }
+  //   char *index_data = new char[index_init_len * num_records_per_page];
+  //   int index_data_offset = 0;
+  //
+  //   std::ifstream csv_data(file_path_, std::ios::in);
+  //   std::vector<std::string> words;  // 声明一个字符串向量
+  //   std::string word;
+  //   std::string line;
+  //
+  //   if (!csv_data.is_open()) {
+  //     throw InternalError("Error: opening file fail");
+  //   }
+  //
+  //   std::istringstream sin;
+  //   std::getline(csv_data, line);  // 头信息
+  //   int j = 0;
+  //   int real_read = 0;
+  //   char *p;  // use strtok to splic the val
+  //   while (1) {
+  //     RmPageHandle page_hdl =
+  //         file_handle_->fetch_page_handle(first_free_page_no);
+  //     int current_read_line =
+  //         num_records_per_page - page_hdl.page_hdr->num_records;
+  //     // 这里读取的其实是 current_read_line 和 num_lines 更小的一个
+  //     // current_read_line = std::min(current_read_line, num_lines);
+  //     // num_lines -= current_read_line;
+  //     memset(data, 0, num_records_per_page * recore_size);
+  //     data_offset = 0;
+  //     real_read = 0;
+  //     for (int i = 0; i < current_read_line; i++) {
+  //       if (!std::getline(csv_data, line)) {
+  //         break;
+  //       }
+  //       // std::getline(csv_data, line);
+  //       real_read++;
+  //       // 下面操作可以 优化 后期来处理
+  //       // sin.clear();
+  //       // sin.str(line);
+  //       p = strtok((char *)line.c_str(), ",");
+  //       j = 0;
+  //       while (p) {
+  //         auto &col = table_->cols[j];
+  //         switch (col.type) {
+  //           case ColType::TYPE_INT: {
+  //             *(int *)(data + data_offset) = atoi(p);
+  //             break;
+  //           }
+  //           case ColType::TYPE_FLOAT: {
+  //             *(float *)(data + data_offset) = atof(p);
+  //             break;
+  //           }
+  //           case ColType::TYPE_STRING: {
+  //             int copy_len = strlen(p);
+  //             memcpy(data + data_offset, p, copy_len);
+  //             break;
+  //           }
+  //         }
+  //         data_offset += col.len;
+  //         j++;
+  //         p = strtok(NULL, ",");
+  //       }
+  //     }
+  //
+  //     if (real_read == 0) {
+  //       break;
+  //     }
+  //     // 设置 slot
+  //     int get_pos = (page_hdl.page_hdr->num_records == 0)
+  //                       ? 0
+  //                       : (page_hdl.page_hdr->num_records) + 1;
+  //     assert(get_pos != num_records_per_page);
+  //     char *now_data = page_hdl.get_slot(get_pos);
+  //     memcpy(now_data, data, real_read * recore_size);
+  //
+  //     // 设置 bitmap
+  //     for (int i = get_pos; i < real_read + get_pos; i++) {
+  //       Bitmap::set(page_hdl.bitmap, i);
+  //     }
+  //
+  //     if (have_index_) {
+  //       memset(index_data, 0, num_records_per_page * index_.col_tot_len);
+  //       index_data_offset = 0;
+  //       data_offset = 0;
+  //
+  //       for (int k = 0; k < real_read; k++) {
+  //         for (auto &index_col : index_.cols) {
+  //           memcpy(index_data + index_data_offset,
+  //                  data + (data_offset + index_col.offset), index_col.len);
+  //           index_data_offset += index_col.len;
+  //         }
+  //         data_offset += recore_size;
+  //       }
+  //       auto *tree = sm_manager->get_index_handle(index_);
+  //
+  //       tree->insert_one_page_data(index_data, first_free_page_no, get_pos,
+  //                                  real_read + get_pos, context_->txn_);
+  //     }
+  //
+  //     // 设置新页面
+  //     page_hdl.page_hdr->num_records += real_read;
+  //     assert(page_hdl.page_hdr->num_records <= num_records_per_page);
+  //     if (page_hdl.page_hdr->num_records == num_records_per_page) {
+  //       file_handle_->create_new_page_handle();
+  //
+  //       sm_manager->get_bpm()->unpin_page(
+  //           {file_handle_->GetFd(),
+  //            file_handle_->get_file_hdr().first_free_page_no},
+  //           true);
+  //       first_free_page_no = file_handle_->get_file_hdr().first_free_page_no;
+  //       // first_free_page_no = file_handle_->check();
+  //     }
+  //     sm_manager->get_bpm()->unpin_page(page_hdl.page->get_page_id(), true);
+  //
+  //     // if (!std::getline(csv_data, line))
+  //     //{
+  //     //     break;
+  //     //}
+  //   }
+  //
+  //   delete[] data;
+  //   delete[] index_data;
+  //
+  //   csv_data.close();
+  //
+  //   // // flush and delete buffer page
+  //   // sm_manager->get_rm_manager()->flush_table_page(file_handle_);
+  //   // // sm_manager_->get_bpm()->flush_all_pages(file_handle_->GetFd());
+  //   // sm_manager->get_bpm()->delete_all_pages(file_handle_->GetFd());
+  //   //
+  //   // if (have_index_) {
+  //   //   sm_manager->get_ix_manager()->flush_index_page(ix_);
+  //   //   // delete index buffer page
+  //   //   // new 出来的 disk_manager 不仅影响性能,还会与已经存在的产生冲突
+  //   //   sm_manager->get_ix_manager()->delete_index_page(ix_);
+  //   // }
+  //   buffer_pool_manager->flush_all_pages(file_handle_->GetFd());
+  //   print_now_time();
+  //   // return nullptr;
+  // }
 };
 LoadManager load_manager;
 
-void load_data(std::string data_send) { return; }
+void load_data(std::string data_send, Context *context_) {
+  load_manager.load_data(data_send.c_str(), context_);
+  return;
+}
 
 void *client_handler(void *sock_fd) {
   bool is_output = true;
@@ -530,24 +805,8 @@ void *client_handler(void *sock_fd) {
       exit(1);
     }
 
-    if (strncasecmp(data_recv, "LOAD", 4) == 0) {
-      load_manager.load_data(data_recv);
-      memset(data_send, '\0', BUFFER_LENGTH);
-      // 立即刷新页面到磁盘确保数据持久化
-      for (auto &[_, fh] : sm_manager->fhs_) {
-        buffer_pool_manager->flush_all_pages(fh->GetFd());
-      }
-      for (auto &[_, ih] : sm_manager->ihs_) {
-        buffer_pool_manager->flush_all_pages(ih->GetFd());
-      }
-
-      if (write(fd, data_send, offset + 1) == -1) {
-        break;
-      }
-      continue;
-    }
     // set output_file off
-    if (strncasecmp(data_recv, "set output_file off", 19) == 0) {
+    if (strncmp(data_recv, "set output_file off", 19) == 0) {
       is_output = false;
       memset(data_send, '\0', BUFFER_LENGTH);
       if (write(fd, data_send, offset + 1) == -1) {
@@ -567,6 +826,24 @@ void *client_handler(void *sock_fd) {
     context->is_output = is_output;
     context->tx_manager_ = txn_manager.get();
     SetTransaction(&txn_id, context);
+
+    if (strncasecmp(data_recv, "LOAD", 4) == 0) {
+      load_data(data_recv, context);
+      // load_manager.test(data_recv, context);
+      memset(data_send, '\0', BUFFER_LENGTH);
+      // 立即刷新页面到磁盘确保数据持久化
+      // for (auto &[_, fh] : sm_manager->fhs_) {
+      //   buffer_pool_manager->flush_all_pages(fh->GetFd());
+      // }
+      // for (auto &[_, ih] : sm_manager->ihs_) {
+      //   buffer_pool_manager->flush_all_pages(ih->GetFd());
+      // }
+
+      if (write(fd, data_send, offset + 1) == -1) {
+        break;
+      }
+      continue;
+    }
 
     // 用于判断是否已经调用了yy_delete_buffer来删除buf
     bool finish_analyze = false;
@@ -664,7 +941,7 @@ void start_server() {
 
   int sockfd_server;
   int fd_temp;
-  struct sockaddr_in s_addr_in {};
+  struct sockaddr_in s_addr_in{};
 
   // 初始化连接
   sockfd_server = socket(AF_INET, SOCK_STREAM, 0);  // ipv4,TCP
@@ -693,7 +970,7 @@ void start_server() {
   while (!should_exit) {
     std::cout << "Waiting for new connection..." << std::endl;
     pthread_t thread_id;
-    struct sockaddr_in s_addr_client {};
+    struct sockaddr_in s_addr_client{};
     int client_length = sizeof(s_addr_client);
 
     if (setjmp(jmpbuf)) {
@@ -737,6 +1014,52 @@ int main(int argc, char **argv) {
   // a = -1;
   // memcpy(&b, &a, sizeof(int));
   // std::cout << "B: " << b << std::endl;
+
+  // {
+  //   std::ofstream out(
+  //       "/home/advise/TMP/dbdb2025/dbdb2025/src/test/performance_test/"
+  //       "table_data/test1.csv");
+  //   if (out.is_open()) {
+  //     out <<
+  //     "c_id,c_d_id,c_w_id,c_first,c_middle,c_last,c_street_1,c_street_2,"
+  //            "c_city,c_state,c_zip,c_phone,c_since,c_credit,c_credit_lim,c_"
+  //            "discount,c_balance,c_ytd_payment,c_payment_cnt,c_delivery_cnt,c_"
+  //            "data\n";
+  //     for (int cid = 1; cid <= 100; cid++) {
+  //       for (int id = 1; id <= 3000; id++) {
+  //         out << id << "," << cid
+  //             << ",1,IF18ewTwdBhWe6V2,OE,BARRBARRBARR,20WNNSTuVGNwCF4tF75O,"
+  //                "oRney4Fup7fqKmaqipTg,fXeIdMPdHo0NiIFnwfJZ,dn,sCcQ9Ab0G,"
+  //                "9671998595202034,2023-07-22 "
+  //                "20:50:31,GC,50000,6.5,10.5,10.5,1,0,"
+  //                "DfGCDFQDFh2Mh9b3IrAzkbKu6M3ZBYnAJYzatuXglYoyEVPFfg\n";
+  //       }
+  //     }
+  //
+  //     out.close();
+  //   }
+  //
+  //   return 0;
+  // }
+
+  // {
+  //   std::ofstream out(
+  //       "/home/advise/TMP/dbdb2025/dbdb2025/src/test/performance_test/"
+  //       "table_data/test2.csv");
+  //   if (out.is_open()) {
+  //     out <<
+  //     "w_id,w_name,w_street_1,w_street_2,w_city,w_state,w_zip,w_tax,w_"
+  //            "ytd\n";
+  //     for (int cid = 1; cid <= 50; cid++) {
+  //       out << cid
+  //           << ",JxMJvSF3vi,fk2WiYlGBt9aEDHxLBP3,aH1wlrQZNewdbmVzBvSm,"
+  //              "jptpvizO4KCfgqvJpW16,JY,GiKpv7CMO,0.125,3000.5\n";
+  //     }
+  //
+  //     out.close();
+  //   }
+  //   return 0;
+  // }
 
   if (argc != 2) {
     // 需要指定数据库名称

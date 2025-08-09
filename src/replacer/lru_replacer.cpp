@@ -10,6 +10,7 @@ See the Mulan PSL v2 for more details. */
 
 #include "lru_replacer.h"
 
+#include <assert.h>
 LRUReplacer::LRUReplacer(size_t num_pages) { max_size_ = num_pages; }
 
 LRUReplacer::~LRUReplacer() = default;
@@ -30,6 +31,7 @@ bool LRUReplacer::victim(frame_id_t* frame_id) {
   //  选择合适的frame指定为淘汰页面,赋值给*frame_id
 
   if (LRUlist_.empty() || frame_id == nullptr) {
+    frame_id = nullptr;
     return false;
   }
 
@@ -45,14 +47,36 @@ bool LRUReplacer::victim(frame_id_t* frame_id) {
  */
 void LRUReplacer::pin(frame_id_t frame_id) {
   std::scoped_lock lock{latch_};
-  //  Todo:
-  //  固定指定id的frame
-  //  在数据结构中移除该frame
-  auto it = LRUhash_.find(frame_id);
-  if (it != LRUhash_.end()) {
-    LRUlist_.erase(it->second);
-    LRUhash_.erase(it);
+  // 直接通过哈希表查找
+  auto hash_it = LRUhash_.find(frame_id);
+  if (hash_it == LRUhash_.end()) {
+    return;  // 不存在则直接返回
   }
+  // 先移除哈希表项
+  LRUhash_.erase(hash_it);
+
+  // 再移除链表项（此时不需要迭代器）
+  for (auto list_it = LRUlist_.begin(); list_it != LRUlist_.end(); ++list_it) {
+    if (*list_it == frame_id) {
+      LRUlist_.erase(list_it);
+      break;
+    }
+  }
+  return;
+
+  // std::scoped_lock lock{latch_};
+  // //  Todo:
+  // //  固定指定id的frame
+  // //  在数据结构中移除该frame
+  // auto it = LRUhash_.find(frame_id);
+  // if (it != LRUhash_.end()) {
+  //   if (!LRUlist_.empty()) {
+  //     LRUlist_.erase(it->second);
+  //   } else {
+  //     assert(0);
+  //   }
+  //   LRUhash_.erase(it);
+  // }
 }
 
 /**
@@ -64,18 +88,23 @@ void LRUReplacer::unpin(frame_id_t frame_id) {
   //  支持并发锁
   //  选择一个frame取消固定
   std::scoped_lock lock{latch_};
+
+  if (LRUlist_.size() >= max_size_) {
+    return;
+  }
+
   auto it = LRUhash_.find(frame_id);
   if (it != LRUhash_.end()) {
     return;
   }
   LRUlist_.push_front(frame_id);
-  LRUhash_.insert({frame_id, LRUlist_.begin()});
+  LRUhash_[frame_id] = LRUlist_.begin();
 }
 
 /**
  * @description: 获取当前replacer中可以被淘汰的页面数量
  */
 size_t LRUReplacer::Size() {
-  std::scoped_lock lock{latch_};
+  // std::scoped_lock lock{latch_};
   return LRUlist_.size();
 }
