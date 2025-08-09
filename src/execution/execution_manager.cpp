@@ -154,10 +154,10 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
   }
 
   // Print header into buffer
-  // RecordPrinter rec_printer(sel_cols.size());
-  // rec_printer.print_separator(context);
-  // rec_printer.print_record(captions, context);
-  // rec_printer.print_separator(context);
+  RecordPrinter rec_printer(sel_cols.size());
+  rec_printer.print_separator(context);
+  rec_printer.print_record(captions, context);
+  rec_printer.print_separator(context);
   // print header into file
   std::fstream outfile;
 
@@ -217,7 +217,7 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
       columns.push_back(col_str);
     }
     // print record into buffer
-    // rec_printer.print_record(columns, context);
+    rec_printer.print_record(columns, context);
     // print record into file
     if (context->is_output) {
       outfile << "|";
@@ -232,9 +232,9 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
     outfile.close();
   }
   // Print footer into buffer
-  // rec_printer.print_separator(context);
+  rec_printer.print_separator(context);
   // Print record count into buffer
-  // RecordPrinter::print_record_count(num_rec, context);
+  RecordPrinter::print_record_count(num_rec, context);
 }
 
 // 执行DML语句
