@@ -21,7 +21,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
   std::unique_ptr<AbstractExecutor> left_;   // 左儿子节点（需要join的表）
   std::unique_ptr<AbstractExecutor> right_;  // 右儿子节点（需要join的表）
   size_t len_;                               // join后获得的每条记录的长度
-  std::vector<ColMeta> cols_;                // join后获得的记录的字段
+  size_t l_len, r_len;
+  std::vector<ColMeta> cols_;  // join后获得的记录的字段
 
   std::vector<Condition> fed_conds_;  // join条件
 
@@ -36,6 +37,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
                          std::vector<Condition> conds) {
     left_ = std::move(left);
     right_ = std::move(right);
+    l_len = left_->tupleLen();
+    r_len = right_->tupleLen();
     len_ = left_->tupleLen() + right_->tupleLen();
     cols_ = left_->cols();
     auto right_cols = right_->cols();
@@ -91,7 +94,17 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
       return;
     }
 
-    right_->nextTuple();
+    if (!right_->is_end()) {
+      right_->nextTuple();
+    } else {
+      left_->nextTuple();
+      if (left_->is_end()) {
+        isend = true;
+        return;
+      }
+      rd1_ = left_->Next();
+      right_->beginTuple();
+    }
 
     while (!left_->is_end()) {
       for (; !right_->is_end(); right_->nextTuple()) {

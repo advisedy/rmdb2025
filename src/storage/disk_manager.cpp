@@ -71,7 +71,7 @@ void DiskManager::read_page(int fd, page_id_t page_no, char *offset,
   }
 
   ssize_t has_read = ::read(fd, offset, num_bytes);
-  std::cout << "read_page: " << fd << " " << num_bytes << std::endl;
+  // std::cout << "read_page: " << fd << " " << num_bytes << std::endl;
   if (has_read < 0) {
     throw UnixError();
   } else if (has_read != num_bytes) {
