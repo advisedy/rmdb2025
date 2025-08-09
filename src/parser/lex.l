@@ -77,7 +77,6 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "INT" { return INT; }
 "CHAR" { return CHAR; }
 "FLOAT" { return FLOAT; }
-"DATETIME" { return DATETIME; }
 "INDEX" { return INDEX; }
 "AND" { return AND; }
 "SEMI" { return SEMI; }
@@ -99,15 +98,16 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "LIMIT" {return LIMIT;}
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }
 "ENABLE_SORTMERGE" { return ENABLE_SORTMERGE; }
-"TRUE" { 
+"TRUE" {
     yylval->sv_bool = true;
-    return VALUE_BOOL; 
+    return VALUE_BOOL;
 }
 "FALSE" {
     yylval->sv_bool = false;
     return VALUE_BOOL;
 }
-
+"-"       { return MINUS; }   // 新增单独减号规则
+"+"       { return PLUS; }    // 确保所有运算符都单独定义
     /* operators */
 ">=" { return GEQ; }
 "<=" { return LEQ; }

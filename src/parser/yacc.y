@@ -23,11 +23,13 @@ using namespace ast;
 // keywords
 %token SHOW TABLES CREATE TABLE DROP DESC INSERT INTO VALUES DELETE FROM ASC ORDER BY SEMI ON 
 WHERE UPDATE SET SELECT INT CHAR FLOAT INDEX AND JOIN EXIT HELP TXN_BEGIN TXN_COMMIT TXN_ABORT TXN_ROLLBACK ORDER_BY ENABLE_NESTLOOP ENABLE_SORTMERGE
-AS MIN MAX AVG SUM COUNT GROUP HAVING LIMIT DATETIME
+AS MIN MAX AVG SUM COUNT GROUP HAVING LIMIT
 
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
+%token PLUS  '+'
+%token MINUS '-'
 
 
 // type-specific tokens
@@ -228,10 +230,6 @@ type:
     {
         $$ = std::make_shared<TypeLen>(SV_TYPE_FLOAT, sizeof(float));
     }
-    |   DATETIME
-    {
-        $$ = std::make_shared<TypeLen>(SV_TYPE_STRING, 19);
-    }
     ;
 
 valueList:
@@ -280,7 +278,7 @@ optWhereClause:
     ;
 
 whereClause:
-        condition 
+        condition
     {
         $$ = std::vector<std::shared_ptr<BinaryExpr>>{$1};
     }
@@ -300,7 +298,7 @@ col:
         $$ = std::make_shared<Col>("", $1);
     }
     ;
-other_name: 
+other_name:
         colName
     {
         $$ = $1;
@@ -403,9 +401,17 @@ setClause:
     {
         $$ = std::make_shared<SetClause>($1, $3);
     }
-    |   colName '=' colName value
+    |   colName '=' colName PLUS value
     {
-        $$ = std::make_shared<SetClause>($1, $4, 1);
+        $$ = std::make_shared<SetClause>($1, $5, 1);
+    }
+    |   colName '=' colName '*' value
+    {
+        $$ = std::make_shared<SetClause>($1, $5, 3);
+    }
+    |   colName '=' colName MINUS  value
+    {
+        $$ = std::make_shared<SetClause>($1, $5, 2);
     }
     ;
 
