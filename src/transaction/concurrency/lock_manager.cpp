@@ -156,7 +156,34 @@ bool LockManager::lock_exclusive_on_record(Context *context, const Rid &rid,
  * @param {int} tab_fd 目标表的fd
  */
 bool LockManager::lock_shared_on_table(Transaction *txn, int tab_fd) {
+  std::unique_lock<std::mutex> lock(latch_);
+  LockDataId lock_id(tab_fd, LockDataType::TABLE);
+  auto &queue = lock_table_[lock_id];
+  // Wait-die死锁预防：如果当前事务比队列中最老的事务更年轻，则中止当前事务
+  if (queue.oldest_txn_id_ != INVALID_TXN_ID &&
+      txn->get_transaction_id() > queue.oldest_txn_id_) {
+    throw TransactionAbortException(txn->get_transaction_id(),
+                                    AbortReason::DEADLOCK_PREVENTION);
+  }
+
+  for (const auto &req : queue.request_queue_) {
+    if (req.lock_mode_ != LockMode::SHARED && req.granted_) {
+      return false;
+    }
+  }
+  queue.request_queue_.emplace_back(txn->get_transaction_id(),
+                                    LockMode::SHARED);
+  queue.request_queue_.back().granted_ = true;
+
+  // 更新最老事务ID
+  if (queue.oldest_txn_id_ == INVALID_TXN_ID ||
+      txn->get_transaction_id() < queue.oldest_txn_id_) {
+    queue.oldest_txn_id_ = txn->get_transaction_id();
+  }
+
+  txn->get_lock_set()->insert(lock_id);
   return true;
+  // return true;
 }
 
 /**
@@ -166,6 +193,34 @@ bool LockManager::lock_shared_on_table(Transaction *txn, int tab_fd) {
  * @param {int} tab_fd 目标表的fd
  */
 bool LockManager::lock_exclusive_on_table(Transaction *txn, int tab_fd) {
+  // return true;
+  std::unique_lock<std::mutex> lock(latch_);
+  LockDataId lock_id(tab_fd, LockDataType::TABLE);
+  auto &queue = lock_table_[lock_id];
+
+  // Wait-die死锁预防：如果当前事务比队列中最老的事务更年轻，则中止当前事务
+  if (queue.oldest_txn_id_ != INVALID_TXN_ID &&
+      txn->get_transaction_id() > queue.oldest_txn_id_) {
+    throw TransactionAbortException(txn->get_transaction_id(),
+                                    AbortReason::DEADLOCK_PREVENTION);
+  }
+
+  for (const auto &req : queue.request_queue_) {
+    if (req.granted_) {
+      return false;
+    }
+  }
+  queue.request_queue_.emplace_back(txn->get_transaction_id(),
+                                    LockMode::EXLUCSIVE);
+  queue.request_queue_.back().granted_ = true;
+
+  // 更新最老事务ID
+  if (queue.oldest_txn_id_ == INVALID_TXN_ID ||
+      txn->get_transaction_id() < queue.oldest_txn_id_) {
+    queue.oldest_txn_id_ = txn->get_transaction_id();
+  }
+
+  txn->get_lock_set()->insert(lock_id);
   return true;
 }
 

@@ -51,12 +51,23 @@ class SeqScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
 
     has_done = false;
+
+    // S 锁
+    if (context_ != nullptr) {
+      context_->lock_mgr_->lock_shared_on_table(context_->txn_, fh_->GetFd());
+    }
   }
 
   void beginTuple() override {
     scan_ = std::make_unique<RmScan>(fh_);
     rid_ = scan_->rid();
     has_done = false;
+    if (scan_->is_end()) {
+      has_done = true;
+      //   std::cout << "next1" << std::endl;
+
+      return;
+    }
     for (; !scan_->is_end(); scan_->next()) {
       //   std::cout << "start3" << std::endl;
 
@@ -114,7 +125,12 @@ class SeqScanExecutor : public AbstractExecutor {
     }
     scan_->next();
     // std::cout << "next2" << std::endl;
+    if (scan_->is_end()) {
+      has_done = true;
+      //   std::cout << "next1" << std::endl;
 
+      return;
+    }
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
