@@ -28,8 +28,6 @@ AS MIN MAX AVG SUM COUNT GROUP HAVING LIMIT DATETIME
 // non-keywords
 %token LEQ NEQ GEQ T_EOF
 
-%token PLUS  '+'
-%token MINUS '-'
 
 
 // type-specific tokens
