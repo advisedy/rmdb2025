@@ -355,13 +355,13 @@ class LoadManager {
     while ((!line_.empty()) && (line_.back() == '\r' || line_.back() == '\n'))
       line_.pop_back();
     line_.push_back(',');
-    //解析line，去提取出来每一列对应的数据是原本table里的哪一列
+    // 解析line，去提取出来每一列对应的数据是原本table里的哪一列
     col_its_.clear();
     {
       int pos = 0;
       while (pos < line_.size()) {
         int r = line_.find(',', pos);
-        //把[pos,r)之间的数据搞出来
+        // 把[pos,r)之间的数据搞出来
         std::string col_name = line_.substr(pos, r - pos);
         auto col_index = table_->get_col(col_name);
         col_its_.push_back(col_index);
@@ -376,7 +376,7 @@ class LoadManager {
 
     while (pos < line_.size()) {
       int r = line_.find(',', pos);
-      //把[pos,r)之间的数据搞出来
+      // 把[pos,r)之间的数据搞出来
       Value val;
 
       std::string tmp1 = line_.substr(pos, r - pos);
@@ -409,8 +409,8 @@ class LoadManager {
  public:
   void load_data(const char *data_send) {
     init(data_send);
-    //经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
-    //然后遍历每一行，
+    // 经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
+    // 然后遍历每一行，
 
     auto file_hdr = file_handle_->get_file_hdr();
     RmRecord record_sum{file_hdr.record_size * file_hdr.num_records_per_page};
@@ -430,7 +430,7 @@ class LoadManager {
       }
       line_.push_back(',');
 
-      //接下来把line上的数据都放到record上
+      // 接下来把line上的数据都放到record上
 
       set_record_from_line(record_sum, have_read);
 
@@ -454,7 +454,7 @@ class LoadManager {
       }
     }
 
-    //到最后读完了所有的行之后，如果have_read还有剩余的：
+    // 到最后读完了所有的行之后，如果have_read还有剩余的：
     if (have_read > 0) {
       file_handle_->load_record(page_no, record_sum.data,
                                 have_read / file_hdr.record_size, have_read);
@@ -467,10 +467,7 @@ class LoadManager {
 };
 LoadManager load_manager;
 
-void load_data(std::string data_send) {
-  load_manager.load_data(data_send.c_str());
-  return;
-}
+void load_data(std::string data_send) { return; }
 
 void *client_handler(void *sock_fd) {
   bool is_output = true;
@@ -534,7 +531,7 @@ void *client_handler(void *sock_fd) {
     }
 
     if (strncasecmp(data_recv, "LOAD", 4) == 0) {
-      load_data(data_recv);
+      load_manager.load_data(data_recv);
       memset(data_send, '\0', BUFFER_LENGTH);
       // 立即刷新页面到磁盘确保数据持久化
       for (auto &[_, fh] : sm_manager->fhs_) {
@@ -667,7 +664,7 @@ void start_server() {
 
   int sockfd_server;
   int fd_temp;
-  struct sockaddr_in s_addr_in {};
+  struct sockaddr_in s_addr_in{};
 
   // 初始化连接
   sockfd_server = socket(AF_INET, SOCK_STREAM, 0);  // ipv4,TCP
@@ -696,7 +693,7 @@ void start_server() {
   while (!should_exit) {
     std::cout << "Waiting for new connection..." << std::endl;
     pthread_t thread_id;
-    struct sockaddr_in s_addr_client {};
+    struct sockaddr_in s_addr_client{};
     int client_length = sizeof(s_addr_client);
 
     if (setjmp(jmpbuf)) {
