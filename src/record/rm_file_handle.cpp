@@ -74,12 +74,13 @@ Rid RmFileHandle::get_insert_record_pos(Context* context) {
     // std::cout << "nulllll" << std::endl;
     return Rid{-1, -1};
   }
+  page_handle.page->WLatch();
   int pos =
       Bitmap::first_bit(0, page_handle.bitmap, file_hdr_.num_records_per_page);
 
   assert(pos < file_hdr_.num_records_per_page);
   Rid rid{page_handle.page->get_page_id().page_no, pos};
-
+  page_handle.page->WUnlatch();
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
 
   return rid;
@@ -105,6 +106,7 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
   if (page_handle.page == nullptr) {
     return Rid{-1, -1};
   }
+  page_handle.page->WLatch();
 
   int pos =
       Bitmap::first_bit(0, page_handle.bitmap, file_hdr_.num_records_per_page);
@@ -122,6 +124,8 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
   }
 
   Rid rid{page_handle.page->get_page_id().page_no, pos};
+  page_handle.page->WUnlatch();
+
   buffer_pool_manager_->mark_dirty(page_handle.page);
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
   return rid;
@@ -138,6 +142,7 @@ void RmFileHandle::insert_record(const Rid& rid, char* buf) {
   if (Bitmap::is_set(page_handle.bitmap, rid.slot_no)) {
     return;
   }
+  page_handle.page->WLatch();
 
   char* data_pos = page_handle.get_slot(rid.slot_no);
   memcpy(data_pos, buf, file_hdr_.record_size);
@@ -147,6 +152,9 @@ void RmFileHandle::insert_record(const Rid& rid, char* buf) {
   if (page_handle.page_hdr->num_records == file_hdr_.num_records_per_page) {
     file_hdr_.first_free_page_no = page_handle.page_hdr->next_free_page_no;
   }
+
+  page_handle.page->WUnlatch();
+
   buffer_pool_manager_->mark_dirty(page_handle.page);
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
 }
@@ -167,10 +175,14 @@ void RmFileHandle::delete_record(const Rid& rid, Context* context) {
     buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
     return;
   }
+  page_handle.page->WLatch();
+
   char* data_pos = page_handle.get_slot(rid.slot_no);
   memset(data_pos, 0, file_hdr_.record_size);
   Bitmap::reset(page_handle.bitmap, rid.slot_no);
   release_page_handle(page_handle);
+  page_handle.page->WUnlatch();
+
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
 }
 
@@ -186,13 +198,15 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
   // 2. 更新记录
 
   auto page_handle = fetch_page_handle(rid.page_no);
-  buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
   if (!Bitmap::is_set(page_handle.bitmap, rid.slot_no)) {
     // delete_record(rid, context);
     throw InternalError("RmFileHandle::update_record error");
   }
+  page_handle.page->WLatch();
+
   // insert_record(rid, buf);
   memcpy(page_handle.get_slot(rid.slot_no), buf, file_hdr_.record_size);
+  page_handle.page->WUnlatch();
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
 }
 
