@@ -85,7 +85,7 @@ class DeleteExecutor : public AbstractExecutor {
       auto res = context_->tx_manager_->get_contact_write_gap(
           context_->txn_->get_transaction_id());
       // 检查insert冲突
-      for (for (auto &[table, record] : res.insert_values_) {
+      for (auto &[table, record] : res.insert_values_) {
         for (auto one_cond : conds_) {
           if (EC::compareConds(&record, table.cols, one_cond)) {
             throw TransactionAbortException(
