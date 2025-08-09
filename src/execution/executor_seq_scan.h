@@ -55,9 +55,7 @@ class SeqScanExecutor : public AbstractExecutor {
 
   void beginTuple() override {
     scan_ = std::make_unique<RmScan>(fh_);
-    // std::cout << "start" << std::endl;
     rid_ = scan_->rid();
-    // std::cout << "start2" << std::endl;
     has_done = false;
     for (; !scan_->is_end(); scan_->next()) {
       //   std::cout << "start3" << std::endl;

@@ -46,7 +46,11 @@ void RmScan::next() {
     if (pos == mmax_n) {
       rid_.page_no++;
       rid_.slot_no = -1;
-      if (rid_.page_no >= file_handle_->file_hdr_.num_pages) break;
+      if (rid_.page_no >= file_handle_->file_hdr_.num_pages) {
+        file_handle_->buffer_pool_manager_->unpin_page(
+            page_handle.page->get_page_id(), false);
+        break;
+      }
       file_handle_->buffer_pool_manager_->unpin_page(
           page_handle.page->get_page_id(), false);
       page_handle = file_handle_->fetch_page_handle(rid_.page_no);
