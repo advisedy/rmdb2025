@@ -73,6 +73,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         if (rd2->size) {
           memcpy(now_record_->data + rd1_->size, rd2->data, rd2->size);
         }
+        std::cout << "nest begin end" << std::endl;
         return;
       }
 
@@ -120,6 +121,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         if (rd2->size) {
           memcpy(now_record_->data + rd1_->size, rd2->data, rd2->size);
         }
+        std::cout << "nest next end" << std::endl;
+
         return;
       }
 
@@ -132,6 +135,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     }
 
     isend = true;
+    std::cout << "nest next end" << std::endl;
+
     return;
   }
 
