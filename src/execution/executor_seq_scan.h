@@ -81,6 +81,7 @@ class SeqScanExecutor : public AbstractExecutor {
         auto record2 = context_->tx_manager_->MVCCGetOKRecord(
             context_, tab_name_, rid_, *now_record_);
         now_record_ = std::move(record2);
+
         if (now_record_ == nullptr) {
           continue;
         }

@@ -52,10 +52,13 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
   }
 
   void beginTuple() override {
+    std::cout << "nes beginTuple" << std::endl;
     left_->beginTuple();
     right_->beginTuple();
     if (left_->is_end()) {
       isend = true;
+      std::cout << "nest begin end left_->is_end" << std::endl;
+
       return;
     }
     rd1_ = left_->Next();
@@ -67,11 +70,17 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
           continue;
         }
         now_record_ = std::make_unique<RmRecord>(len_);
-        if (rd1_->size) {
-          memcpy(now_record_->data, rd1_->data, rd1_->size);
+        if (l_len != rd1_->size) {
+          std::cout << "*******error size1" << std::endl;
         }
-        if (rd2->size) {
-          memcpy(now_record_->data + rd1_->size, rd2->data, rd2->size);
+        if (r_len != rd2->size) {
+          std::cout << "*******error size2" << std::endl;
+        }
+        if (l_len) {
+          memcpy(now_record_->data, rd1_->data, l_len);
+        }
+        if (r_len) {
+          memcpy(now_record_->data + l_len, rd2->data, r_len);
         }
         std::cout << "nest begin end" << std::endl;
         return;
@@ -86,12 +95,18 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     }
 
     isend = true;
+    std::cout << "nest begin end" << std::endl;
+
     return;
   }
 
   void nextTuple() override {
+    std::cout << "nes nextTuple" << std::endl;
+
     if (left_->is_end()) {
       isend = true;
+      std::cout << "nest next end left_->is_end" << std::endl;
+
       return;
     }
 
@@ -101,6 +116,8 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
       left_->nextTuple();
       if (left_->is_end()) {
         isend = true;
+        std::cout << "nest next end left_->is_end" << std::endl;
+
         return;
       }
       rd1_ = left_->Next();
@@ -115,12 +132,19 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
           continue;
         }
         now_record_ = std::make_unique<RmRecord>(len_);
-        if (rd1_->size) {
-          memcpy(now_record_->data, rd1_->data, rd1_->size);
+        if (l_len != rd1_->size) {
+          std::cout << "*******error size1" << std::endl;
         }
-        if (rd2->size) {
-          memcpy(now_record_->data + rd1_->size, rd2->data, rd2->size);
+        if (r_len != rd2->size) {
+          std::cout << "*******error size2" << std::endl;
         }
+        if (l_len) {
+          memcpy(now_record_->data, rd1_->data, l_len);
+        }
+        if (r_len) {
+          memcpy(now_record_->data + l_len, rd2->data, r_len);
+        }
+
         std::cout << "nest next end" << std::endl;
 
         return;

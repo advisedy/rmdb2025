@@ -32,7 +32,7 @@ class ExeCom {
  public:
   // 目前的col_meta知道了，cond也知道了，来判断出来record是否可以
   static bool cmp_cond(const RmRecord *record, ColMeta col_meta,
-                       ColMeta col_meta2, Condition &cond) {
+                       ColMeta col_meta2, const Condition &cond) {
     // RmRecord l_record = *record;
     // Condition r_cond = cond;
     // int l_offset = col_meta.offset;
