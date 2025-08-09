@@ -55,6 +55,10 @@ void RmScan::next() {
       continue;
     }
     rid_.slot_no = pos;
+    // 8.9
+    // 我焯啊!!!!!!原来是因为这里没有unpin导致的啊!!!!!!!!!
+    file_handle_->buffer_pool_manager_->unpin_page(
+        page_handle.page->get_page_id(), false);
     break;
   }
 }

@@ -1,12 +1,12 @@
 /* Copyright (c) 2023 Renmin University of China
 RMDB is licensed under Mulan PSL v2.
-You can use this software according to the terms and conditions of the Mulan PSL
-v2. You may obtain a copy of Mulan PSL v2 at:
+You can use this software according to the terms and conditions of the Mulan
+PSL v2. You may obtain a copy of Mulan PSL v2 at:
         http://license.coscl.org.cn/MulanPSL2
-THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-See the Mulan PSL v2 for more details. */
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE. See the
+Mulan PSL v2 for more details. */
 
 #include "rm_file_handle.h"
 
@@ -78,8 +78,11 @@ Rid RmFileHandle::get_insert_record_pos(Context* context) {
       Bitmap::first_bit(0, page_handle.bitmap, file_hdr_.num_records_per_page);
 
   assert(pos < file_hdr_.num_records_per_page);
+  Rid rid{page_handle.page->get_page_id().page_no, pos};
 
-  return Rid{page_handle.page->get_page_id().page_no, pos};
+  buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
+
+  return rid;
 }
 
 /**
@@ -94,6 +97,7 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
   // 2. 在page handle中找到空闲slot位置
   // 3. 将buf复制到空闲slot位置
   // 4. 更新page_handle.page_hdr中的数据结构
+  //
   // 注意考虑插入一条记录后页面已满的情况，需要更新file_hdr_.first_free_page_no
   //   std::cout << "@111" << std::endl;
 
@@ -117,9 +121,10 @@ Rid RmFileHandle::insert_record(char* buf, Context* context) {
     file_hdr_.first_free_page_no = page_handle.page_hdr->next_free_page_no;
   }
 
+  Rid rid{page_handle.page->get_page_id().page_no, pos};
   buffer_pool_manager_->mark_dirty(page_handle.page);
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
-  return Rid{page_handle.page->get_page_id().page_no, pos};
+  return rid;
   //   return Rid{-1, -1};
 }
 
@@ -139,7 +144,9 @@ void RmFileHandle::insert_record(const Rid& rid, char* buf) {
 
   Bitmap::set(page_handle.bitmap, rid.slot_no);
   page_handle.page_hdr->num_records++;
-
+  if (page_handle.page_hdr->num_records == file_hdr_.num_records_per_page) {
+    file_hdr_.first_free_page_no = page_handle.page_hdr->next_free_page_no;
+  }
   buffer_pool_manager_->mark_dirty(page_handle.page);
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
 }
@@ -180,10 +187,13 @@ void RmFileHandle::update_record(const Rid& rid, char* buf, Context* context) {
 
   auto page_handle = fetch_page_handle(rid.page_no);
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
-  if (Bitmap::is_set(page_handle.bitmap, rid.slot_no)) {
-    delete_record(rid, context);
+  if (!Bitmap::is_set(page_handle.bitmap, rid.slot_no)) {
+    // delete_record(rid, context);
+    throw InternalError("RmFileHandle::update_record error");
   }
-  insert_record(rid, buf);
+  // insert_record(rid, buf);
+  memcpy(page_handle.get_slot(rid.slot_no), buf, file_hdr_.record_size);
+  buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
 }
 
 /**
@@ -209,7 +219,8 @@ RmPageHandle RmFileHandle::fetch_page_handle(int page_no) const {
   Page* page = buffer_pool_manager_->fetch_page(page_id);
 
   RmPageHandle page_handle{&file_hdr_, page};
-  //   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
+  //   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(),
+  // false);
   return page_handle;
 }
 
@@ -226,20 +237,15 @@ RmPageHandle RmFileHandle::create_new_page_handle() {
   page_id.fd = fd_;
   Page* page = buffer_pool_manager_->new_page(&page_id);
   if (page == nullptr) {
-    return RmPageHandle(&file_hdr_, nullptr);
+    // return RmPageHandle(&file_hdr_, nullptr);
+    throw InternalError("RmFileHandle::create_new_page_handle() error");
   }
 
-  //   if (file_hdr_.first_free_page_no == INVALID_PAGE_ID) {
-  //   }
-
   RmPageHandle page_handle(&file_hdr_, page);
-  // RmPageHandle page_handle=fetch_page_handle()
   page_handle.page_hdr->num_records = 0;
   page_handle.page_hdr->next_free_page_no = INVALID_PAGE_ID;
   Bitmap::init(page_handle.bitmap, file_hdr_.num_records_per_page);
-
   file_hdr_.num_pages++;
-
   page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no;
   file_hdr_.first_free_page_no = page_id.page_no;
 
@@ -258,18 +264,28 @@ RmPageHandle RmFileHandle::create_page_handle() {
   // Todo:
   // 1. 判断file_hdr_中是否还有空闲页
   //     1.1
-  //     没有空闲页：使用缓冲池来创建一个新page；可直接调用create_new_page_handle()
+  //
+  // 没有空闲页：使用缓冲池来创建一个新page；可直接调用create_new_page_handle()
   //     1.2 有空闲页：直接获取第一个空闲页
   // 2. 生成page handle并返回给上层
-  int page_no = check();
-  if (page_no == -1) {
-    auto page_handle = create_new_page_handle();
-    return page_handle;
+  // int page_no = check();
+  // if (page_no == -1) {
+  //   auto page_handle = create_new_page_handle();
+  //   file_hdr_.first_free_page_no =
+  // page_handle.page->get_page_id()
+  // .page_no;
+  //   return page_handle;
+  // }
+  // file_hdr_.first_free_page_no = page_no;
+  // RmPageHandle page_handle = fetch_page_handle(page_no);
+  // buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(),
+  // false);
+  // return page_handle;
+
+  if (file_hdr_.first_free_page_no == INVALID_PAGE_ID) {
+    return create_new_page_handle();
   }
-  file_hdr_.first_free_page_no = page_no;
-  RmPageHandle page_handle = fetch_page_handle(page_no);
-  buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
-  return page_handle;
+  return fetch_page_handle(file_hdr_.first_free_page_no);
 }
 
 /**
@@ -282,8 +298,8 @@ void RmFileHandle::release_page_handle(RmPageHandle& page_handle) {
   // 1. page_handle.page_hdr->next_free_page_no
   // 2. file_hdr_.first_free_page_no
   if (page_handle.page_hdr->num_records == file_hdr_.num_records_per_page) {
-    page_handle.page_hdr->num_records--;
     page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no;
     file_hdr_.first_free_page_no = page_handle.page->get_page_id().page_no;
   }
+  page_handle.page_hdr->num_records--;
 }

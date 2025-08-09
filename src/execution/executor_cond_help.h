@@ -158,21 +158,20 @@ class ExeCom {
   static ColMeta findCol(const std::string &tab_name, const std::string &name,
                          const std::vector<ColMeta> &cols) {
     for (size_t i = 0; i < cols.size(); i++) {
-      if (cols[i].name != name) {
+      if (cols[i].name != name && !name.empty()) {
         continue;
       }
-      if (cols[i].tab_name != tab_name) {
+      if (cols[i].tab_name != tab_name && !tab_name.empty()) {
         continue;
       }
       return cols[i];
     }
     // 不能走到这里
-    std::cout << "***************\n";
-    std::cout << tab_name << " " << name << "\n";
+    // std::cout << "***************" << std::endl;
+    // std::cout << "tab_name:" << tab_name << " name:" << name << std::endl;
     // assert(0);
     ColMeta tmp;
-    tmp.len = -1;
-    assert(tmp.len != -1);
+    tmp.name = "other_one_one";
     return tmp;
   }
 
@@ -303,6 +302,9 @@ class ExeCom {
 
     // cond的左边的列
     ColMeta c1 = findCol(cond.lhs_col.tab_name, cond.lhs_col.col_name, cols);
+    if (c1.name == "other_one_one") {
+      return false;
+    }
     if (cond.is_rhs_val) {
       if (!cmp_cond(record, c1, {}, cond)) {
         return false;
@@ -320,12 +322,13 @@ class ExeCom {
   // rd1是l，rd2是r,cols需要包括两个record拼起来之后的cols，里面的offset需要处理好
   static bool compareConds2(const RmRecord *rd1, const RmRecord *rd2,
                             const std::vector<ColMeta> &cols,
-                            std::vector<Condition> &conds) {
+                            std::vector<Condition> conds) {
     // return true;
     for (size_t i = 0; i < conds.size(); i++) {
       Condition &cond = conds[i];
 
       ColMeta c1 = findCol(cond.lhs_col.tab_name, cond.lhs_col.col_name, cols);
+      assert(c1.name != "other_one_one");
       std::unique_ptr<RmRecord> record =
           std::make_unique<RmRecord>(rd1->size + rd2->size);
       if (rd1->size) {
@@ -342,6 +345,7 @@ class ExeCom {
       } else {
         ColMeta c2 =
             findCol(cond.rhs_col.tab_name, cond.rhs_col.col_name, cols);
+        assert(c2.name != "other_one_one");
         if (!cmp_cond(record.get(), c1, c2, cond)) {
           return false;
         }
@@ -600,7 +604,7 @@ using AV = AboutValue;
 // };
 
 //////////////////////////////////////////////////////////////////////
-///以下是一些函数
+/// 以下是一些函数
 ///
 ///
 ///
