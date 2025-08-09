@@ -320,7 +320,8 @@ class ExeCom {
   }
 
   // rd1是l，rd2是r,cols需要包括两个record拼起来之后的cols，里面的offset需要处理好
-  static bool compareConds2(const RmRecord *rd1, const RmRecord *rd2,
+  static bool compareConds2(const std::unique_ptr<RmRecord> &rd1,
+                            const std::unique_ptr<RmRecord> &rd2,
                             const std::vector<ColMeta> &cols,
                             std::vector<Condition> conds) {
     // return true;
@@ -331,6 +332,7 @@ class ExeCom {
       assert(c1.name != "other_one_one");
       std::unique_ptr<RmRecord> record =
           std::make_unique<RmRecord>(rd1->size + rd2->size);
+
       if (rd1->size) {
         memcpy(record->data, rd1->data, rd1->size);
       }

@@ -66,7 +66,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     while (!left_->is_end()) {
       for (; !right_->is_end(); right_->nextTuple()) {
         auto rd2 = right_->Next();
-        if (!EC::compareConds2(rd1_.get(), rd2.get(), cols_, fed_conds_)) {
+        if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
           continue;
         }
         now_record_ = std::make_unique<RmRecord>(len_);
@@ -128,7 +128,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
       for (; !right_->is_end(); right_->nextTuple()) {
         auto rd2 = right_->Next();
 
-        if (!EC::compareConds2(rd1_.get(), rd2.get(), cols_, fed_conds_)) {
+        if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
           continue;
         }
         now_record_ = std::make_unique<RmRecord>(len_);
