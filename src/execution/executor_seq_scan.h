@@ -118,6 +118,9 @@ class SeqScanExecutor : public AbstractExecutor {
   }
 
   void nextTuple() override {
+    if (has_done) {
+      return;
+    }
     if (scan_->is_end()) {
       has_done = true;
       //   std::cout << "next1" << std::endl;
@@ -125,13 +128,7 @@ class SeqScanExecutor : public AbstractExecutor {
       return;
     }
     scan_->next();
-    // std::cout << "next2" << std::endl;
-    if (scan_->is_end()) {
-      has_done = true;
-      //   std::cout << "next1" << std::endl;
 
-      return;
-    }
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
@@ -164,7 +161,10 @@ class SeqScanExecutor : public AbstractExecutor {
     has_done = true;
   }
 
-  bool is_end() const override { return ((scan_->is_end()) || (has_done)); }
+  bool is_end() const override {
+    // return true;
+    return ((scan_->is_end()) || (has_done));
+  }
 
   const std::vector<ColMeta> &cols() const override { return cols_; }
 

@@ -264,7 +264,7 @@ RmPageHandle RmFileHandle::create_new_page_handle() {
   file_hdr_.first_free_page_no = page_id.page_no;
 
   buffer_pool_manager_->mark_dirty(page_handle.page);
-  buffer_pool_manager_->unpin_page(page->get_page_id(), true);
+  // buffer_pool_manager_->unpin_page(page->get_page_id(), true);
   return page_handle;
 }
 
@@ -285,15 +285,12 @@ RmPageHandle RmFileHandle::create_page_handle() {
   // int page_no = check();
   // if (page_no == -1) {
   //   auto page_handle = create_new_page_handle();
-  //   file_hdr_.first_free_page_no =
-  // page_handle.page->get_page_id()
-  // .page_no;
+  //   file_hdr_.first_free_page_no = page_handle.page->get_page_id().page_no;
   //   return page_handle;
   // }
   // file_hdr_.first_free_page_no = page_no;
   // RmPageHandle page_handle = fetch_page_handle(page_no);
-  // buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(),
-  // false);
+  // buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
   // return page_handle;
 
   if (file_hdr_.first_free_page_no == INVALID_PAGE_ID) {

@@ -199,7 +199,8 @@ class IndexScanExecutor : public AbstractExecutor {
     }
 
     delete[] key;
-
+    // lower = tree->leaf_end();
+    // upper = tree->leaf_end();
     scan_ = std::make_unique<IxScan>(tree.get(), lower, upper,
                                      sm_manager_->get_bpm());
 
@@ -219,6 +220,7 @@ class IndexScanExecutor : public AbstractExecutor {
   }
 
   void nextTuple() override {
+    // return;
     if (scan_->is_end()) {
       return;
     }

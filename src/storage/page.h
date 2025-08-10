@@ -99,6 +99,7 @@ class Page {
   inline void RUnlatch() { rwlatch_.RUnlock(); }
 
   inline int get_pin_count() const { return pin_count_; }
+  void make_dirty() { is_dirty_ = true; }
 
  private:
   void reset_memory() {

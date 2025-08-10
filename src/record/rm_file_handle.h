@@ -23,7 +23,7 @@ class RmManager;
 /* 对表数据文件中的页面进行封装 */
 struct RmPageHandle {
   const RmFileHdr *file_hdr;  // 当前页面所在文件的文件头指针
-  Page *page;  // 页面的实际数据，包括页面存储的数据、元信息等
+  Page *page;                 // 页面的实际数据，包括页面存储的数据、元信息等
   RmPageHdr *
       page_hdr;  // page->data的第一部分，存储页面元信息，指针指向首地址，长度为sizeof(RmPageHdr)
   char *
@@ -112,12 +112,20 @@ class RmFileHandle {
         RmPageHandle(&file_hdr_, buffer_pool_manager_->new_page(&page_id));
     assert(page_id.page_no == page_no);
     memcpy(page_handle.slots, data, page_size);
+
+    Bitmap::init(page_handle.bitmap, file_hdr_.num_records_per_page);
     for (int i = 0; i < nums_record; ++i) {
       Bitmap::set(page_handle.bitmap, i);
     }
+
     page_handle.page_hdr->num_records += nums_record;
     page_handle.page_hdr->next_free_page_no = INVALID_PAGE_ID;
     file_hdr_.num_pages++;
+    if (page_handle.page_hdr->num_records < file_hdr_.num_records_per_page) {
+      file_hdr_.first_free_page_no = page_no;
+    } else {
+      file_hdr_.first_free_page_no = INVALID_PAGE_ID;
+    }
     // file_hdr_.first_free_page_no = page_handle.page_hdr->next_free_page_no;
     buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
   }

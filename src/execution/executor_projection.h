@@ -68,12 +68,14 @@ class ProjectionExecutor : public AbstractExecutor {
     if (is_agg_) {
       return std::move(prev_->Next());
     }
-
+    if (prev_->is_end()) {
+      return nullptr;
+    }
     auto prev_record = prev_->Next();
     // std::cout << 111 << std::endl;
-    // if (prev_record == nullptr) {
-    //   return nullptr;
-    // }
+    if (prev_record == nullptr) {
+      return nullptr;
+    }
 
     auto proj_record = std::make_unique<RmRecord>(len_);
     std::cout << "make proj_rec start" << std::endl;

@@ -55,13 +55,16 @@ class ExeCom {
         // data_type = ColType::TYPE_FLOAT;
         if (col_meta.type == ColType::TYPE_INT) {
           // 将record的value转化成float
-          int a = *reinterpret_cast<const int *>(lhs_data);
+          int a;
+          memcpy(&a, lhs_data, sizeof(int));
+          // int a = *reinterpret_cast<const int *>(lhs_data);
           l_v.set_float(a);
           l_v.init_raw(sizeof(float));
           lhs_data = l_v.raw->data;
         } else if (col_meta.type == ColType::TYPE_FLOAT) {
           // 将cond的value转化成float
-          int b = *reinterpret_cast<const int *>(rhs_data);
+          int b;
+          memcpy(&b, rhs_data, sizeof(int));
           r_v.set_float(b);
           r_v.init_raw(sizeof(float));
           rhs_data = r_v.raw->data;
@@ -111,13 +114,15 @@ class ExeCom {
         data_type = ColType::TYPE_FLOAT;
         if (col_meta.type == ColType::TYPE_INT) {
           // 将左侧的value转化成float
-          int a = *reinterpret_cast<const int *>(lhs_data);
+          int a;
+          memcpy(&a, lhs_data, sizeof(int));
           l_v.set_float(a);
           l_v.init_raw(sizeof(float));
           lhs_data = l_v.raw->data;
         } else if (col_meta.type == ColType::TYPE_FLOAT) {
           // 将右侧的value转化成float
-          int b = *reinterpret_cast<const int *>(rhs_data);
+          int b;
+          memcpy(&b, rhs_data, sizeof(int));
           r_v.set_float(b);
           r_v.init_raw(sizeof(float));
           rhs_data = r_v.raw->data;
@@ -179,13 +184,16 @@ class ExeCom {
         // data_type = ColType::TYPE_FLOAT;
         if (col_meta.type == ColType::TYPE_INT) {
           // 将record的value转化成float
-          int a = *reinterpret_cast<const int *>(lhs_data);
+          int a;
+          memcpy(&a, lhs_data, sizeof(int));
+          // int a = *reinterpret_cast<const int *>(lhs_data);
           l_v.set_float(a);
           l_v.init_raw(sizeof(float));
           lhs_data = l_v.raw->data;
         } else if (col_meta.type == ColType::TYPE_FLOAT) {
           // 将cond的value转化成float
-          int b = *reinterpret_cast<const int *>(rhs_data);
+          int b;
+          memcpy(&b, rhs_data, sizeof(int));
           r_v.set_float(b);
           r_v.init_raw(sizeof(float));
           rhs_data = r_v.raw->data;
@@ -235,13 +243,15 @@ class ExeCom {
         data_type = ColType::TYPE_FLOAT;
         if (col_meta.type == ColType::TYPE_INT) {
           // 将左侧的value转化成float
-          int a = *reinterpret_cast<const int *>(lhs_data);
+          int a;
+          memcpy(&a, lhs_data, sizeof(int));
           l_v.set_float(a);
           l_v.init_raw(sizeof(float));
           lhs_data = l_v.raw->data;
         } else if (col_meta.type == ColType::TYPE_FLOAT) {
           // 将右侧的value转化成float
-          int b = *reinterpret_cast<const int *>(rhs_data);
+          int b;
+          memcpy(&b, rhs_data, sizeof(int));
           r_v.set_float(b);
           r_v.init_raw(sizeof(float));
           rhs_data = r_v.raw->data;
@@ -301,15 +311,21 @@ class ExeCom {
                      int col_len) {
     switch (col_type) {
       case TYPE_INT: {
-        const int ai = *reinterpret_cast<const int *>(a);
-        const int bi = *reinterpret_cast<const int *>(b);
+        // const int ai = *reinterpret_cast<const int *>(a);
+        // const int bi = *reinterpret_cast<const int *>(b);
+        int ai, bi;
+        memcpy(&ai, a, sizeof(int));
+        memcpy(&bi, b, sizeof(int));
         // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
         //           << std::endl;
         return (ai > bi) - (ai < bi);
       }
       case TYPE_FLOAT: {
-        const float af = *reinterpret_cast<const float *>(a);
-        const float bf = *reinterpret_cast<const float *>(b);
+        // const float af = *reinterpret_cast<const float *>(a);
+        // const float bf = *reinterpret_cast<const float *>(b);
+        float af, bf;
+        memcpy(&af, a, sizeof(float));
+        memcpy(&bf, b, sizeof(float));
         // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
         //           << std::endl;
         return (af > bf) - (af < bf);
@@ -366,15 +382,21 @@ class ExeCom {
                      ColType col_type) {
     switch (col_type) {
       case TYPE_INT: {
-        const int ai = *reinterpret_cast<const int *>(a);
-        const int bi = *reinterpret_cast<const int *>(b);
+        // const int ai = *reinterpret_cast<const int *>(a);
+        // const int bi = *reinterpret_cast<const int *>(b);
+        int ai, bi;
+        memcpy(&ai, a, sizeof(int));
+        memcpy(&bi, b, sizeof(int));
         // std::cout << ai << " " << bi << " " << (ai > bi) - (ai < bi)
         //           << std::endl;
         return (ai > bi) - (ai < bi);
       }
       case TYPE_FLOAT: {
-        const float af = *reinterpret_cast<const float *>(a);
-        const float bf = *reinterpret_cast<const float *>(b);
+        // const float af = *reinterpret_cast<const float *>(a);
+        // const float bf = *reinterpret_cast<const float *>(b);
+        float af, bf;
+        memcpy(&af, a, sizeof(float));
+        memcpy(&bf, b, sizeof(float));
         // std::cout << af << " " << bf << " " << (af > bf) - (af < bf)
         //           << std::endl;
         return (af > bf) - (af < bf);

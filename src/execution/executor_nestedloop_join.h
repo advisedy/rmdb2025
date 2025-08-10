@@ -69,6 +69,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
           continue;
         }
+        now_record_->ClearData();
         now_record_ = std::make_unique<RmRecord>(len_);
         if (l_len != rd1_->size) {
           std::cout << "*******error size1" << std::endl;
@@ -102,6 +103,10 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
 
   void nextTuple() override {
     std::cout << "nes nextTuple" << std::endl;
+
+    if (NestedLoopJoinExecutor::is_end()) {
+      return;
+    }
 
     if (left_->is_end()) {
       isend = true;

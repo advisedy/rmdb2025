@@ -554,7 +554,49 @@ class LoadManager {
     delete[] index_key;
     file_.close();
   }
+  void load_data_test(const char *data_send, Context *context_) {
+    print_now_time();
+    init(data_send);
+    // 经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
+    // 然后遍历每一行，
 
+    // ThreadPool pool_;
+    // pool_.init();
+    auto file_hdr = file_handle_->get_file_hdr();
+    file_handle_->file_hdr_.num_pages = 1;
+    RmRecord record_sum{file_hdr.record_size};
+    int have_read = 0;
+    int page_no = 1;
+    Rid rid{page_no, 0};
+    int have_rec_cnt = 0;
+    char *index_key = new char[index_.col_tot_len];
+    int index_len = index_.col_tot_len;
+    while (std::getline(file_, line_)) {
+      while ((!line_.empty()) &&
+             (line_.back() == '\r' || line_.back() == '\n')) {
+        line_.pop_back();
+      }
+      if (line_.empty()) {
+        break;
+      }
+      line_.push_back(',');
+      // 接下来把line上的数据都放到record上
+      //  std::cout << "page_no:" << page_no << std::endl;
+      set_record_from_line(record_sum, have_read);
+      file_handle_->insert_record(record_sum.data, context_);
+      if (have_index_) {
+        // std::cout << "加载了索引的数据\n";
+        auto *tree = sm_manager->get_index_handle(index_);
+        memset(index_key, 0, index_len);
+        SV::set_value(index_key, record_sum.data + have_read, index_);
+        tree->insert_entry(index_key, rid, context_->txn_);
+      }
+    }
+
+    print_now_time();
+    delete[] index_key;
+    file_.close();
+  }
   // void test(const char *data_send, Context *context_) {
   //   print_now_time();
   //   // init(data_send);
@@ -828,8 +870,9 @@ void *client_handler(void *sock_fd) {
     SetTransaction(&txn_id, context);
 
     if (strncasecmp(data_recv, "LOAD", 4) == 0) {
-      load_data(data_recv, context);
+      // load_data(data_recv, context);
       // load_manager.test(data_recv, context);
+      load_manager.load_data_test(data_recv, context);
       memset(data_send, '\0', BUFFER_LENGTH);
       // 立即刷新页面到磁盘确保数据持久化
       // for (auto &[_, fh] : sm_manager->fhs_) {
@@ -1025,8 +1068,8 @@ int main(int argc, char **argv) {
   //            "c_city,c_state,c_zip,c_phone,c_since,c_credit,c_credit_lim,c_"
   //            "discount,c_balance,c_ytd_payment,c_payment_cnt,c_delivery_cnt,c_"
   //            "data\n";
-  //     for (int cid = 1; cid <= 100; cid++) {
-  //       for (int id = 1; id <= 3000; id++) {
+  //     for (int cid = 1; cid <= 10; cid++) {
+  //       for (int id = 1; id <= 100; id++) {
   //         out << id << "," << cid
   //             << ",1,IF18ewTwdBhWe6V2,OE,BARRBARRBARR,20WNNSTuVGNwCF4tF75O,"
   //                "oRney4Fup7fqKmaqipTg,fXeIdMPdHo0NiIFnwfJZ,dn,sCcQ9Ab0G,"
@@ -1035,7 +1078,6 @@ int main(int argc, char **argv) {
   //                "DfGCDFQDFh2Mh9b3IrAzkbKu6M3ZBYnAJYzatuXglYoyEVPFfg\n";
   //       }
   //     }
-  //
   //     out.close();
   //   }
   //

@@ -52,8 +52,11 @@ void LRUReplacer::pin(frame_id_t frame_id) {
   if (hash_it == LRUhash_.end()) {
     return;  // 不存在则直接返回
   }
+
   // 先移除哈希表项
-  LRUhash_.erase(hash_it);
+  if (LRUhash_.count(frame_id)) {
+    LRUhash_.erase(hash_it);
+  }
 
   // 再移除链表项（此时不需要迭代器）
   for (auto list_it = LRUlist_.begin(); list_it != LRUlist_.end(); ++list_it) {

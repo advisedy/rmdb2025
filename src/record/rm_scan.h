@@ -20,6 +20,7 @@ class RmScan : public RecScan {
   auto find_next() const -> bool;
 
  public:
+  bool is_end_{false};
   RmScan(const RmFileHandle *file_handle);
 
   void next() override;

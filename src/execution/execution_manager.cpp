@@ -201,6 +201,9 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
        //    std::endl,
        !executorTreeRoot->is_end(); executorTreeRoot->nextTuple()) {
     auto Tuple = executorTreeRoot->Next();
+    if (Tuple == nullptr) {
+      continue;
+    }
     std::vector<std::string> columns;
 
     for (auto &col : executorTreeRoot->cols()) {
