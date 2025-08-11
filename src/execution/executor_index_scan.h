@@ -74,6 +74,7 @@ class IndexScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
     conds2_.clear();
     has_rid_map_.clear();
+    now_record_ = nullptr;
   }
 
   void set_min(char *key, int pos) {
@@ -203,10 +204,12 @@ class IndexScanExecutor : public AbstractExecutor {
     // upper = tree->leaf_end();
     scan_ = std::make_unique<IxScan>(tree.get(), lower, upper,
                                      sm_manager_->get_bpm());
-
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
       auto record = fh_->get_record(rid_, context_);
+      if (record == nullptr) {
+        continue;
+      }
       now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
                                                            rid_, *record);
       if (now_record_ == nullptr) continue;
@@ -228,6 +231,9 @@ class IndexScanExecutor : public AbstractExecutor {
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
       auto record = fh_->get_record(rid_, context_);
+      if (record == nullptr) {
+        continue;
+      }
       now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
                                                            rid_, *record);
       if (now_record_ == nullptr) continue;

@@ -31,6 +31,7 @@ struct RmPageHandle {
   char *
       slots;  // page->data的第三部分，存储表的记录，指针指向首地址，每个slot的长度为file_hdr->record_size
 
+  RmPageHandle() = default;
   RmPageHandle(const RmFileHdr *fhdr_, Page *page_)
       : file_hdr(fhdr_), page(page_) {
     page_hdr =

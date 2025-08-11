@@ -69,14 +69,10 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
           continue;
         }
-        now_record_->ClearData();
+        // 我焯now_record最开始的时候是空的啊!!!!!!不能调用ClearData!!!
+        // now_record_->ClearData();
         now_record_ = std::make_unique<RmRecord>(len_);
-        if (l_len != rd1_->size) {
-          std::cout << "*******error size1" << std::endl;
-        }
-        if (r_len != rd2->size) {
-          std::cout << "*******error size2" << std::endl;
-        }
+
         if (l_len) {
           memcpy(now_record_->data, rd1_->data, l_len);
         }

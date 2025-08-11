@@ -117,7 +117,7 @@ struct RmRecord {
     has_commit_ = false;
   }
 
-  void ClearData() { memset(data, 0, size); }
+  void ClearData() {}
 
   void SetData(char* data_) { memcpy(data, data_, size); }
 

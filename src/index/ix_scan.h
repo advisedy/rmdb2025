@@ -32,8 +32,8 @@ class IxScan : public RecScan {
   void next() override;
 
   bool is_end() const override {
-    // return true;
-    // return iid_ == end_;
+    return true;
+    return iid_ == end_;
   }
 
   Rid rid() const override;

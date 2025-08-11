@@ -40,6 +40,8 @@ select c_discount, c_last, c_credit, w_tax from customer, warehouse where c_w_id
 
 select c_discount, c_last, c_credit, w_tax from customer, warehouse where w_id=50 and c_w_id=w_id;
 
-select c_discount, c_last, c_credit, w_tax from customer, warehouse where w_id=50 and c_w_id=w_id and c_d_id=10;
+select c_discount, c_last, c_credit, w_tax from customer, warehouse where w_id=1 and c_w_id=w_id and c_d_id=1;
+
+select c_discount, c_last, c_credit, w_tax from customer, warehouse where w_id=1 and c_w_id=w_id and c_d_id=1 and c_id > 0;
 
 1,1,1,IF18ewTwdBhWe6V2,OE,BARRBARRBARR,20WNNSTuVGNwCF4tF75O,oRney4Fup7fqKmaqipTg,fXeIdMPdHo0NiIFnwfJZ,dn,sCcQ9Ab0G,9671998595202034,2023-07-22 20:50:31,GC,50000,6.5,10.5,10.5,1,0,DfGCDFQDFh2Mh9b3IrAzkbKu6M3ZBYnAJYzatuXglYoyEVPFfg

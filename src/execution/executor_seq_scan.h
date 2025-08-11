@@ -51,7 +51,7 @@ class SeqScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
 
     has_done = false;
-
+    now_record_ = nullptr;
     // // S 锁
     // if (context_ != nullptr) {
     //   context_->lock_mgr_->lock_shared_on_table(context_->txn_,
@@ -61,14 +61,12 @@ class SeqScanExecutor : public AbstractExecutor {
 
   void beginTuple() override {
     scan_ = std::make_unique<RmScan>(fh_);
-    rid_ = scan_->rid();
-    has_done = false;
     if (scan_->is_end()) {
       has_done = true;
-      //   std::cout << "next1" << std::endl;
-
       return;
     }
+    has_done = false;
+    rid_ = scan_->rid();
     for (; !scan_->is_end(); scan_->next()) {
       //   std::cout << "start3" << std::endl;
 
@@ -88,6 +86,9 @@ class SeqScanExecutor : public AbstractExecutor {
       // }
 
       if (context_ != nullptr && context_->tx_manager_ != nullptr) {
+        if (now_record_ == nullptr) {
+          continue;
+        }
         auto record2 = context_->tx_manager_->MVCCGetOKRecord(
             context_, tab_name_, rid_, *now_record_);
         now_record_ = std::move(record2);
@@ -133,6 +134,9 @@ class SeqScanExecutor : public AbstractExecutor {
       rid_ = scan_->rid();
       now_record_ = fh_->get_record(rid_, context_);
       if (context_ != nullptr && context_->tx_manager_ != nullptr) {
+        if (now_record_ == nullptr) {
+          continue;
+        }
         auto record2 = context_->tx_manager_->MVCCGetOKRecord(
             context_, tab_name_, rid_, *now_record_);
         now_record_ = std::move(record2);

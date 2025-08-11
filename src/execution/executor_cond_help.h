@@ -415,6 +415,9 @@ class ExeCom {
   static bool compareConds(const std::unique_ptr<RmRecord> &record,
                            const std::vector<ColMeta> &cols,
                            std::vector<Condition> &conds) {
+    if (record == nullptr) {
+      return false;
+    }
     for (size_t i = 0; i < conds.size(); i++) {
       Condition &cond = conds[i];
 
@@ -518,18 +521,23 @@ class ExeCom {
                             const std::vector<ColMeta> &cols,
                             std::vector<Condition> conds) {
     // return true;
+    if (rd1 == nullptr && rd2 == nullptr) {
+      return false;
+    }
     for (size_t i = 0; i < conds.size(); i++) {
       Condition &cond = conds[i];
 
       ColMeta c1 = findCol(cond.lhs_col.tab_name, cond.lhs_col.col_name, cols);
       assert(c1.name != "other_one_one");
-      std::unique_ptr<RmRecord> record =
-          std::make_unique<RmRecord>(rd1->size + rd2->size);
+      int len = 0;
+      if (rd1 && rd1->size) len += rd1->size;
+      if (rd2 && rd2->size) len += rd2->size;
+      auto record = std::make_unique<RmRecord>(len);
 
-      if (rd1->size) {
+      if (rd1 && rd1->size) {
         memcpy(record->data, rd1->data, rd1->size);
       }
-      if (rd2->size) {
+      if (rd2 && rd2->size) {
         memcpy(record->data + rd1->size, rd2->data, rd2->size);
       }
 

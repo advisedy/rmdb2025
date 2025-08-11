@@ -11,11 +11,12 @@ See the Mulan PSL v2 for more details. */
 #pragma once
 
 #include "rm_defs.h"
+#include "rm_file_handle.h"
 
 class RmFileHandle;
-
 class RmScan : public RecScan {
   const RmFileHandle *file_handle_;
+  RmPageHandle cur_page_handle_;
   Rid rid_;
   auto find_next() const -> bool;
 

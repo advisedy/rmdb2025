@@ -50,16 +50,20 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="load：test：1.4.1 ：加了索引的初始化，上次忘了delete指针 （las：timeout)">
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/rmdb.cpp.CA37DDE64EE42DF5.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/rmdb.cpp.CA37DDE64EE42DF5.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.cpp.FBC45BBF676532FC.idx" beforeDir="false" afterPath="$PROJECT_DIR$/.cache/clangd/index/transaction_manager.cpp.FBC45BBF676532FC.idx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.clangd" beforeDir="false" afterPath="$PROJECT_DIR$/.clangd" afterDir="false" />
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="待定：可能是tree里有new出来的没有delete的原因?目前现在是Error: Index entry not found(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/execution/executor_cond_help.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_cond_help.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/record/rm_file_handle.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/record/rm_file_handle.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_index_scan.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_index_scan.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_nestedloop_join.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_nestedloop_join.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/execution/executor_seq_scan.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_seq_scan.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/index/ix_scan.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/index/ix_scan.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/index/ix_scan.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/index/ix_scan.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/record/rm_defs.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/record/rm_defs.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/record/rm_file_handle.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/record/rm_file_handle.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/record/rm_scan.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/record/rm_scan.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/record/rm_scan.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/record/rm_scan.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/rmdb.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/rmdb.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/performance_test/test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -73,7 +77,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="main" />
+        <entry key="$PROJECT_DIR$" value="p99" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -96,6 +100,7 @@
     <setting file="file://$PROJECT_DIR$/src/record/rm_file_handle.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/replacer/lru_replacer.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/replacer/replacer.h" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:////wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025/src/rmdb.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/rmdb.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/storage/buffer_pool_manager.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/storage/buffer_pool_manager.h" root0="FORCE_HIGHLIGHTING" />
@@ -108,6 +113,95 @@
     <setting file="file://$PROJECT_DIR$/src/transaction/txn_defs.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/src/transaction/watermark.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../../../../../usr/include/signal.h" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///dummy.cpp" root0="SKIP_HIGHLIGHTING" />
@@ -1034,27 +1128,27 @@
     <option name="sortByType" value="true" />
     <option name="sortKey" value="BY_TYPE" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;CMake 应用程序.rmdb.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.west.config.association.type.startup.service&quot;: &quot;true&quot;,
-    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;full.screen.before.presentation.mode&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;p8.2&quot;,
-    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settingsdialog.IDE.editor.colors&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "CMake 应用程序.rmdb.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.RadMigrateCodeStyle": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "RunOnceActivity.west.config.association.type.startup.service": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "cidr.known.project.marker": "true",
+    "full.screen.before.presentation.mode": "false",
+    "git-widget-placeholder": "mvcc2.0",
+    "ignore.virus.scanning.warn.message": "true",
+    "last_opened_file_path": "//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.lookFeel"
   }
-}</component>
+}]]></component>
   <component name="RunAnythingCache">
     <option name="myCommands">
       <command value="." />
@@ -1235,124 +1329,44 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="MVCC:test:加了死锁检测器，但是并没有让id小的连边id大的 (last: 18.40)" />
-    <MESSAGE value="MVCC:test:加了死锁检测器，如果queue里的锁没有被给予，那么continue,分比上次少，怀疑是加边太多的原因 (last: 16.80)" />
-    <MESSAGE value="MVCC:test:加了死锁检测器，上次没有判断连边的id是否相同 (last: 16.80)" />
-    <MESSAGE value="MVCC:test:加了死锁检测器 (last: 18.40)" />
-    <MESSAGE value="MVCC:test:加了死锁检测器之后取消了行级锁的throw (last: 18.40)" />
-    <MESSAGE value="MVCC:test:正在准备把undolog里的定义record改掉，然后把dml语句的持久化写入都放到commit里面，之前是18.4份 (last: 18.40)" />
-    <MESSAGE value="load：test：2.0 添加了set output_file off命令" />
-    <MESSAGE value="load：test：3.0 把之前的注释掉的索引加回来" />
-    <MESSAGE value="load：test：4.0 暂时先去掉冲突抛的异常来测试索引" />
-    <MESSAGE value="load：test：5.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数" />
-    <MESSAGE value="load：test：6.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁" />
-    <MESSAGE value="load：test：7.0 暂时先去掉冲突抛的异常来测试索引，并且去掉conflict函数,并且去掉行级锁，然后了update的操作顺序" />
-    <MESSAGE value="load：test：8.2 先取消了MVCC，在算子里进行dml语句操作" />
-    <MESSAGE value="load：test：8.3 到现在已经不知道自己在写什么了（las ok)" />
-    <MESSAGE value="b+：test：1.0：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定)" />
-    <MESSAGE value="b+：test：1.1：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据" />
-    <MESSAGE value="b+：test：1.2：对每一个rid只会输出一次。不会删除索引，只会一直添加，update也是只添加不删除，B+树支持重复key（待定),把update持久化数据，加上了检测key是否唯一" />
-    <MESSAGE value="B+：test：通过了索引和MVCC的版本" />
-    <MESSAGE value="load：test：1.0 把cmake偷摸改成O2加release试试咋样" />
-    <MESSAGE value="load：test：1.1 优化了一点点（las：stops running)" />
     <MESSAGE value="load：test：1.2 优化了一点点 判空（las：stops running)" />
     <MESSAGE value="load：test：1.2 优化了一点点 判空 把cmake去掉了（las：stops running)" />
     <MESSAGE value="load：test：1.3 加了个初始化 （las：timeout)" />
     <MESSAGE value="load：test：1.4 ：加了索引的初始化 （las：timeout)" />
     <MESSAGE value="load：test：1.4.1 ：加了索引的初始化，上次忘了delete指针 （las：timeout)" />
-    <option name="LAST_COMMIT_MESSAGE" value="load：test：1.4.1 ：加了索引的初始化，上次忘了delete指针 （las：timeout)" />
+    <MESSAGE value="还愿manager" />
+    <MESSAGE value="修改了cond_help，file_handle，rm_scan" />
+    <MESSAGE value="修改了lex,yacc" />
+    <MESSAGE value="修改了lex,yacc 2" />
+    <MESSAGE value="(现在已知yacc有问题)" />
+    <MESSAGE value="(现在已知yacc有问题,manager不知道为什么清掉也不行)" />
+    <MESSAGE value="加一个行级读锁试试(现在已知yacc有问题,manager不知道为什么清掉也不行)" />
+    <MESSAGE value="取消行级读锁，上次不对(现在已知yacc有问题,manager不知道为什么清掉也不行)" />
+    <MESSAGE value="修改yacc(现在已知yacc有问题,manager不知道为什么清掉也不行)" />
+    <MESSAGE value="去掉行级锁先(现在已知yacc有问题,manager不知道为什么清掉也不行)" />
+    <MESSAGE value="增加注释，排查(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁)" />
+    <MESSAGE value="加了page锁，乱试试(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁)" />
+    <MESSAGE value="乱加了些注释(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="乱改了参数(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="发现还是有一个地方没有unpin(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="乱加了点东西，加了个lockmanager的表锁(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="修改了RmRecord的赋值运算符，应该也不会有用 (现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="修改了RmRecord的赋值运算符，应该也不会有用。然后去掉了之前瞎搞的表锁，然后加了一些cond_help的函数 (现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="目前查出来是tree里的lower_bound里的事情(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <MESSAGE value="待定：可能是tree里有new出来的没有delete的原因?目前现在是Error: Index entry not found(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
+    <option name="LAST_COMMIT_MESSAGE" value="待定：可能是tree里有new出来的没有delete的原因?目前现在是Error: Index entry not found(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>396</line>
-          <option name="timeStamp" value="1" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>532</line>
-          <option name="timeStamp" value="6" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>684</line>
-          <option name="timeStamp" value="7" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>584</line>
-          <option name="timeStamp" value="8" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>233</line>
-          <option name="timeStamp" value="12" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>875</line>
-          <option name="timeStamp" value="13" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/execution/executor_update.h</url>
-          <line>293</line>
-          <option name="timeStamp" value="14" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>715</line>
-          <option name="timeStamp" value="15" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>480</line>
-          <option name="timeStamp" value="16" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>786</line>
-          <option name="timeStamp" value="18" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/execution/executor_insert.h</url>
-          <line>184</line>
-          <option name="timeStamp" value="20" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>751</line>
-          <option name="timeStamp" value="21" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
-          <line>40</line>
+          <line>46</line>
           <option name="timeStamp" value="22" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/transaction/transaction_manager.cpp</url>
-          <line>731</line>
-          <option name="timeStamp" value="23" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/execution/executor_insert.h</url>
-          <line>93</line>
-          <option name="timeStamp" value="27" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/execution/executor_update.h</url>
-          <line>158</line>
-          <option name="timeStamp" value="29" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/execution/executor_cond_help.h</url>
-          <line>469</line>
-          <option name="timeStamp" value="30" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h</url>
-          <line>173</line>
+          <line>184</line>
           <option name="timeStamp" value="32" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
@@ -1362,18 +1376,13 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
-          <line>70</line>
+          <line>76</line>
           <option name="timeStamp" value="34" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
-          <line>99</line>
+          <line>106</line>
           <option name="timeStamp" value="36" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/execution/executor_delete.h</url>
-          <line>89</line>
-          <option name="timeStamp" value="37" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/system/sm_manager.cpp</url>
@@ -1385,6 +1394,61 @@
           <line>44</line>
           <option name="timeStamp" value="40" />
         </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_nestedloop_join.h</url>
+          <line>53</line>
+          <option name="timeStamp" value="63" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_projection.h</url>
+          <line>56</line>
+          <option name="timeStamp" value="64" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_projection.h</url>
+          <line>66</line>
+          <option name="timeStamp" value="65" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_index_scan.h</url>
+          <line>103</line>
+          <option name="timeStamp" value="66" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/index/ix_index_handle.cpp</url>
+          <line>838</line>
+          <option name="timeStamp" value="67" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_nestedloop_join.h</url>
+          <line>99</line>
+          <option name="timeStamp" value="68" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_seq_scan.h</url>
+          <line>61</line>
+          <option name="timeStamp" value="69" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/record/rm_defs.h</url>
+          <line>76</line>
+          <option name="timeStamp" value="70" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_index_scan.h</url>
+          <line>203</line>
+          <option name="timeStamp" value="71" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/index/ix_index_handle.cpp</url>
+          <line>833</line>
+          <option name="timeStamp" value="72" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/execution/executor_index_scan.h</url>
+          <line>245</line>
+          <option name="timeStamp" value="73" />
+        </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>
     <watches-manager>
@@ -1392,6 +1456,10 @@
         <watch expression="sm_manager_" language="C++" />
         <watch expression="context_-&gt;tx_manager_-&gt;del_conds_" language="C++" />
         <watch expression="tab_" language="C++" />
+        <watch expression="left_" language="C++" />
+        <watch expression="right_" language="C++" />
+        <watch expression="now_record_" language="C++" />
+        <watch expression="rd1_" language="C++" />
       </configuration>
     </watches-manager>
   </component>
