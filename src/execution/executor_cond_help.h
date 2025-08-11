@@ -573,16 +573,18 @@ class SetValue {
   static constexpr int mmax_c = 255;
 
  public:
-  static void set_min(char *&key, int pos, std::vector<Condition> &conds,
-                      std::vector<ColMeta> &cols) {
+  static void set_min(char *key, int pos, const std::vector<Condition> &conds,
+                      const std::vector<ColMeta> &cols) {
     int off = 0;
     for (int i = 0; i < pos; i++) {
-      auto cond = conds[i];
+      const auto &cond = conds[i];
+      assert(cond.is_rhs_val);
+      assert(cond.rhs_val.raw != nullptr);
       memcpy(key + off, cond.rhs_val.raw->data, cond.rhs_val.raw->size);
       off += cond.rhs_val.raw->size;
     }
     for (int i = pos; i < cols.size(); i++) {
-      auto col = cols[i];
+      const auto &col = cols[i];
       if (col.type == TYPE_INT) {
         memcpy(key + off, &mmin_int, sizeof(int));
       } else if (col.type == TYPE_FLOAT) {
@@ -594,16 +596,16 @@ class SetValue {
     }
   }
 
-  static void set_max(char *&key, int pos, std::vector<Condition> &conds,
-                      std::vector<ColMeta> &cols) {
+  static void set_max(char *&key, int pos, const std::vector<Condition> &conds,
+                      const std::vector<ColMeta> &cols) {
     int off = 0;
     for (int i = 0; i < pos; i++) {
-      auto cond = conds[i];
+      const auto &cond = conds[i];
       memcpy(key + off, cond.rhs_val.raw->data, cond.rhs_val.raw->size);
       off += cond.rhs_val.raw->size;
     }
     for (int i = pos; i < cols.size(); i++) {
-      auto col = cols[i];
+      const auto &col = cols[i];
       if (col.type == TYPE_INT) {
         memcpy(key + off, &mmax_int, sizeof(int));
       } else if (col.type == TYPE_FLOAT) {

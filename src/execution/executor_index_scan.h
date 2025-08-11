@@ -45,7 +45,7 @@ class IndexScanExecutor : public AbstractExecutor {
   IndexScanExecutor(SmManager *sm_manager, std::string tab_name,
                     std::vector<Condition> conds,
                     std::vector<std::string> index_col_names, Context *context)
-      : has_rid_map_() {
+      : has_rid_map_(), now_record_(nullptr) {
     sm_manager_ = sm_manager;
     context_ = context;
     tab_name_ = std::move(tab_name);
@@ -74,7 +74,6 @@ class IndexScanExecutor : public AbstractExecutor {
     fed_conds_ = conds_;
     conds2_.clear();
     has_rid_map_.clear();
-    now_record_ = nullptr;
   }
 
   void set_min(char *key, int pos) {
@@ -102,6 +101,8 @@ class IndexScanExecutor : public AbstractExecutor {
 
   void beginTuple() override {
     has_rid_map_.clear();
+    conds2_
+        .clear();  // 我焯这个清空至关重要!!!!否则调用多次beginTuple会导致段错误!!!!!!
     std::string ix_name = sm_manager_->get_ix_manager()->get_index_name(
         index_meta_.tab_name, index_meta_.cols);
 
@@ -131,7 +132,7 @@ class IndexScanExecutor : public AbstractExecutor {
     assert(!conds2_.empty());
     int len = index_meta_.col_tot_len;
     char *key = new char[len];
-    // 全是等号
+    // // 全是等号
     if (!flag) {
       int pos = conds2_.size();
       set_min(key, pos);
@@ -200,7 +201,7 @@ class IndexScanExecutor : public AbstractExecutor {
     }
 
     delete[] key;
-    // lower = tree->leaf_end();
+    // lower = tree->leaf_begin();
     // upper = tree->leaf_end();
     scan_ = std::make_unique<IxScan>(tree.get(), lower, upper,
                                      sm_manager_->get_bpm());

@@ -116,7 +116,15 @@ struct RmRecord {
     // is_deleted_ = false;
     has_commit_ = false;
   }
-
+  RmRecord(char* data_, int size_, timestamp_t ti = INVALID_TIMESTAMP) {
+    size = size_;
+    data = new char[size_];
+    memcpy(data, data_, size_);
+    allocated_ = true;
+    // time_=ti;
+    // is_deleted_ = false;
+    has_commit_ = false;
+  }
   void ClearData() {}
 
   void SetData(char* data_) { memcpy(data, data_, size); }
