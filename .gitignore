@@ -1,2 +1,2 @@
 build/
-src/test/performance_test/*.csv
+src/test/performance_test/table_data/*.csv
