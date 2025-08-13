@@ -115,17 +115,16 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
     Context *context = new Context(lock_manager_, log_manager, txn);
     context->tx_manager_ = this;
 
-    // for (auto write_record : *write_set_ptr) {
-    //   // if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
-    //   //   continue;
-    //   // }
-    //   Rid &rid = write_record->GetRid();
-    //   TabMeta &table =
-    //   sm_manager_->db_.get_table(write_record->GetTableName()); auto
-    //   &file_handle = sm_manager_->fhs_[table.name]; RmRecord rec =
-    //   *file_handle->get_record(rid, context);
-    //   lock_manager_->lock_exclusive_on_record(context, table.name, rid);
-    // }
+    for (auto write_record : *write_set_ptr) {
+      Rid &rid = write_record->GetRid();
+      TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
+      auto &file_handle = sm_manager_->fhs_[table.name];
+      RmRecord rec = *file_handle->get_record(rid, context);
+      if (MVCCCheckConfilct(context, rid, table.name)) {
+        throw TransactionAbortException{context->txn_->get_transaction_id(),
+                                        AbortReason::UPGRADE_CONFLICT};
+      }
+    }
 
     for (auto write_record : *write_set_ptr) {
       Rid &rid = write_record->GetRid();

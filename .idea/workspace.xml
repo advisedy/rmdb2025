@@ -50,9 +50,9 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="[NOINDEX]修复忽略路径(B+树没有并发，目前dml语句带page锁，没有死锁)">
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="[NOINDEX]加了一些回滚的时候的内容(B+树没有并发，目前dml语句带page锁，没有死锁)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/rmdb_client/main.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/rmdb_client/main.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -315,7 +315,7 @@
                   <entry key="branch">
                     <value>
                       <list>
-                        <option value="p8.2" />
+                        <option value="final1.0" />
                       </list>
                     </value>
                   </entry>
@@ -328,7 +328,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="load：test：1.4 ：加了索引的初始化 （las：timeout)" />
     <MESSAGE value="load：test：1.4.1 ：加了索引的初始化，上次忘了delete指针 （las：timeout)" />
     <MESSAGE value="还愿manager" />
     <MESSAGE value="修改了cond_help，file_handle，rm_scan" />
@@ -353,7 +352,8 @@
     <MESSAGE value="待定：目前rm_scan可能解决?报错的原因可能来自index_scan? 或者B+树?(现在已知yacc有问题,manager不知道为什么清掉也不行，目前去掉了行级锁，加了page锁)" />
     <MESSAGE value="[NOINDEX]修复了abort的bug，加了flushpage，目前dml语句带page锁(todo：B+树并发)" />
     <MESSAGE value="[NOINDEX]修复忽略路径(B+树没有并发，目前dml语句带page锁，没有死锁)" />
-    <option name="LAST_COMMIT_MESSAGE" value="[NOINDEX]修复忽略路径(B+树没有并发，目前dml语句带page锁，没有死锁)" />
+    <MESSAGE value="[NOINDEX]加了一些回滚的时候的内容(B+树没有并发，目前dml语句带page锁，没有死锁)" />
+    <option name="LAST_COMMIT_MESSAGE" value="[NOINDEX]加了一些回滚的时候的内容(B+树没有并发，目前dml语句带page锁，没有死锁)" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
