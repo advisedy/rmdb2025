@@ -52,7 +52,10 @@
   <component name="ChangeListManager">
     <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="[NOINDEX]加了一些回滚的时候的内容(B+树没有并发，目前dml语句带page锁，没有死锁)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/gener_data/run.sh" beforeDir="false" afterPath="$PROJECT_DIR$/gener_data/run.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rmdb_client/client/main" beforeDir="false" afterPath="$PROJECT_DIR$/rmdb_client/client/main" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rmdb_client/client/main.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/rmdb_client/client/main.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/rmdb.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/rmdb.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

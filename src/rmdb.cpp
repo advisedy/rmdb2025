@@ -52,7 +52,11 @@ See the Mulan PSL v2 for more details. */
 // #define RECORD 1
 static bool should_exit = false;
 
-// 构建全局所需的管理器对象
+// 当前时间: 2025-08-14 02:48:46
+// 当前时间: 2025-08-14 02:51:43
+// 本地自测：load耗时3min
+
+//  构建全局所需的管理器对象
 auto disk_manager = std::make_unique<DiskManager>();
 auto buffer_pool_manager =
     std::make_unique<BufferPoolManager>(BUFFER_POOL_SIZE, disk_manager.get());
