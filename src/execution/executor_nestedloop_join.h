@@ -52,12 +52,12 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
   }
 
   void beginTuple() override {
-    std::cout << "nes beginTuple" << std::endl;
+    // std::cout << "nes beginTuple" << std::endl;
     left_->beginTuple();
     right_->beginTuple();
     if (left_->is_end()) {
       isend = true;
-      std::cout << "nest begin end left_->is_end" << std::endl;
+      // std::cout << "nest begin end left_->is_end" << std::endl;
 
       return;
     }
@@ -79,7 +79,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         if (r_len) {
           memcpy(now_record_->data + l_len, rd2->data, r_len);
         }
-        std::cout << "nest begin end" << std::endl;
+        // std::cout << "nest begin end" << std::endl;
         return;
       }
 
@@ -92,13 +92,13 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     }
 
     isend = true;
-    std::cout << "nest begin end" << std::endl;
+    // std::cout << "nest begin end" << std::endl;
 
     return;
   }
 
   void nextTuple() override {
-    std::cout << "nes nextTuple" << std::endl;
+    // std::cout << "nes nextTuple" << std::endl;
 
     if (NestedLoopJoinExecutor::is_end()) {
       return;
@@ -106,7 +106,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
 
     if (left_->is_end()) {
       isend = true;
-      std::cout << "nest next end left_->is_end" << std::endl;
+      // std::cout << "nest next end left_->is_end" << std::endl;
 
       return;
     }
@@ -117,7 +117,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
       left_->nextTuple();
       if (left_->is_end()) {
         isend = true;
-        std::cout << "nest next end left_->is_end" << std::endl;
+        // std::cout << "nest next end left_->is_end" << std::endl;
 
         return;
       }
@@ -134,10 +134,10 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
         }
         now_record_ = std::make_unique<RmRecord>(len_);
         if (l_len != rd1_->size) {
-          std::cout << "*******error size1" << std::endl;
+          // std::cout << "*******error size1" << std::endl;
         }
         if (r_len != rd2->size) {
-          std::cout << "*******error size2" << std::endl;
+          // std::cout << "*******error size2" << std::endl;
         }
         if (l_len) {
           memcpy(now_record_->data, rd1_->data, l_len);
@@ -146,7 +146,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
           memcpy(now_record_->data + l_len, rd2->data, r_len);
         }
 
-        std::cout << "nest next end" << std::endl;
+        // std::cout << "nest next end" << std::endl;
 
         return;
       }
@@ -160,7 +160,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
     }
 
     isend = true;
-    std::cout << "nest next end" << std::endl;
+    // std::cout << "nest next end" << std::endl;
 
     return;
   }

@@ -77,6 +77,7 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "INT" { return INT; }
 "CHAR" { return CHAR; }
 "FLOAT" { return FLOAT; }
+"DATETIME" {return DATETIME;}
 "INDEX" { return INDEX; }
 "AND" { return AND; }
 "SEMI" { return SEMI; }
@@ -94,7 +95,6 @@ single_op ";"|"("|")"|","|"*"|"="|">"|"<"|"."
 "SUM" {return SUM;}
 "AS" {return AS;}
 "GROUP" {return GROUP;}
-"DATETIME"{return DATETIME;}
 "HAVING" {return HAVING;}
 "LIMIT" {return LIMIT;}
 "ENABLE_NESTLOOP" { return ENABLE_NESTLOOP; }

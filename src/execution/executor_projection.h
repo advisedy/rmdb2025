@@ -78,7 +78,7 @@ class ProjectionExecutor : public AbstractExecutor {
     }
 
     auto proj_record = std::make_unique<RmRecord>(len_);
-    std::cout << "make proj_rec start" << std::endl;
+    // std::cout << "make proj_rec start" << std::endl;
     for (size_t i = 0; i < sel_idxs_.size(); i++) {
       const auto &prev_col = prev_->cols()[sel_idxs_[i]];
       const auto &proj_col = cols_[i];
@@ -87,7 +87,7 @@ class ProjectionExecutor : public AbstractExecutor {
              prev_record->data + prev_col.offset, prev_col.len);
     }
     // std::cout << 222 << std::endl;
-    std::cout << "make proj_rec ok" << std::endl;
+    // std::cout << "make proj_rec ok" << std::endl;
 
     return std::move(proj_record);
   }

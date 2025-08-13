@@ -9,7 +9,7 @@ create table item (i_id int, i_im_id int, i_name char(24), i_price float, i_data
 create table stock (s_i_id int, s_w_id int, s_quantity int, s_dist_01 char(24), s_dist_02 char(24), s_dist_03 char(24), s_dist_04 char(24), s_dist_05 char(24), s_dist_06 char(24), s_dist_07 char(24), s_dist_08 char(24), s_dist_09 char(24), s_dist_10 char(24), s_ytd float, s_order_cnt int, s_remote_cnt int, s_data char(50));
 create index warehouse(w_id);
 create index district(d_w_id, d_id);
-create index cust   omer(c_w_id, c_d_id, c_id);
+create index customer(c_w_id, c_d_id, c_id);
 create index new_orders(no_w_id, no_d_id, no_o_id);
 create index orders(o_w_id, o_d_id, o_id);
 create index order_line(ol_w_id, ol_d_id, ol_o_id, ol_number);
