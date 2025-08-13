@@ -102,14 +102,6 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
   //     table_heap->UpdateTupleMeta(tuple_meta, rid);
   //   }
   // }
-
-  last_commit_ts_ = next_timestamp_++;
-  txn->commit_ts_.store(last_commit_ts_);
-  // txn->commit_ts_.store(txn->get_start_ts());
-  // last_commit_ts_ = txn->get_commit_ts();
-  running_txns_.UpdateCommitTs(txn->commit_ts_);
-  running_txns_.RemoveTxn(txn->read_ts_);
-
   auto write_set_ptr = txn->get_write_set();
   if (write_set_ptr != nullptr) {
     Context *context = new Context(lock_manager_, log_manager, txn);
@@ -118,13 +110,23 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
     for (auto write_record : *write_set_ptr) {
       Rid &rid = write_record->GetRid();
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
-      auto &file_handle = sm_manager_->fhs_[table.name];
-      RmRecord rec = *file_handle->get_record(rid, context);
       if (MVCCCheckConfilct(context, rid, table.name)) {
         throw TransactionAbortException{context->txn_->get_transaction_id(),
                                         AbortReason::UPGRADE_CONFLICT};
       }
     }
+  }
+
+  last_commit_ts_ = next_timestamp_++;
+  txn->commit_ts_.store(last_commit_ts_);
+  // txn->commit_ts_.store(txn->get_start_ts());
+  // last_commit_ts_ = txn->get_commit_ts();
+  running_txns_.UpdateCommitTs(txn->commit_ts_);
+  running_txns_.RemoveTxn(txn->read_ts_);
+
+  if (write_set_ptr != nullptr) {
+    Context *context = new Context(lock_manager_, log_manager, txn);
+    context->tx_manager_ = this;
 
     for (auto write_record : *write_set_ptr) {
       Rid &rid = write_record->GetRid();
