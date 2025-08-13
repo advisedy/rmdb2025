@@ -52,22 +52,7 @@
   <component name="ChangeListManager">
     <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="[NOINDEX]修复忽略路径(B+树没有并发，目前dml语句带page锁，没有死锁)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/executor_nestedloop_join.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_nestedloop_join.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/executor_projection.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_projection.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/parser/lex.l" beforeDir="false" afterPath="$PROJECT_DIR$/src/parser/lex.l" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/parser/lex.yy.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/parser/lex.yy.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/parser/yacc.tab.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/parser/yacc.tab.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/parser/yacc.tab.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/parser/yacc.tab.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/load_data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/load_data.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/customer.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/customer.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/district.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/district.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/history.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/history.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/item.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/item.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/new_orders.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/new_orders.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/order_line.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/order_line.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/orders.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/orders.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/stock.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/performance_test/table_data/warehouse.csv" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/performance_test/table_data/warehouse.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rmdb_client/main.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/rmdb_client/main.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -244,7 +229,7 @@
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
       </method>
     </configuration>
-    <configuration name="rmdb" type="CMakeRunConfiguration" factoryName="Application" PROGRAM_PARAMS="002" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" WORKING_DIR="file://$PROJECT_DIR$/cmake-build-debug-wsl" PASS_PARENT_ENVS_2="true" PROJECT_NAME="RMDB" TARGET_NAME="rmdb" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="RMDB" RUN_TARGET_NAME="rmdb">
+    <configuration name="rmdb" type="CMakeRunConfiguration" factoryName="Application" PROGRAM_PARAMS="003" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" WORKING_DIR="file://$PROJECT_DIR$/cmake-build-debug-wsl" PASS_PARENT_ENVS_2="true" PROJECT_NAME="RMDB" TARGET_NAME="rmdb" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="RMDB" RUN_TARGET_NAME="rmdb">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
       </method>
