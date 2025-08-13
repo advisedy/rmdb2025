@@ -256,7 +256,8 @@ class UpdateExecutor : public AbstractExecutor {
       // // 检查delete冲突
       // for (auto one : res.del_conds_) {
       //   if (EC::compareConds(record, tab_.cols, one)) {
-      //     throw TransactionAbortException(context_->txn_->get_transaction_id(),
+      //     throw
+      //     TransactionAbortException(context_->txn_->get_transaction_id(),
       //                                     AbortReason::UPGRADE_CONFLICT);
       //   }
       // }

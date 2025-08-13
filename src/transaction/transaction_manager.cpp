@@ -126,8 +126,7 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
           }
         }
       }
-      if (write_record->GetWriteType()==WType::DELETE_TUPLE) {
-
+      if (write_record->GetWriteType() == WType::DELETE_TUPLE) {
       }
     }
   }
