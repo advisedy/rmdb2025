@@ -284,7 +284,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
             char *key = new char[index.col_tot_len];
             SV::set_value(key, &record, index);
             auto &tree = sm_manager_->ihs_[ix_name];
-            tree->insert_entry(key, rid, txn);
+            // tree->insert_entry(key, rid, txn);
             delete[] key;
           }
 
@@ -312,7 +312,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
             SV::set_value(new_key, &new_record, index);
             auto &tree = sm_manager_->ihs_[ix_name];
             tree->delete_entry(new_key, txn);
-            tree->insert_entry(key, rid, txn);
+            // tree->insert_entry(key, rid, txn);
             delete[] key;
             delete[] new_key;
           }
