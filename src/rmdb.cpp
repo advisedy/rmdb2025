@@ -47,8 +47,8 @@ See the Mulan PSL v2 for more details. */
 
 #define SOCK_PORT 8765
 #define MAX_CONN_LIMIT 8
-// #define INDEX 1
-#define NO_INDEX 1
+#define INDEX 1
+// #define NO_INDEX 1
 // #define RECORD 1
 static bool should_exit = false;
 
