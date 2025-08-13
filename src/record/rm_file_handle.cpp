@@ -258,7 +258,7 @@ RmPageHandle RmFileHandle::create_new_page_handle() {
   RmPageHandle page_handle(&file_hdr_, page);
   page_handle.page_hdr->num_records = 0;
   page_handle.page_hdr->next_free_page_no = INVALID_PAGE_ID;
-  Bitmap::init(page_handle.bitmap, file_hdr_.num_records_per_page);
+  Bitmap::init(page_handle.bitmap, file_hdr_.bitmap_size);
   file_hdr_.num_pages++;
   page_handle.page_hdr->next_free_page_no = file_hdr_.first_free_page_no;
   file_hdr_.first_free_page_no = page_id.page_no;

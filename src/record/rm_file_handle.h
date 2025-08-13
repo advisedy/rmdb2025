@@ -114,7 +114,7 @@ class RmFileHandle {
     assert(page_id.page_no == page_no);
     memcpy(page_handle.slots, data, page_size);
 
-    Bitmap::init(page_handle.bitmap, file_hdr_.num_records_per_page);
+    Bitmap::init(page_handle.bitmap, file_hdr_.bitmap_size);
     for (int i = 0; i < nums_record; ++i) {
       Bitmap::set(page_handle.bitmap, i);
     }
