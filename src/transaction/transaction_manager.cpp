@@ -114,10 +114,10 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
         throw TransactionAbortException{context->txn_->get_transaction_id(),
                                         AbortReason::UPGRADE_CONFLICT};
       }
-      if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
-        auto res = context->tx_manager_->get_contact_write_gap(
-            context->txn_->get_transaction_id());
+      auto res = context->tx_manager_->get_contact_write_gap(
+          context->txn_->get_transaction_id());
 
+      if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
         // 检查delete冲突
         for (auto one : res.del_conds_) {
           if (EC::compareConds(&write_record->GetRecord(), table.cols, one)) {
@@ -125,6 +125,9 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
                                             AbortReason::UPGRADE_CONFLICT);
           }
         }
+      }
+      if (write_record->GetWriteType()==WType::DELETE_TUPLE) {
+
       }
     }
   }

@@ -159,13 +159,13 @@ class InsertExecutor : public AbstractExecutor {
                                         AbortReason::UPGRADE_CONFLICT);
       }
     }
-    // 检查update冲突
-    for (auto one : res.update_conds_) {
-      if (EC::compareConds(&rec, tab_.cols, one)) {
-        throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                        AbortReason::UPGRADE_CONFLICT);
-      }
-    }
+    // // 检查update冲突
+    // for (auto one : res.update_conds_) {
+    //   if (EC::compareConds(&rec, tab_.cols, one)) {
+    //     throw TransactionAbortException(context_->txn_->get_transaction_id(),
+    //                                     AbortReason::UPGRADE_CONFLICT);
+    //   }
+    // }
     context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     fh_->insert_record(rid_, rec.data);
