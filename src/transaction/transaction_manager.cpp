@@ -619,7 +619,7 @@ auto TransactionManager::MVCCGetOKRecord(Context *context,
 
   UndoLink link = version_link.prev_;
 
-  RmRecord old_rec = record;
+  // RmRecord old_rec = record;
   UndoLog log;
   // TODO: 这个通过flag判断可能有问题.
   //  bool flag = false;
@@ -680,11 +680,11 @@ auto TransactionManager::MVCCGetOKRecord(Context *context,
   }
   return std::make_unique<RmRecord>(*log.old_rec);
 
-  if (old_rec.has_value) {
-    return std::make_unique<RmRecord>(old_rec);
-  } else {
-    return nullptr;
-  }
+  // if (old_rec.has_value) {
+  //   return std::make_unique<RmRecord>(old_rec);
+  // } else {
+  //   return nullptr;
+  // }
 
   /**
    * 这里突然发现了一个问题，就是这个事务的历史记录貌似并不存在刷盘的操作，也就是说数据库关闭了之后，这些历史记录就都没了。

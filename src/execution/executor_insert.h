@@ -86,10 +86,27 @@ class InsertExecutor : public AbstractExecutor {
       SV::set_value(key, &rec, index);
 
       Rid new_rid;
-      if (tree->have_key(key, new_rid, nullptr)) {
+      bool res = tree->have_key(key, new_rid, nullptr);
+      if (!res) {
+        continue;
+      }
+      auto ok_rec = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
+                                                           new_rid, rec);
+      if (ok_rec == nullptr) {
+        continue;
+      }
+      char *key2 = new char[len];
+      SV::set_value(key2, ok_rec->data, index);
+      if (memcmp(key, key2, index.col_tot_len) == 0) {
         delete[] key;
+        delete[] key2;
         throw InternalError("insert error");
       }
+
+      // if (tree->have_key(key, new_rid, nullptr)) {
+      // delete[] key;
+      // throw InternalError("insert error");
+      // }
       // if (tree->have_key(key, new_rid, context_->txn_)) {
       //   delete[] key;
       //   throw InternalError("insert error");

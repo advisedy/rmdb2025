@@ -104,7 +104,7 @@ std::shared_ptr<Query> Analyze::do_analyze(
             default:
               break;
           }
-          std::cout << "AGG_DO_ANLYASE" << std::endl;
+          // std::cout << "AGG_DO_ANLYASE" << std::endl;
         }
         query->cols.back().other_name = query->other_names.back();
       }

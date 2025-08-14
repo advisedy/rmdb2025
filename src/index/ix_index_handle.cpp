@@ -1073,6 +1073,7 @@ void IxIndexHandle::maintain_child(IxNodeHandle *node, int child_idx) {
     IxNodeHandle *child = fetch_node(child_page_no);
     child->set_parent_page_no(node->get_page_no());
     buffer_pool_manager_->unpin_page(child->get_page_id(), true);
+    delete child;
   }
 }
 
@@ -1086,6 +1087,7 @@ bool IxIndexHandle::have_key(const char *key, Rid &value,
     value = *node->get_rid(res);
   }
   buffer_pool_manager_->unpin_page(node->get_page_id(), false);
+  delete node;
   return (res != -1);
   // return res;
   // TMD我这里怎么return的是res啊!!!!!!!!!!!

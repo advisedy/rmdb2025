@@ -180,6 +180,33 @@ class UpdateExecutor : public AbstractExecutor {
         // bool res = tree->have_key(key, new_rid, nullptr);
         bool res = tree->have_key(key, new_rid, context_->txn_);
 
+        if (!res) {
+          continue;
+        }
+        auto ok_rec = context_->tx_manager_->MVCCGetOKRecord(
+            context_, tab_name_, new_rid, *record);
+        if (ok_rec == nullptr) {
+          continue;
+        }
+        char *key2 = new char[len];
+        SV::set_value(key2, ok_rec->data, index);
+        if ((memcmp(key, key2, index.col_tot_len) == 0) && (new_rid != rid)) {
+          delete[] key;
+          delete[] key2;
+          throw InternalError("update error");
+        }
+
+        // if (tree->have_key(key, new_rid, nullptr)) {
+        // delete[] key;
+        // throw InternalError("insert error");
+        // }
+        // if (tree->have_key(key, new_rid, context_->txn_)) {
+        //   delete[] key;
+        //   throw InternalError("insert error");
+        // }
+        delete[] key;
+        continue;
+
         if (res && (new_rid != rid)) {
           delete[] key;
           throw InternalError("update error");
