@@ -205,6 +205,7 @@ class UpdateExecutor : public AbstractExecutor {
         //   throw InternalError("insert error");
         // }
         delete[] key;
+        delete[] key2;
         continue;
 
         if (res && (new_rid != rid)) {

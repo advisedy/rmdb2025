@@ -111,6 +111,7 @@ class InsertExecutor : public AbstractExecutor {
       //   delete[] key;
       //   throw InternalError("insert error");
       // }
+      delete[] key2;
       delete[] key;
     }
 
