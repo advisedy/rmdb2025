@@ -55,7 +55,7 @@ void SmManager::create_db(const std::string &db_name) {
   std::ofstream ofs(DB_META_NAME);
 
   // 将new_db中的信息，按照定义好的operator<<操作符，写入到ofs打开的DB_META_NAME文件中
-  ofs << *new_db; // 注意：此处重载了操作符<<
+  ofs << *new_db;  // 注意：此处重载了操作符<<
 
   delete new_db;
 
@@ -108,11 +108,11 @@ void SmManager::open_db(const std::string &db_name) {
   if (ifs.fail()) {
     throw UnixError();
   }
-  ifs >> db_; // 注意：此处重载了操作符>>
+  ifs >> db_;  // 注意：此处重载了操作符>>
 
-  for (auto &[table_name, tab_meta]: db_.tabs_) {
+  for (auto &[table_name, tab_meta] : db_.tabs_) {
     fhs_[table_name] = rm_manager_->open_file(table_name);
-    for (auto &index: tab_meta.indexes) {
+    for (auto &index : tab_meta.indexes) {
       auto ix_name =
           get_ix_manager()->get_index_name(index.tab_name, index.cols);
       ihs_[ix_name] = ix_manager_->open_index(index.tab_name, index.cols);
@@ -137,12 +137,12 @@ void SmManager::close_db() {
   db_.name_.clear();
   db_.tabs_.clear();
 
-  for (auto &[_, file_handle]: fhs_) {
+  for (auto &[_, file_handle] : fhs_) {
     std::ignore = _;
     rm_manager_->close_file(file_handle.get());
   }
 
-  for (auto &[_, index_handle]: ihs_) {
+  for (auto &[_, index_handle] : ihs_) {
     std::ignore = _;
     ix_manager_->close_index(index_handle.get());
   }
@@ -172,7 +172,7 @@ void SmManager::show_tables(Context *context) {
   printer.print_separator(context);
   printer.print_record({"Tables"}, context);
   printer.print_separator(context);
-  for (auto &entry: db_.tabs_) {
+  for (auto &entry : db_.tabs_) {
     auto &tab = entry.second;
     printer.print_record({tab.name}, context);
     if (context->is_output) {
@@ -181,7 +181,6 @@ void SmManager::show_tables(Context *context) {
   }
   printer.print_separator(context);
   if (context->is_output) {
-
     outfile.close();
   }
 }
@@ -193,12 +192,12 @@ void SmManager::show_index(const std::string &tab_name, Context *context) {
   }
   auto &table = db_.get_table(tab_name);
   RecordPrinter printer(3);
-  for (const auto &index: table.indexes) {
+  for (const auto &index : table.indexes) {
     std::vector<std::string> strs;
     if (context->is_output) {
       outfile
           << "| " << tab_name
-          << " | unique | ("; // 不是我说，这里太弱智，括号后面多加一个空格，结果一直零分。
+          << " | unique | (";  // 不是我说，这里太弱智，括号后面多加一个空格，结果一直零分。
     }
     strs.push_back(tab_name);
     strs.push_back("unique");
@@ -206,7 +205,9 @@ void SmManager::show_index(const std::string &tab_name, Context *context) {
     str += "(";
     for (int i = 0; i < index.col_num; i++) {
       if (i != 0) {
-        if (context->is_output) { outfile << ","; }
+        if (context->is_output) {
+          outfile << ",";
+        }
         str += ",";
       }
       if (context->is_output) {
@@ -241,7 +242,7 @@ void SmManager::desc_table(const std::string &tab_name, Context *context) {
   printer.print_record(captions, context);
   printer.print_separator(context);
   // Print fields
-  for (auto &col: tab.cols) {
+  for (auto &col : tab.cols) {
     std::vector<std::string> field_info = {col.name, coltype2str(col.type),
                                            col.index ? "YES" : "NO"};
     printer.print_record(field_info, context);
@@ -266,7 +267,7 @@ void SmManager::create_table(const std::string &tab_name,
   int curr_offset = 0;
   TabMeta tab;
   tab.name = tab_name;
-  for (auto &col_def: col_defs) {
+  for (auto &col_def : col_defs) {
     ColMeta col = {.tab_name = tab_name,
                    .name = col_def.name,
                    .type = col_def.type,
@@ -277,8 +278,7 @@ void SmManager::create_table(const std::string &tab_name,
     tab.cols.push_back(col);
   }
   // Create & open record file
-  int record_size =
-      curr_offset; // record_size就是col
+  int record_size = curr_offset;  // record_size就是col
   // meta所占的大小（表的元数据也是以记录的形式进行存储的）
   rm_manager_->create_file(tab_name, record_size);
   db_.tabs_[tab_name] = tab;
@@ -297,10 +297,10 @@ void SmManager::drop_table(const std::string &tab_name, Context *context) {
   if (!db_.is_table(tab_name)) {
     throw TableNotFoundError(tab_name);
   }
-  // std::cout << "1\n";
+
   // 不知道为什么会报错该死的
   auto &table = db_.get_table(tab_name);
-  for (auto &index: table.indexes) {
+  for (auto &index : table.indexes) {
     auto ix_manager = get_ix_manager();
     auto index_name = ix_manager->get_index_name(tab_name, index.cols);
     auto &ih_ = ihs_.at(index_name);
@@ -309,35 +309,15 @@ void SmManager::drop_table(const std::string &tab_name, Context *context) {
     ihs_.erase(index_name);
   }
   table.indexes.clear();
-  // std::cout << "2\n";
+
+  buffer_pool_manager_->delete_pages(fhs_.at(tab_name)->GetFd());
+
   if (fhs_.count(tab_name)) {
     auto &filehandle = fhs_[tab_name];
-    // std::cout << "3\n";
     rm_manager_->close_file(filehandle.get());
-    // std::cout << "4\n";
   }
 
   rm_manager_->destroy_file(tab_name);
-
-  // std::vector<ColMeta> index;
-
-  // 不理解为什么会WA
-  // auto& table = db_.get_table(tab_name);
-  // for (size_t i = 0; i < table.indexes.size(); i++) {
-  //   auto index = table.indexes[i];
-  //   auto ix_name = ix_manager_->get_index_name(tab_name, index.cols);
-  //   auto* ix_handle = get_index_handle(index);
-  //   if (ihs_.count(ix_name)) {
-  //     ix_manager_->close_index(ix_handle);
-  //   }
-  //   if (disk_manager_->is_file(ix_name)) {
-  //     ix_manager_->destroy_index(tab_name, index.cols);
-  //   }
-  //   if (ihs_.count(ix_name)) {
-  //     ihs_.erase(ix_name);
-  //   }
-  // }
-
   db_.tabs_.erase(tab_name);
   fhs_.erase(tab_name);
   flush_meta();
@@ -359,7 +339,7 @@ void SmManager::create_index(const std::string &tab_name,
   int len = 0;
   std::vector<ColMeta> cols;
   auto &table = db_.get_table(tab_name);
-  for (auto &name: col_names) {
+  for (auto &name : col_names) {
     cols.push_back(table.get_colmeta(name));
     len += cols.back().len;
   }
@@ -370,9 +350,7 @@ void SmManager::create_index(const std::string &tab_name,
   }
 
   ix_manager_->create_index(tab_name, cols);
-  // std::cout << "create index 2\n";
 
-  // std::cout << ""
   auto filename = ix_manager_->get_index_name(tab_name, cols);
 
   IndexMeta index_meta;
@@ -393,6 +371,13 @@ void SmManager::create_index(const std::string &tab_name,
     SV::set_value(key, record.get(), index_meta);
     // auto res = tree->insert_entry(key, rid, context->txn_);
     auto res = tree->insert_entry(key, rid, nullptr);
+    if (res == INVALID_PAGE_ID) {
+      delete[] key;
+      ix_manager_->close_index(tree.get());
+      ix_manager_->destroy_index(filename);
+      throw InternalError("create index error unique keys");
+      return;
+    }
   }
   delete[] key;
 
@@ -425,6 +410,7 @@ void SmManager::drop_index(const std::string &tab_name,
   ix_manager_->destroy_index(tab_name, col_names);
   table.indexes.erase(table.get_index_meta(col_names));
   ihs_.erase(ix_name);
+  flush_meta();
 }
 
 bool cmp_vector(const std::vector<ColMeta> &v1,
