@@ -70,6 +70,27 @@ class BufferPoolManager {
 
   void flush_all_pages(int fd);
 
+  bool delete_pages(int fd) {
+    std::scoped_lock lock{latch_};
+    for (auto it = page_table_.begin(); it != page_table_.end();) {
+      if (it->first.fd == fd && it->second != INVALID_FRAME_ID) {
+        // 清空页面
+        auto &page = pages_[it->second];
+        page.reset_memory();
+        page.is_dirty_ = false;
+        page.pin_count_ = 0;
+        page.id_.page_no = INVALID_PAGE_ID;
+
+        // 将页框归还到空闲列表
+        free_list_.push_back(it->second);
+        it = page_table_.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    return true;
+  }
+
  private:
   bool find_victim_page(frame_id_t *frame_id);
 
