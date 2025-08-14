@@ -1137,7 +1137,7 @@ void IxIndexHandle::insert_one_page_data(const char *key, int page_no,
       // 插入父亲结点
       insert_into_parent(node, new_node->get_key(0), new_node, t);
       buffer_pool_manager_->unpin_page(new_node->get_page_id(), true);
-      // delete new_node;
+      delete new_node;
     } else {
       // 将当前页面插到满足条件 进行下一次的循环
       insert_num =
@@ -1154,7 +1154,7 @@ void IxIndexHandle::insert_one_page_data(const char *key, int page_no,
       offset += insert_num * file_hdr_->col_tot_len_;
     }
     buffer_pool_manager_->unpin_page(node->get_page_id(), true);
-    // delete node;
+    delete node;
   }
   delete[] rid;
 }
