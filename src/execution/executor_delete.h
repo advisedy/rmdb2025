@@ -125,7 +125,7 @@ class DeleteExecutor : public AbstractExecutor {
             context_->txn_->get_transaction_id(), one);
       }
       context_->tx_manager_->MVCCCreateUndoLog(context_, rid, true, {}, *record,
-                                               tab_name_);
+                                               tab_name_, false, *record);
     }
 
     return nullptr;

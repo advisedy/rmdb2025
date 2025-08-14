@@ -412,7 +412,7 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
 auto TransactionManager::MVCCCreateUndoLog(
     Context *context, const Rid &rid, bool is_deleted,
     const std::vector<bool> &modified_fields, const RmRecord &record,
-    std::string tab_name, bool is_insert) -> UndoLink {
+    std::string tab_name, bool is_insert, const RmRecord &old_rec) -> UndoLink {
   //
   std::unique_lock lock1(version_info_mutex_);
 
@@ -422,6 +422,11 @@ auto TransactionManager::MVCCCreateUndoLog(
   log.ts_ = context->txn_->get_read_ts();
   log.tuple_test_ = new RmRecord(record);
   log.tuple_test_->has_value = record.has_value;
+  if (old_rec.allocated_) {
+    log.old_rec = new RmRecord(old_rec);
+  } else {
+    log.old_rec = nullptr;
+  }
   // if (record.has_value) {
   //   log.tuple_test_ = new RmRecord(record);
   // }
@@ -670,7 +675,10 @@ auto TransactionManager::MVCCGetOKRecord(Context *context,
   if (log.is_insert_) {
     return nullptr;
   }
-  return std::make_unique<RmRecord>(old_rec);
+  if (log.old_rec == nullptr) {
+    return nullptr;
+  }
+  return std::make_unique<RmRecord>(*log.old_rec);
 
   if (old_rec.has_value) {
     return std::make_unique<RmRecord>(old_rec);

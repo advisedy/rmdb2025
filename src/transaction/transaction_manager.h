@@ -86,8 +86,8 @@ struct VersionUndoLink {
     return !(a == b);
   }
 
-  inline static std::optional<VersionUndoLink>
-  FromOptionalUndoLink(std::optional<UndoLink> undo_link) {
+  inline static std::optional<VersionUndoLink> FromOptionalUndoLink(
+      std::optional<UndoLink> undo_link) {
     if (undo_link.has_value()) {
       return VersionUndoLink{*undo_link};
     }
@@ -98,7 +98,7 @@ struct VersionUndoLink {
 class LockManager;
 
 class TransactionManager {
-public:
+ public:
   explicit TransactionManager(
       LockManager *lock_manager, SmManager *sm_manager,
       ConcurrencyMode concurrency_mode = ConcurrencyMode::TWO_PHASE_LOCKING) {
@@ -133,8 +133,7 @@ public:
    * @param {txn_id_t} txn_id 事务ID
    */
   Transaction *get_transaction(txn_id_t txn_id) {
-    if (txn_id == INVALID_TXN_ID)
-      return nullptr;
+    if (txn_id == INVALID_TXN_ID) return nullptr;
 
     // std::unique_lock<std::mutex> lock(latch_);
     std::shared_lock lock(txn_map_mutex_);
@@ -153,11 +152,11 @@ public:
   }
 
   static std::unordered_map<txn_id_t, Transaction *>
-      txn_map; // 全局事务表，存放事务ID与事务对象的映射关系
+      txn_map;  // 全局事务表，存放事务ID与事务对象的映射关系
   std::shared_mutex txn_map_mutex_;
 
   static std::unordered_map<txn_id_t, Transaction *>
-      txn_map_alive_; // 放的是活着的事务
+      txn_map_alive_;  // 放的是活着的事务
   std::shared_mutex txn_map_alive_mutex_;
 
   void set_next_txn_id(txn_id_t next_txn_id) {
@@ -172,7 +171,8 @@ public:
   auto MVCCCreateUndoLog(Context *context, const Rid &rid, bool is_deleted,
                          const std::vector<bool> &modified_fields,
                          const RmRecord &record, std::string tab_name,
-                         bool is_insert = false) -> UndoLink;
+                         bool is_insert = false, const RmRecord &old_rec = {})
+      -> UndoLink;
 
   /**
    * 创建一个undolog，在manager里面添加，并且在事务里面也要添加
@@ -332,7 +332,7 @@ public:
 
   std::vector<InsertValue> insert_values_;
 
-public:
+ public:
   static std::unordered_map<txn_id_t, WriteInGap> txn_map_write_in_gap_;
   std::shared_mutex txn_map_write_in_gap_mutex_;
 
@@ -379,16 +379,16 @@ public:
     return res;
   }
 
-private:
+ private:
   ConcurrencyMode
-      concurrency_mode_; // 事务使用的并发控制算法，目前只需要考虑2PL
-  std::atomic<txn_id_t> next_txn_id_{0};       // 用于分发事务ID
-  std::atomic<timestamp_t> next_timestamp_{0}; // 用于分发事务时间戳
-  std::mutex latch_;                           // 用于txn_map的并发
+      concurrency_mode_;  // 事务使用的并发控制算法，目前只需要考虑2PL
+  std::atomic<txn_id_t> next_txn_id_{0};        // 用于分发事务ID
+  std::atomic<timestamp_t> next_timestamp_{0};  // 用于分发事务时间戳
+  std::mutex latch_;                            // 用于txn_map的并发
   SmManager *sm_manager_{nullptr};
   LockManager *lock_manager_;
 
-  std::atomic<timestamp_t> last_commit_ts_{0}; // 最后提交的时间戳,仅用于MVCC
+  std::atomic<timestamp_t> last_commit_ts_{0};  // 最后提交的时间戳,仅用于MVCC
   Watermark running_txns_{
-      0}; // 存储所有正在运行事务的读取时间戳，以便于垃圾回收，仅用于MVCC
+      0};  // 存储所有正在运行事务的读取时间戳，以便于垃圾回收，仅用于MVCC
 };

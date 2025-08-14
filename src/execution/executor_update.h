@@ -297,7 +297,7 @@ class UpdateExecutor : public AbstractExecutor {
       }
 
       tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *new_record,
-                                    tab_name_);
+                                    tab_name_, false, *record);
     }
     return nullptr;
   }

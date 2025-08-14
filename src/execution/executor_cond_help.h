@@ -696,6 +696,7 @@ class LogUpdate {
       UpdateLogRecord *update_log =
           new UpdateLogRecord(context_->txn_->get_transaction_id(), record,
                               new_record, rid, tab_name_);
+
       update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
       context_->txn_->set_prev_lsn(
           context_->log_mgr_->add_log_to_buffer(update_log));
