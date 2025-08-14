@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="BackendCodeEditorMiscSettings">
-    <option name="/Default/Environment/Hierarchy/GeneratedFilesCacheKey/Timestamp/@EntryValue" value="42" type="long" />
+    <option name="/Default/Environment/Hierarchy/GeneratedFilesCacheKey/Timestamp/@EntryValue" value="44" type="long" />
     <option name="/Default/Housekeeping/GlobalSettingsUpgraded/IsUpgraded/@EntryValue" value="true" type="bool" />
     <option name="/Default/Housekeeping/LiveTemplatesHousekeeping/HotspotSessionHintIsShown/@EntryValue" value="true" type="bool" />
     <option name="/Default/Housekeeping/OptionsDialog/SelectedPageId/@EntryValue" value="InlayHintsGeneralOptionsPageId" type="string" />
@@ -52,13 +52,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="[NOINDEX]加了一些回滚的时候的内容(B+树没有并发，目前dml语句带page锁，没有死锁)">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/executor_cond_help.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_cond_help.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/executor_delete.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_delete.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/execution/executor_update.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/execution/executor_update.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/transaction.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/transaction/transaction_manager.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/transaction_manager.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" beforeDir="false" afterPath="$PROJECT_DIR$/src/transaction/concurrency/lock_manager.h" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
