@@ -10,6 +10,8 @@ See the Mulan PSL v2 for more details. */
 
 #include "ix_index_handle.h"
 
+#include <memory>
+
 #include "ix_scan.h"
 
 /*
@@ -1016,23 +1018,26 @@ IxNodeHandle *IxIndexHandle::create_node() {
  */
 void IxIndexHandle::maintain_parent(IxNodeHandle *node) {
   IxNodeHandle *curr = node;
+  // std::shared_ptr<IxNodeHandle> curr = std::make_shared<IxNodeHandle>(*node);
   while (curr->get_parent_page_no() != IX_NO_PAGE) {
     // Load its parent
     IxNodeHandle *parent = fetch_node(curr->get_parent_page_no());
+    // int rank = parent->find_child(curr.get());
     int rank = parent->find_child(curr);
+
     char *parent_key = parent->get_key(rank);
     char *child_first_key = curr->get_key(0);
     if (memcmp(parent_key, child_first_key, file_hdr_->col_tot_len_) == 0) {
-      assert(buffer_pool_manager_->unpin_page(parent->get_page_id(), true));
-      delete parent;
+      //  assert(buffer_pool_manager_->unpin_page(parent->get_page_id(), true));
+      buffer_pool_manager_->unpin_page(parent->get_page_id(), true);
       break;
     }
     memcpy(parent_key, child_first_key,
            file_hdr_->col_tot_len_);  // 修改了parent node
     curr = parent;
 
-    assert(buffer_pool_manager_->unpin_page(parent->get_page_id(), true));
-    delete parent;
+    // assert(buffer_pool_manager_->unpin_page(parent->get_page_id(), true));
+    buffer_pool_manager_->unpin_page(parent->get_page_id(), true);
   }
 }
 
@@ -1114,7 +1119,7 @@ void IxIndexHandle::load_page_data(const char *key, int page_no, int begin_rid,
   int have_num = 0;
   int offset = 0;
   int index_len = file_hdr_->col_tot_len_;
-  Rid *rid = new Rid[(file_hdr_->keys_size_ + 8) * sizeof(Rid)];
+  Rid *rid = new Rid[(res_num + 8) * sizeof(Rid)];
 
   auto modify_rid = [&](int num) {
     memset(rid, 0, num * sizeof(Rid));
