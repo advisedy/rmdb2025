@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include <cassert>
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -74,7 +75,18 @@ int init_tcp_sock(const char *server_host, int server_port) {
   }
   return sockfd;
 }
+void print_now_time() {
+  auto now = std::chrono::system_clock::now();
+  std::time_t now_time = std::chrono::system_clock::to_time_t(now);
+  // / 转换为本地时间（线程安全版本）
+  std::tm tm_result;
+  localtime_r(&now_time, &tm_result);  // 使用 POSIX 的 localtime_r
 
+  // 格式化时间
+  char buffer[120];
+  strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", &tm_result);
+  std::cout << "当前时间: " << buffer << std::endl;
+}
 int main(int argc, char *argv[]) {
   int ret = 0;  // set_terminal_noncanonical();
                 //    if (ret < 0) {
@@ -136,7 +148,7 @@ int main(int argc, char *argv[]) {
         printf("The client will be closed.\n");
         break;
       }
-
+      print_now_time();
       if ((send_bytes = write(sockfd, command.c_str(), command.length() + 1)) ==
           -1) {
         // fprintf(stderr, "send error: %d:%s \n", errno, strerror(errno));
@@ -160,6 +172,7 @@ int main(int argc, char *argv[]) {
           }
         }
         memset(recv_buf, 0, MAX_MEM_BUFFER_SIZE);
+        print_now_time();
       }
     }
   }

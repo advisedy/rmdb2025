@@ -175,9 +175,16 @@ void QlManager::select_from(std::unique_ptr<AbstractExecutor> executorTreeRoot,
   size_t num_rec = 0;
 
   if (executorTreeRoot->getType() == "ProjectionExecutor") {
-    std::cout << "------------" << std::endl;
-    std::cout << executorTreeRoot->getType() << " " << executorTreeRoot->dfs()
-              << std::endl;
+    if (executorTreeRoot->dfs() == "AggregateExecutor") {
+      std::cout << "------------" << std::endl;
+      std::cout << executorTreeRoot->getType() << " " << executorTreeRoot->dfs()
+                << std::endl;
+      std::cout << "------------" << std::endl;
+    } else {
+      std::cout << "------------" << std::endl;
+      std::cout << executorTreeRoot->getType() << " " << executorTreeRoot->dfs()
+                << std::endl;
+    }
     std::cout << "------------" << std::endl;
   } else {
     std::cout << "------------" << std::endl;

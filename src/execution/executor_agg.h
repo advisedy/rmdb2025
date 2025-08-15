@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cassert>
+
+#include "common/common.h"
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
@@ -219,6 +222,26 @@ class AggregateHashTable {
   const std::vector<Condition> &having_conds_;
 };
 
+class AggregateHashTableCount {
+ public:
+  AggregateHashTableCount() = default;
+
+  void insert(const AggregateKey &agg_key) {
+    if (hash_table_.count(agg_key) == 0) {
+      hash_table_.emplace(agg_key, 1);
+    } else {
+      // combineAggregateValues(&hash_table_[agg_key]);
+      hash_table_[agg_key] += 1;
+    }
+  }
+
+  void clear() { hash_table_.clear(); }
+
+ public:
+  std::unordered_map<AggregateKey, int, AggregateKeyHash, AggregateKeyEqual>
+      hash_table_;
+};
+
 class AggregateExecutor : public AbstractExecutor {
  private:
   std::string tab_name_;              // 表的名称
@@ -239,10 +262,15 @@ class AggregateExecutor : public AbstractExecutor {
   std::vector<ColMeta> group_bys_;
 
   AggregateHashTable ht_;
+  AggregateHashTableCount ht_cnt_;
   std::unordered_map<AggregateKey, AggregateValue, AggregateKeyHash,
                      AggregateKeyEqual>::iterator it_;
+
+  std::unordered_map<AggregateKey, int, AggregateKeyHash,
+                     AggregateKeyEqual>::iterator cnt_it_;
   bool has_group_col_{false};
   bool is_empty_table_{false};
+  bool is_all_count{false};
 
  public:
   AggregateExecutor(std::unique_ptr<AbstractExecutor> prev,
@@ -257,11 +285,26 @@ class AggregateExecutor : public AbstractExecutor {
     // seq 的所有列
     cols_ = prev_->cols();
 
+    //用来判断是否全部都是count的，如果是的话，我们可以进行优化
+    is_all_count = true;
+    for (std::size_t i = 0; i < sel_cols.size(); ++i) {
+      if (agg_types_[i] != AggType::NO && agg_types_[i] != AggType::COUNT) {
+        is_all_count = false;
+      }
+    }
+    for (auto &having_cond : having_conds_) {
+      if (having_cond.agg_type != AggType::NO &&
+          having_cond.agg_type != AggType::COUNT) {
+        is_all_count = false;
+      }
+    }
+
     // 记得先清 0
     len_ = 0;
     for (std::size_t i = 0; i < sel_cols.size(); ++i) {
       auto &sel_col = sel_cols[i];
-      has_group_col_ |= agg_types_[i] == AggType::NO;
+
+      has_group_col_ |= (agg_types_[i] == AggType::NO);
       if (agg_types_[i] == AggType::COUNT && sel_col.tab_name.empty() &&
           sel_col.col_name.empty()) {
         // 占位
@@ -318,10 +361,89 @@ class AggregateExecutor : public AbstractExecutor {
 
     context_ = context;
     ht_.clear();
+    ht_cnt_.clear();
   }
 
   void beginTuple() override {
+    //用来判断是否全部都是count的，如果是的话，我们可以进行优化
+    ht_cnt_.clear();
+    is_all_count = true;
+    for (std::size_t i = 0; i < sel_cols_.size(); ++i) {
+      if (agg_types_[i] != AggType::NO && agg_types_[i] != AggType::COUNT) {
+        is_all_count = false;
+      }
+    }
+    for (auto &having_cond : having_conds_) {
+      if (having_cond.agg_type != AggType::NO &&
+          having_cond.agg_type != AggType::COUNT) {
+        is_all_count = false;
+      }
+    }
+    // is_all_count = false;
+    // 如果全部都是count的话，我们可以优化一下，hash_table里面存的是变
+    // 量，直接+1去记录数量就好了，不需要再弄成Value那种
+
+    if (is_all_count) {
+      std::cout << "全是count\n";
+      std::vector<Value> keys(group_bys_.size());
+      prev_->beginTuple();
+      while (!prev_->is_end()) {
+        keys.clear();
+        rm_record_ = prev_->Next();
+
+        //开始提取key，key是根据group_bys来决定的。
+        for (auto &group_by : group_bys_) {
+          keys.emplace_back();
+          if (group_by.type == TYPE_INT) {
+            const int a = *reinterpret_cast<const int *>(rm_record_->data +
+                                                         group_by.offset);
+            keys.back().set_int(a);
+          } else if (group_by.type == TYPE_FLOAT) {
+            const float a = *reinterpret_cast<const float *>(rm_record_->data +
+                                                             group_by.offset);
+            keys.back().set_float(a);
+          } else if (group_by.type == TYPE_STRING) {
+            std::string s(rm_record_->data + group_by.offset, group_by.len);
+            keys.back().set_str(s);
+          } else {
+            throw InternalError("Unexpected data type！");
+          }
+
+          keys.back().init_raw(group_by.len);
+        }
+
+        ht_cnt_.insert({keys});
+
+        prev_->nextTuple();
+      }
+
+      int offset = 0;
+      for (auto &sel_col : sel_cols_) {
+        sel_col.offset = offset;
+        offset += sel_col.len;
+      }
+      // std::cout << "here\n";
+      cnt_it_ = ht_cnt_.hash_table_.begin();
+      while (cnt_it_ != ht_cnt_.hash_table_.end()) {
+        bool is_ok = true;
+        for (auto &cond : having_conds_) {
+          Value val;
+          val.init_int(cnt_it_->second);
+          if ((!EC::compare_value_cond(val, cond.rhs_val, cond))) {
+            is_ok = false;
+            break;
+          }
+        }
+        if (is_ok) {
+          break;
+        }
+        ++cnt_it_;
+      }
+
+      return;
+    }
     ht_.clear();
+    is_empty_table_ = false;
     prev_->beginTuple();
 
     std::vector<Value> keys(group_bys_.size());
@@ -500,6 +622,29 @@ class AggregateExecutor : public AbstractExecutor {
   }
 
   void nextTuple() override {
+    if (is_end()) {
+      return;
+    }
+    if (is_all_count) {
+      ++cnt_it_;
+      while (cnt_it_ != ht_cnt_.hash_table_.end()) {
+        bool is_ok = true;
+        for (auto &cond : having_conds_) {
+          Value val;
+          val.init_int(cnt_it_->second);
+          if ((!EC::compare_value_cond(val, cond.rhs_val, cond))) {
+            is_ok = false;
+            break;
+          }
+        }
+        if (is_ok) {
+          break;
+        }
+        ++cnt_it_;
+      }
+      return;
+    }
+
     if (is_empty_table_) {
       is_empty_table_ = false;
       return;
@@ -520,9 +665,37 @@ class AggregateExecutor : public AbstractExecutor {
       ++it_;
     }
   }
-
+  // select ol_o_id, COUNT(ol_o_id) as count_ol_o_id from order_line group by
+  // ol_o_id;
   std::unique_ptr<RmRecord> Next() override {
     auto record = std::make_unique<RmRecord>(len_);
+
+    if (is_all_count) {
+      // std::cout << "hece next\n";
+      int offset = 0;
+      if (has_group_col_) {
+        for (std::size_t i = 0; i < group_bys_.size(); ++i) {
+          auto &key = cnt_it_->first.group_bys[i];
+          memcpy(record->data + offset, key.raw->data, group_bys_[i].len);
+          offset += group_bys_[i].len;
+        }
+      }
+
+      for (std::size_t i = 0; i < agg_types_.size(); ++i) {
+        //这里面只会有NO和COUNT两种类型
+        if (agg_types_[i] == AggType::NO) {
+          continue;
+        }
+        assert(agg_types_[i] == AggType::COUNT);
+        Value value;
+        value.init_int(cnt_it_->second);
+        memcpy(record->data + offset, &value.int_val, sel_cols_[i].len);
+        offset += sel_cols_[i].len;
+      }
+
+      return std::move(record);
+    }
+
     // count 输出 0，其他输出空
     if (is_empty_table_) {
       int offset = 0;
@@ -556,6 +729,9 @@ class AggregateExecutor : public AbstractExecutor {
     int offset = 0;
 
     // 先生成左 key 右 value 的形式，具体列顺序由投影算子执行
+
+    // 8.16 0:55 才发现这个bug一直都没有修复
+    // 投影算子并没有进行修改，而是直接执行了我焯，竟然一直都没有报过错吗我嘞个豆
     if (has_group_col_) {
       for (std::size_t i = 0; i < group_bys_.size(); ++i) {
         auto &key = it_->first.group_bys[i];
@@ -565,6 +741,7 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     for (std::size_t i = 0; i < agg_types_.size(); ++i) {
+      //要注意，如果出现了非聚合的列，那么一定要出现在group by里
       if (agg_types_[i] == AggType::NO) {
         continue;
       }
@@ -592,6 +769,9 @@ class AggregateExecutor : public AbstractExecutor {
   bool is_end() const {
     if (is_empty_table_) {
       return false;
+    }
+    if (is_all_count) {
+      return cnt_it_ == ht_cnt_.hash_table_.end();
     }
     return it_ == ht_.hash_table_.end();
   }
