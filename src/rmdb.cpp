@@ -380,8 +380,8 @@ class LoadManager {
             have_read += file_handle_->file_hdr_.record_size;
           }
           auto *tree = sm_manager->get_index_handle(index_);
-          tree->insert_one_page_data(index_data, rid.page_no, 0,
-                                     0 + have_rec_cnt, nullptr);
+          tree->load_page_data(index_data, rid.page_no, 0, 0 + have_rec_cnt,
+                               nullptr);
         }
 
         have_read = 0;
@@ -409,8 +409,8 @@ class LoadManager {
           have_read += file_handle_->file_hdr_.record_size;
         }
         auto *tree = sm_manager->get_index_handle(index_);
-        tree->insert_one_page_data(index_data, rid.page_no, 0, 0 + have_rec_cnt,
-                                   nullptr);
+        tree->load_page_data(index_data, rid.page_no, 0, 0 + have_rec_cnt,
+                             nullptr);
       }
     }
 

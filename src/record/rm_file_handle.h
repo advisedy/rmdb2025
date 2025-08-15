@@ -127,7 +127,6 @@ class RmFileHandle {
     } else {
       file_hdr_.first_free_page_no = INVALID_PAGE_ID;
     }
-    // file_hdr_.first_free_page_no = page_handle.page_hdr->next_free_page_no;
     buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
   }
 

@@ -27,6 +27,7 @@ void IxScan::next() {
 
   if (is_end()) {
     bpm_->unpin_page(node->get_page_id(), false);
+    delete node;
     return;
   }
 
@@ -37,6 +38,7 @@ void IxScan::next() {
     iid_.slot_no = 0;
   }
   bpm_->unpin_page(node->get_page_id(), false);
+  delete node;
 }
 
 Rid IxScan::rid() const { return ih_->get_rid(iid_); }

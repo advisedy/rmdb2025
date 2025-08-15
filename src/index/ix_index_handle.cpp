@@ -1098,69 +1098,77 @@ bool IxIndexHandle::have_key(const char *key, Rid &value,
   // 应该是bool类型才对啊!sb，检查了一天一夜
 }
 
-void IxIndexHandle::insert_one_page_data(const char *key, int page_no,
-                                         int begin_rid, int end_rid,
-                                         Transaction *t) {
-  int total_insert_num = end_rid - begin_rid;
-  int already_insert_num = 0;  // 统计当前插入了多少条数据了
-  int offset = 0;
-  int pos = 0;
-  int insert_num = 0;
+// void modify_rid(Rid *rid, int num) {
+//   memset(rid, 0, num * sizeof(Rid));
+//   for (int i = 0; i < num; i++) {
+//     Rid tem;
+//     tem.page_no = page_no;
+//     tem.slot_no = begin_rid + have_num + i;
+//     rid[i] = std::move(tem);
+//   }
+// }
 
-  // 肯定也用不了这么多
-  Rid *rid = new Rid[total_insert_num * sizeof(Rid)];
-  while (total_insert_num > 0) {
-    // 我们通过 pre_load_page_no 在这个结点后方加新的叶子结点就行了
+void IxIndexHandle::load_page_data(const char *key, int page_no, int begin_rid,
+                                   int end_rid, Transaction *t) {
+  int res_num = end_rid - begin_rid;
+  int have_num = 0;
+  int offset = 0;
+  int index_len = file_hdr_->col_tot_len_;
+  Rid *rid = new Rid[(file_hdr_->keys_size_ + 8) * sizeof(Rid)];
+
+  auto modify_rid = [&](int num) {
+    memset(rid, 0, num * sizeof(Rid));
+    for (int i = 0; i < num; i++) {
+      Rid tem;
+      tem.page_no = page_no;
+      tem.slot_no = begin_rid + have_num + i;
+      rid[i] = std::move(tem);
+    }
+  };
+
+  while (res_num > 0) {
     if (pre_load_page_no == -1) pre_load_page_no = file_hdr_->root_page_;
-    auto node = fetch_node(pre_load_page_no);
-    // 如果没有插满 则我们插入到 max-1
-    int cur_num = node->get_size();
-    if (cur_num == node->get_max_size() - 1) {
-      // 如果是这样 新创下一个结点
-      auto new_node = create_node();  // 建立兄弟节点
-      // 对兄弟结点初始化
+    auto *node = fetch_node(pre_load_page_no);
+    // 如果这个节点没有满
+    if (node->get_size() < node->get_max_size() - 1) {
+      // 将当前页面插到满足条件 进行下一次的循环
+      int num = std::min(node->get_max_size() - node->get_size() - 1, res_num);
+      res_num -= num;
+      modify_rid(num);
+      node->insert_pairs(node->get_size(), key + offset, rid, num);
+      have_num += num;
+      offset += num * index_len;
+    }
+    // 如果当前的这个节点已经满了，那么我们就要搞一个新的节点出来
+    else {
+      auto new_node = create_node();
+      // 初始化
       new_node->page_hdr->num_key = 0;
-      new_node->page_hdr->is_leaf = true;
-      new_node->page_hdr->parent = node->page_hdr->parent;
       new_node->page_hdr->next_free_page_no = IX_NO_PAGE;
+      new_node->page_hdr->parent = node->page_hdr->parent;
+      new_node->page_hdr->is_leaf = true;
       new_node->set_prev_leaf(node->get_page_no());
       new_node->set_next_leaf(node->get_next_leaf());
       node->set_next_leaf(new_node->get_page_no());
-
-      insert_num = std::min(new_node->get_max_size() - 1, total_insert_num);
-      total_insert_num -= insert_num;
-      memset(rid, 0, insert_num * sizeof(Rid));
-      for (int i = begin_rid + already_insert_num;
-           i < begin_rid + insert_num + already_insert_num; ++i) {
-        Rid temp_rid{.page_no = page_no, .slot_no = i};
-        rid[i - begin_rid - already_insert_num] = temp_rid;
-      }
-      new_node->insert_pairs(0, (key + offset), rid, insert_num);
       file_hdr_->last_leaf_ = new_node->get_page_no();
-      already_insert_num += insert_num;
-      offset += insert_num * file_hdr_->col_tot_len_;
       pre_load_page_no = new_node->get_page_no();
-      // 插入父亲结点
-      insert_into_parent(node, new_node->get_key(0), new_node, t);
+
+      int num = std::min(new_node->get_max_size() - 1, res_num);
+      res_num -= num;
+      modify_rid(num);
+      new_node->insert_pairs(0, (key + offset), rid, num);
+      have_num += num;
+      offset += num * index_len;
+
+      insert_into_parent(node, new_node->get_key(0), new_node,
+                         t);  // 插入父亲结点
       buffer_pool_manager_->unpin_page(new_node->get_page_id(), true);
       delete new_node;
-    } else {
-      // 将当前页面插到满足条件 进行下一次的循环
-      insert_num =
-          std::min(node->get_max_size() - cur_num - 1, total_insert_num);
-      total_insert_num -= insert_num;
-      memset(rid, 0, insert_num * sizeof(Rid));
-      for (int i = begin_rid + already_insert_num;
-           i < begin_rid + insert_num + already_insert_num; ++i) {
-        Rid temp_rid{.page_no = page_no, .slot_no = i};
-        rid[i - begin_rid - already_insert_num] = temp_rid;
-      }
-      node->insert_pairs(cur_num, (key + offset), rid, insert_num);
-      already_insert_num += insert_num;
-      offset += insert_num * file_hdr_->col_tot_len_;
     }
+
     buffer_pool_manager_->unpin_page(node->get_page_id(), true);
     delete node;
   }
   delete[] rid;
+  return;
 }

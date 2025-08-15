@@ -230,8 +230,8 @@ class IxIndexHandle {
 
  public:
   int pre_load_page_no{-1};
-  void insert_one_page_data(const char *key, int page_no, int begin_rid,
-                            int end_rid, Transaction *t);
+  void load_page_data(const char *key, int page_no, int begin_rid, int end_rid,
+                      Transaction *t);
   int GetFd() const { return fd_; }
   IxIndexHandle(DiskManager *disk_manager,
                 BufferPoolManager *buffer_pool_manager, int fd);
