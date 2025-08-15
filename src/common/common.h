@@ -17,6 +17,7 @@ See the Mulan PSL v2 for more details. */
 #include <vector>
 
 #include "defs.h"
+// #include "gmock/gmock.h"
 #include "parser/ast.h"
 #include "record/rm_defs.h"
 
@@ -144,6 +145,36 @@ struct Value {
         return str_val > other.str_val;
       default:
         assert(0);
+    }
+  }
+
+  void cadd(const Value &other) {
+    assert(type == other.type);
+    assert(type != TYPE_STRING);
+    if (type == TYPE_INT) {
+      int_val += other.int_val;
+    } else if (type == TYPE_FLOAT) {
+      float_val += other.float_val;
+    }
+  }
+
+  void cmax(const Value &other) {
+    assert(type == other.type);
+    assert(type != TYPE_STRING);
+    if (type == TYPE_INT) {
+      int_val = std::max(int_val, other.int_val);
+    } else if (type == TYPE_FLOAT) {
+      float_val = std::max(float_val, other.float_val);
+    }
+  }
+
+  void cmin(const Value &other) {
+    assert(type == other.type);
+    assert(type != TYPE_STRING);
+    if (type == TYPE_INT) {
+      int_val = std::min(int_val, other.int_val);
+    } else if (type == TYPE_FLOAT) {
+      float_val = std::min(float_val, other.float_val);
     }
   }
 };

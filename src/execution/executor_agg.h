@@ -242,6 +242,33 @@ class AggregateHashTableCount {
       hash_table_;
 };
 
+class AggregateHashTableOne {
+ public:
+  AggregateHashTableOne() = default;
+
+  void insert(const AggregateKey &agg_key, const Value &one) {
+    if (hash_table_.count(agg_key) == 0) {
+      hash_table_.emplace(agg_key, one);
+    } else {
+      // combineAggregateValues(&hash_table_[agg_key]);
+      // hash_table_[agg_key] += one;
+      if (is_max_) hash_table_[agg_key].cmax(one);
+      if (is_min_) hash_table_[agg_key].cmin(one);
+      if (is_sum_) hash_table_[agg_key].cadd(one);
+    }
+  }
+
+  void clear() { hash_table_.clear(); }
+
+ public:
+  std::unordered_map<AggregateKey, Value, AggregateKeyHash, AggregateKeyEqual>
+      hash_table_;
+
+  bool is_max_{false};
+  bool is_min_{false};
+  bool is_sum_{false};
+};
+
 class AggregateExecutor : public AbstractExecutor {
  private:
   std::string tab_name_;              // 表的名称
@@ -263,14 +290,22 @@ class AggregateExecutor : public AbstractExecutor {
 
   AggregateHashTable ht_;
   AggregateHashTableCount ht_cnt_;
+  AggregateHashTableOne ht_one_;
   std::unordered_map<AggregateKey, AggregateValue, AggregateKeyHash,
                      AggregateKeyEqual>::iterator it_;
 
   std::unordered_map<AggregateKey, int, AggregateKeyHash,
                      AggregateKeyEqual>::iterator cnt_it_;
+
+  std::unordered_map<AggregateKey, const Value &, AggregateKeyHash,
+                     AggregateKeyEqual>::iterator one_it_;
   bool has_group_col_{false};
   bool is_empty_table_{false};
   bool is_all_count{true};
+  bool is_all_max{true};
+  bool is_all_min{true};
+  bool is_all_sum{true};
+  bool is_one{false};
 
  public:
   AggregateExecutor(std::unique_ptr<AbstractExecutor> prev,
@@ -285,7 +320,7 @@ class AggregateExecutor : public AbstractExecutor {
     // seq 的所有列
     cols_ = prev_->cols();
 
-    //用来判断是否全部都是count的，如果是的话，我们可以进行优化
+    // 用来判断是否全部都是count的，如果是的话，我们可以进行优化
     is_all_count = true;
     for (std::size_t i = 0; i < sel_cols.size(); ++i) {
       if ((agg_types_[i] != AggType::NO) && (agg_types_[i] != AggType::COUNT)) {
@@ -365,7 +400,7 @@ class AggregateExecutor : public AbstractExecutor {
   }
 
   void beginTuple() override {
-    //用来判断是否全部都是count的，如果是的话，我们可以进行优化
+    // 用来判断是否全部都是count的，如果是的话，我们可以进行优化
     ht_cnt_.clear();
     is_all_count = true;
     for (std::size_t i = 0; i < sel_cols_.size(); ++i) {
@@ -391,7 +426,7 @@ class AggregateExecutor : public AbstractExecutor {
         keys.clear();
         rm_record_ = prev_->Next();
 
-        //开始提取key，key是根据group_bys来决定的。
+        // 开始提取key，key是根据group_bys来决定的。
         for (auto &group_by : group_bys_) {
           keys.emplace_back();
           if (group_by.type == TYPE_INT) {
@@ -720,7 +755,7 @@ class AggregateExecutor : public AbstractExecutor {
       }
 
       for (std::size_t i = 0; i < agg_types_.size(); ++i) {
-        //这里面只会有NO和COUNT两种类型
+        // 这里面只会有NO和COUNT两种类型
         if (agg_types_[i] == AggType::NO) {
           continue;
         }
@@ -749,7 +784,7 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     for (std::size_t i = 0; i < agg_types_.size(); ++i) {
-      //要注意，如果出现了非聚合的列，那么一定要出现在group by里
+      // 要注意，如果出现了非聚合的列，那么一定要出现在group by里
       if (agg_types_[i] == AggType::NO) {
         continue;
       }
