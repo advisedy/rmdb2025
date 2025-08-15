@@ -1024,6 +1024,7 @@ void IxIndexHandle::maintain_parent(IxNodeHandle *node) {
     char *child_first_key = curr->get_key(0);
     if (memcmp(parent_key, child_first_key, file_hdr_->col_tot_len_) == 0) {
       assert(buffer_pool_manager_->unpin_page(parent->get_page_id(), true));
+      delete parent;
       break;
     }
     memcpy(parent_key, child_first_key,
@@ -1031,6 +1032,7 @@ void IxIndexHandle::maintain_parent(IxNodeHandle *node) {
     curr = parent;
 
     assert(buffer_pool_manager_->unpin_page(parent->get_page_id(), true));
+    delete parent;
   }
 }
 
@@ -1046,10 +1048,12 @@ void IxIndexHandle::erase_leaf(IxNodeHandle *leaf) {
   IxNodeHandle *prev = fetch_node(leaf->get_prev_leaf());
   prev->set_next_leaf(leaf->get_next_leaf());
   buffer_pool_manager_->unpin_page(prev->get_page_id(), true);
+  delete prev;
 
   IxNodeHandle *next = fetch_node(leaf->get_next_leaf());
   next->set_prev_leaf(leaf->get_prev_leaf());  // 注意此处是SetPrevLeaf()
   buffer_pool_manager_->unpin_page(next->get_page_id(), true);
+  delete next;
 }
 
 /**

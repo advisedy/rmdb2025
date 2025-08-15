@@ -107,17 +107,17 @@ class DeleteExecutor : public AbstractExecutor {
       LU::solve_delete(context_, tab_name_, rid, *record);
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
-      for (size_t i = 0; i < tab_.indexes.size(); i++) {
-        IndexMeta index = tab_.indexes[i];
-        auto *tree = sm_manager_->get_index_handle(index);
-        int len = index.col_tot_len;
-        char *key = new char[len];
-        SV::set_value(key, record.get(), index);
-        // tree->delete_entry(key, context_->txn_);
-        // tree->delete_entry(key, context_->txn_);
-
-        delete[] key;
-      }
+      // for (size_t i = 0; i < tab_.indexes.size(); i++) {
+      //   IndexMeta index = tab_.indexes[i];
+      //   auto *tree = sm_manager_->get_index_handle(index);
+      //   int len = index.col_tot_len;
+      //   char *key = new char[len];
+      //   SV::set_value(key, record.get(), index);
+      //   // tree->delete_entry(key, context_->txn_);
+      //   // tree->delete_entry(key, context_->txn_);
+      //
+      //   delete[] key;
+      // }
 
       for (auto one : conds_) {
         // context_->tx_manager_->del_conds_.push_back(one);

@@ -314,13 +314,13 @@ class UpdateExecutor : public AbstractExecutor {
       for (auto &index : tab_.indexes) {
         auto *tree = sm_manager_->get_index_handle(index);
         int len = index.col_tot_len;
-        char *key = new char[len];
+        // char *key = new char[len];
         char *new_key = new char[len];
-        SV::set_value(key, record.get(), index);
+        // SV::set_value(key, record.get(), index);
         SV::set_value(new_key, new_record.get(), index);
         // tree->delete_entry(key, nullptr);
         tree->insert_entry(new_key, rid, context_->txn_);
-        delete[] key;
+        // delete[] key;
         delete[] new_key;
       }
 
