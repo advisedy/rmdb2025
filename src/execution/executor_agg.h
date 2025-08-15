@@ -263,28 +263,43 @@ class AggregateHashTableOne {
   // }
 
   void add(const Value &one) {
-    if (hash_table_.count(0) == 0) {
-      hash_table_.emplace(0, one);
-    } else {
-      // combineAggregateValues(&hash_table_[agg_key]);
-      // hash_table_[agg_key] += one;
+    if (fl) {
       if (is_max_) hash_table_[0].cmax(one);
       if (is_min_) hash_table_[0].cmin(one);
       if (is_sum_) hash_table_[0].cadd(one);
+    } else {
+      hash_table_.emplace(0, one);
+      fl = 1;
     }
+    return;
+    // if (hash_table_.count(0) == 0) {
+    //   hash_table_.emplace(0, one);
+    // } else {
+    //   // combineAggregateValues(&hash_table_[agg_key]);
+    //   // hash_table_[agg_key] += one;
+    //   if (is_max_) hash_table_[0].cmax(one);
+    //   if (is_min_) hash_table_[0].cmin(one);
+    //   if (is_sum_) hash_table_[0].cadd(one);
+    // }
   }
 
-  void clear() { hash_table_.clear(); }
+  void clear() {
+    hash_table_.clear();
+    is_max_ = false;
+    is_min_ = false;
+    is_sum_ = false;
+    fl = 0;
+  }
 
  public:
   // std::unordered_map<AggregateKey, Value, AggregateKeyHash,
   // AggregateKeyEqual>
   //     hash_table_;
-  std::unordered_map<int, Value, AggregateKeyHash, AggregateKeyEqual>
-      hash_table_;
+  std::unordered_map<int, Value> hash_table_;
   bool is_max_{false};
   bool is_min_{false};
   bool is_sum_{false};
+  bool fl = 0;
 };
 
 class AggregateExecutor : public AbstractExecutor {
@@ -316,8 +331,7 @@ class AggregateExecutor : public AbstractExecutor {
   // std::unordered_map<AggregateKey, int, AggregateKeyHash,
   //                    AggregateKeyEqual>::iterator cnt_it_;
   std::unordered_map<int, int>::iterator cnt_it_;
-  std::unordered_map<int, Value, AggregateKeyHash, AggregateKeyEqual>::iterator
-      one_it_;
+  std::unordered_map<int, Value>::iterator one_it_;
   bool has_group_col_{false};
   bool is_empty_table_{false};
   bool is_all_count{true};
