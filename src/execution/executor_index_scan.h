@@ -37,7 +37,7 @@ class IndexScanExecutor : public AbstractExecutor {
 
   SmManager *sm_manager_;
 
-  std::unique_ptr<RmRecord> now_record_;
+  std::unique_ptr<RmRecord> now_record_{nullptr};
 
   std::unordered_map<Rid, bool, RidHash> has_rid_map_;
 

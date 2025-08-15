@@ -209,6 +209,8 @@ class AggregateHashTable {
     }
   }
 
+  void clear() { hash_table_.clear(); }
+
  public:
   std::unordered_map<AggregateKey, AggregateValue, AggregateKeyHash,
                      AggregateKeyEqual>
@@ -228,7 +230,7 @@ class AggregateExecutor : public AbstractExecutor {
   Rid rid_;
   std::unique_ptr<RecScan> scan_;  // table_iterator
   SmManager *sm_manager_;
-  std::unique_ptr<RmRecord> rm_record_;
+  std::unique_ptr<RmRecord> rm_record_{nullptr};
   std::unique_ptr<AbstractExecutor> prev_;
   std::vector<ColMeta> sel_cols_;
   std::vector<ColMeta> having_cols_;
@@ -315,9 +317,11 @@ class AggregateExecutor : public AbstractExecutor {
     }
 
     context_ = context;
+    ht_.clear();
   }
 
   void beginTuple() override {
+    ht_.clear();
     prev_->beginTuple();
 
     std::vector<Value> keys(group_bys_.size());

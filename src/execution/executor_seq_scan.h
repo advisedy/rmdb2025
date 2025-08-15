@@ -60,6 +60,7 @@ class SeqScanExecutor : public AbstractExecutor {
   }
 
   void beginTuple() override {
+    has_done = false;
     scan_ = std::make_unique<RmScan>(fh_);
     if (scan_->is_end()) {
       has_done = true;

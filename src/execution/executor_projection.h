@@ -19,8 +19,8 @@ class ProjectionExecutor : public AbstractExecutor {
  private:
   std::unique_ptr<AbstractExecutor> prev_;  // 投影节点的儿子节点
   // const std::vector<ColMeta> &prev_cols_;
-  std::vector<ColMeta> cols_;     // 需要投影的字段
-  size_t len_;                    // 字段总长度
+  std::vector<ColMeta> cols_;  // 需要投影的字段
+  size_t len_;                 // 字段总长度
   std::vector<size_t> sel_idxs_;  // 每个投影的字段在原先表所有字段的索引
   bool is_error_;
 
@@ -55,6 +55,10 @@ class ProjectionExecutor : public AbstractExecutor {
   }
 
   void beginTuple() override {
+    is_agg_ = false;
+    if (prev_->getType() == "AggregateExecutor") {
+      is_agg_ = true;
+    }
     prev_->beginTuple();
     // std::cout << "prev_begin" << std::endl;
   }

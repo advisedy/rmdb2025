@@ -9,6 +9,8 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
 #pragma once
+#include <cstddef>
+
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
@@ -18,18 +20,18 @@ See the Mulan PSL v2 for more details. */
 
 class NestedLoopJoinExecutor : public AbstractExecutor {
  private:
-  std::unique_ptr<AbstractExecutor> left_;   // 左儿子节点（需要join的表）
+  std::unique_ptr<AbstractExecutor> left_;  // 左儿子节点（需要join的表）
   std::unique_ptr<AbstractExecutor> right_;  // 右儿子节点（需要join的表）
-  size_t len_;                               // join后获得的每条记录的长度
+  size_t len_;  // join后获得的每条记录的长度
   size_t l_len, r_len;
   std::vector<ColMeta> cols_;  // join后获得的记录的字段
 
   std::vector<Condition> fed_conds_;  // join条件
 
-  std::unique_ptr<RmRecord> now_record_;
+  std::unique_ptr<RmRecord> now_record_{nullptr};
   bool isend;
 
-  std::unique_ptr<RmRecord> rd1_;
+  std::unique_ptr<RmRecord> rd1_{nullptr};
 
  public:
   NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left,
@@ -52,6 +54,7 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
   }
 
   void beginTuple() override {
+    isend = false;
     // std::cout << "nes beginTuple" << std::endl;
     left_->beginTuple();
     right_->beginTuple();
