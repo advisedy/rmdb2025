@@ -116,6 +116,7 @@ class InsertExecutor : public AbstractExecutor {
     }
 
     rid_ = fh_->get_insert_record_pos(context_);
+    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     // auto queue = context_->lock_mgr_->get_lock_queue(context_, tab_name_,
     // rid_); auto &checktor = context_->lock_mgr_->deadlock_detector_; for
@@ -184,7 +185,6 @@ class InsertExecutor : public AbstractExecutor {
     //                                     AbortReason::UPGRADE_CONFLICT);
     //   }
     // }
-    context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid_);
 
     fh_->insert_record(rid_, rec.data);
     LU::solve_insert(context_, tab_name_, rid_, rec);
