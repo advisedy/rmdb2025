@@ -51,8 +51,9 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="[INDEX] 通过了性能测试">
+    <list default="true" id="8d8786b3-400b-4d48-95d1-922859720467" name="更改" comment="test git push">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/analyze/analyze.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/analyze/analyze.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -131,6 +132,7 @@
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.RadMigrateCodeStyle": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager": "true",
     "RunOnceActivity.cidr.known.project.marker": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.readMode.enableVisualFormatting": "true",
@@ -143,7 +145,7 @@
     "last_opened_file_path": "//wsl.localhost/Ubuntu-22.04/home/advise/TMP/dbdb2025/dbdb2025",
     "node.js.selected.package.eslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "terminal"
+    "settings.editor.selected.configurable": "vcs.Git"
   }
 }]]></component>
   <component name="RecentsManager">
@@ -337,7 +339,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="还愿manager" />
     <MESSAGE value="修改了cond_help，file_handle，rm_scan" />
     <MESSAGE value="修改了lex,yacc" />
     <MESSAGE value="修改了lex,yacc 2" />
@@ -362,7 +363,8 @@
     <MESSAGE value="[NOINDEX]修复忽略路径(B+树没有并发，目前dml语句带page锁，没有死锁)" />
     <MESSAGE value="[NOINDEX]加了一些回滚的时候的内容(B+树没有并发，目前dml语句带page锁，没有死锁)" />
     <MESSAGE value="[INDEX] 通过了性能测试" />
-    <option name="LAST_COMMIT_MESSAGE" value="[INDEX] 通过了性能测试" />
+    <MESSAGE value="test git push" />
+    <option name="LAST_COMMIT_MESSAGE" value="test git push" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

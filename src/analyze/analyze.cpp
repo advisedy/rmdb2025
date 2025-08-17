@@ -113,7 +113,6 @@ std::shared_ptr<Query> Analyze::do_analyze(
     std::vector<ColMeta> all_cols;
     get_all_cols(query->tables, all_cols);
 
-
     // if ((!query->cols.empty()) && query->cols[0].col_name.empty()) {
     //   int l = 0;
     //   for (auto &col : all_cols) {
