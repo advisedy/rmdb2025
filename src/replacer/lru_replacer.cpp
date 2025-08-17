@@ -46,40 +46,41 @@ bool LRUReplacer::victim(frame_id_t* frame_id) {
  * @param {frame_id_t} 需要固定的frame的id
  */
 void LRUReplacer::pin(frame_id_t frame_id) {
-  std::scoped_lock lock{latch_};
+  // std::scoped_lock lock{latch_};
   // 直接通过哈希表查找
-  auto hash_it = LRUhash_.find(frame_id);
-  if (hash_it == LRUhash_.end()) {
-    return;  // 不存在则直接返回
-  }
+  // auto hash_it = LRUhash_.find(frame_id);
+  // if (hash_it == LRUhash_.end()) {
+  // return;  // 不存在则直接返回
+  // }
 
   // 先移除哈希表项
-  if (LRUhash_.count(frame_id)) {
-    LRUhash_.erase(hash_it);
-  }
+  // if (LRUhash_.count(frame_id)) {
+  // LRUhash_.erase(hash_it);
+  // }
 
   // 再移除链表项（此时不需要迭代器）
-  for (auto list_it = LRUlist_.begin(); list_it != LRUlist_.end(); ++list_it) {
-    if (*list_it == frame_id) {
-      LRUlist_.erase(list_it);
-      break;
-    }
-  }
-  return;
-
-  // std::scoped_lock lock{latch_};
-  // //  Todo:
-  // //  固定指定id的frame
-  // //  在数据结构中移除该frame
-  // auto it = LRUhash_.find(frame_id);
-  // if (it != LRUhash_.end()) {
-  //   if (!LRUlist_.empty()) {
-  //     LRUlist_.erase(it->second);
-  //   } else {
-  //     assert(0);
+  // for (auto list_it = LRUlist_.begin(); list_it != LRUlist_.end(); ++list_it)
+  // {
+  //   if (*list_it == frame_id) {
+  //     LRUlist_.erase(list_it);
+  //     break;
   //   }
-  //   LRUhash_.erase(it);
   // }
+  // return;
+
+  std::scoped_lock lock{latch_};
+  //  Todo:
+  //  固定指定id的frame
+  //  在数据结构中移除该frame
+  auto it = LRUhash_.find(frame_id);
+  if (it != LRUhash_.end()) {
+    if (!LRUlist_.empty()) {
+      LRUlist_.erase(it->second);
+    } else {
+      assert(0);
+    }
+    LRUhash_.erase(it);
+  }
 }
 
 /**

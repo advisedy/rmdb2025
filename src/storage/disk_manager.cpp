@@ -37,12 +37,15 @@ void DiskManager::write_page(int fd, page_id_t page_no, const char *offset,
   // 注意write返回值与num_bytes不等时 throw
   // InternalError("DiskManager::write_page Error");
 
+  // 计算出来文件的偏移量
   off_t file_offset = static_cast<off_t>(page_no) * PAGE_SIZE;
-  if (lseek(fd, file_offset, SEEK_SET) < 0) {
+  if (lseek(fd, file_offset, SEEK_SET) < 0) {  // 用lseek去定位到文件头
     throw UnixError();
   }
 
-  ssize_t has_write = ::write(fd, offset, num_bytes);
+  ssize_t has_write = ::write(fd, offset, num_bytes);  // 写入到文件里面
+
+  // 判断错误
   if (has_write < 0) {
     throw UnixError();
   } else if (has_write != num_bytes) {
@@ -134,13 +137,19 @@ void DiskManager::create_file(const std::string &path) {
   // Todo:
   // 调用open()函数，使用O_CREAT模式
   // 注意不能重复创建相同文件
-  if (is_file(path) == true) {
+
+  if (is_file(path) == true) {  // 如果这个路径上已经有了这个文件的话
+    // 抛出异常，文件已存在
     throw FileExistsError(path);
   }
+
+  // 打开文件，权限开到0644。
   int fd = ::open(path.data(), O_CREAT | O_EXCL, 0644);
-  if (fd < 0) {
+  if (fd < 0) {  // 如果fd是负数，说明打开失败
     throw UnixError();
   }
+
+  // 关闭文件
   if (::close(fd) < 0) {
     throw UnixError();
   }
@@ -154,13 +163,19 @@ void DiskManager::destroy_file(const std::string &path) {
   // Todo:
   // 调用unlink()函数
   // 注意不能删除未关闭的文件
+
+  // 如果这个路径不是文件的话，就抛出异常
   if (!is_file(path)) {
     throw FileNotFoundError(path);
   }
+  // 如果这边的map里并没有存储{path,fd}的内容，也不正常。
+  // 也要抛出异常
   if (path2fd_.count(path)) {
     throw FileNotClosedError(path);
   }
+
   if (::unlink(path.data()) < 0) {
+    // 返回值是负数，也需要抛出异常
     throw FileNotClosedError(path);
   }
 }
@@ -177,19 +192,23 @@ int DiskManager::open_file(const std::string &path) {
 
   // std::cout << 222 << std::endl;
   // std::cout << "is open" << std::endl;
-  if (!is_file(path)) {
+
+  if (!is_file(path)) {  // 如果这个路径上没有文件的话
     throw FileNotFoundError(path);
   }
 
-  if (path2fd_.count(path)) {
+  if (path2fd_.count(path)) {  // 如果我们已经打开过了这个文件
     throw FileNotClosedError(path);
   }
 
-  int fd = ::open(path.c_str(), O_RDWR);
+  int fd = ::open(path.c_str(), O_RDWR);  // 打开这个文件
   if (fd == -1) {
     throw InternalError("DiskManager::open_file: Open Error");
   }
   // std::cout << 222 << std::endl;
+
+  // 把开启的文件存储到path2fd_和fd2path_里
+  // 存储路径对应的fd和fd对应的路径
   path2fd_[path] = fd;
   fd2path_[fd] = path;
   return fd;
