@@ -13,7 +13,14 @@ See the Mulan PSL v2 for more details. */
 #include <string>
 #include <vector>
 
-enum JoinType { INNER_JOIN, LEFT_JOIN, RIGHT_JOIN, FULL_JOIN, SEMI_JOIN };
+enum JoinType {
+  INNER_JOIN,
+  LEFT_JOIN,
+  RIGHT_JOIN,
+  FULL_JOIN,
+  SEMI_JOIN,
+  ANTI_JOIN
+};
 namespace ast {
 
 enum SvType { SV_TYPE_INT, SV_TYPE_FLOAT, SV_TYPE_STRING, SV_TYPE_BOOL };
@@ -169,12 +176,13 @@ struct SetClause : public TreeNode {
   int is_update_self_{0};
 
   SetClause(std::string col_name_, std::shared_ptr<Value> val_)
-    : col_name(std::move(col_name_)), val(std::move(val_)) {
-  }
+      : col_name(std::move(col_name_)), val(std::move(val_)) {}
 
-  SetClause(std::string col_name_, std::shared_ptr<Value> val_, int is_update_self)
-    : col_name(std::move(col_name_)), val(std::move(val_)), is_update_self_(is_update_self) {
-  }
+  SetClause(std::string col_name_, std::shared_ptr<Value> val_,
+            int is_update_self)
+      : col_name(std::move(col_name_)),
+        val(std::move(val_)),
+        is_update_self_(is_update_self) {}
 };
 
 struct BinaryExpr : public TreeNode {

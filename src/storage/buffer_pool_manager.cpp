@@ -1,6 +1,13 @@
 #include "buffer_pool_manager.h"
 
 /**
+ * 只能是有点糟糕了，这个文件的代码当时为了找bug，把代码的内容
+ * 先都换成了RUshDB去年的代码，非常的抱歉，后来发现并不是buffer pool的问题，
+ * 但是也忘了修改了。
+ * 这里的代码来自于RUSHDB去年的代码
+ */
+
+/**
  * @description: 从free_list或replacer中得到可淘汰帧页的 *frame_id
  * @return {bool} true: 可替换帧查找成功 , false: 可替换帧查找失败
  * @param {frame_id_t*} frame_id 帧页id指针,返回成功找到的可替换帧id
@@ -9,12 +16,16 @@ bool BufferPoolManager::find_victim_page(frame_id_t *frame_id) {
   // 1 使用BufferPoolManager::free_list_判断缓冲池是否已满需要淘汰页面
   // 1.1 未满获得frame
   // 1.2 已满使用lru_replacer中的方法选择淘汰页面
+
+  // 如果空闲的list里面还有fid的话
   if (!free_list_.empty()) {
+    // 直接取出来
     *frame_id = free_list_.front();
     free_list_.pop_front();
     return true;
   }
 
+  // 如果能够找到一个替代的fid
   if (replacer_->victim(frame_id)) {
     return true;
   }
@@ -33,16 +44,17 @@ bool BufferPoolManager::find_victim_page(frame_id_t *frame_id) {
 void BufferPoolManager::update_page(Page *page, PageId new_page_id,
                                     frame_id_t new_frame_id) {
   // 1 如果是脏页，写回磁盘，并且把dirty置为false
-  // 2 更新page table
-  // 3 重置page的data，更新page id
   if (page->is_dirty_) {
     disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
                               PAGE_SIZE);
     page->is_dirty_ = false;
   }
+
+  // 2 更新page table
   // Update PageTable
   page_table_.erase(page->id_);
 
+  // 3 重置page的data，更新page id
   page->id_ = new_page_id;
   page_table_[new_page_id] = new_frame_id;
   std::memset(page->data_, 0, PAGE_SIZE);

@@ -37,10 +37,8 @@ struct InsertValue {
 struct WriteInGap {
   timestamp_t l_;
   timestamp_t r_;
-
   std::vector<Condition> del_conds_;
   std::vector<Condition> update_conds_;
-
   std::vector<InsertValue> insert_values_;
 
   WriteInGap() = default;
@@ -53,20 +51,13 @@ struct WriteInGap {
 
   bool is_contact(timestamp_t x, timestamp_t y) {
     if (y == -1) {
-      if (r_ == -1) {
-        return true;
-      } else {
-        return (x <= r_);
-      }
-    } else {
-      if (r_ == -1) {
-        return (l_ <= y);
-      } else {
-        timestamp_t ll = std::max(l_, x);
-        timestamp_t rr = std::min(r_, y);
-        return (ll <= rr);
-      }
+      if (r_ == -1) return true;
+      return (x <= r_);
     }
+    if (r_ == -1) return (l_ <= y);
+    timestamp_t ll = std::max(l_, x);
+    timestamp_t rr = std::min(r_, y);
+    return (ll <= rr);
   }
 };
 

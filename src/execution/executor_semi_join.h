@@ -83,9 +83,6 @@ class SemiJoinExecutor : public AbstractExecutor {
         if (rd1_->size) {
           memcpy(now_record_->data, rd1_->data, rd1_->size);
         }
-        // if (rd2->size) {
-        //   memcpy(now_record_->data + rd1_->size, rd2->data, rd2->size);
-        // }
         return;
       }
 
@@ -127,9 +124,6 @@ class SemiJoinExecutor : public AbstractExecutor {
         if (rd1_->size) {
           memcpy(now_record_->data, rd1_->data, rd1_->size);
         }
-        // if (rd2->size) {
-        //   memcpy(now_record_->data + rd1_->size, rd2->data, rd2->size);
-        // }
         return;
       }
 

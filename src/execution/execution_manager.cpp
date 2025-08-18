@@ -10,6 +10,8 @@ See the Mulan PSL v2 for more details. */
 
 #include "execution_manager.h"
 
+#include <fstream>
+
 #include "errors.h"
 #include "executor_delete.h"
 #include "executor_index_scan.h"
@@ -21,6 +23,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_update.h"
 #include "index/ix.h"
 #include "record_printer.h"
+
 
 const char *help_info =
     "Supported SQL syntax:\n"

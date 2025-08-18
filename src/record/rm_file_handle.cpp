@@ -70,19 +70,11 @@ auto RmFileHandle::check() -> int {
 
 Rid RmFileHandle::get_insert_record_pos(Context* context) {
   RmPageHandle page_handle = create_page_handle();
-  if (page_handle.page == nullptr) {
-    // std::cout << "nulllll" << std::endl;
-    return Rid{-1, -1};
-  }
-  // page_handle.page->WLatch();
   int pos =
       Bitmap::first_bit(0, page_handle.bitmap, file_hdr_.num_records_per_page);
-
   assert(pos < file_hdr_.num_records_per_page);
   Rid rid{page_handle.page->get_page_id().page_no, pos};
-  // page_handle.page->WUnlatch();
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
-
   return rid;
 }
 

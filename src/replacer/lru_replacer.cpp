@@ -77,7 +77,7 @@ void LRUReplacer::pin(frame_id_t frame_id) {
     if (!LRUlist_.empty()) {
       LRUlist_.erase(it->second);
     } else {
-      assert(0);
+      assert(0);  // 不可能走到这里
     }
     LRUhash_.erase(it);
   }

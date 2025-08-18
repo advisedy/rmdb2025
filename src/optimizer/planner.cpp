@@ -205,6 +205,9 @@ std::shared_ptr<Plan> Planner::make_one_rel(std::shared_ptr<Query> query) {
   if (query->is_semi_join) {
     jtype = SEMI_JOIN;
   }
+  if (query->is_anti_join) {
+    jtype = ANTI_JOIN;
+  }
 
   int scantbl[tables.size()];
   for (size_t i = 0; i < tables.size(); i++) {

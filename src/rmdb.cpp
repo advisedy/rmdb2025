@@ -47,8 +47,8 @@ See the Mulan PSL v2 for more details. */
 
 #define SOCK_PORT 8765
 #define MAX_CONN_LIMIT 8
-#define INDEX 1
-// #define NO_INDEX 1
+// #define INDEX 1
+#define NO_INDEX 1
 // #define RECORD 1
 static bool should_exit = false;
 
@@ -362,16 +362,18 @@ class LoadManager {
       rid.slot_no++;
       have_rec_cnt++;
 
-      if (rid.slot_no >= file_hdr.num_records_per_page) {
+      if (rid.slot_no >=
+          file_hdr
+              .num_records_per_page) {  // 如果内容已经足够插入一整个page的话
         file_handle_->load_record(rid.page_no, read_rec,
                                   file_hdr.num_records_per_page, have_read);
-
         if (have_index_) {
           memset(index_data, 0,
                  file_hdr.num_records_per_page * index_.col_tot_len);
           index_data_offset = 0;
           have_read = 0;
-          for (int k = 0; k < have_rec_cnt; k++) {
+          for (int k = 0; k < have_rec_cnt;
+               k++) {  // 提取出来已经读取的record的关于索引的key的部分
             for (auto &index_col : index_.cols) {
               memcpy(index_data + index_data_offset,
                      read_rec + (have_read + index_col.offset), index_col.len);
@@ -383,7 +385,6 @@ class LoadManager {
           tree->load_page_data(index_data, rid.page_no, 0, 0 + have_rec_cnt,
                                nullptr);
         }
-
         have_read = 0;
         rid.page_no++;
         rid.slot_no = 0;

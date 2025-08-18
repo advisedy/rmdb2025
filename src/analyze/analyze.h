@@ -45,6 +45,7 @@ class Query {
   std::vector<Condition> havings;
 
   bool is_semi_join = false;
+  bool is_anti_join = false;
   //   std::pair<std::string, std::string> semi_join_tables;
   Query() {}
 };

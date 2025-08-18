@@ -1,3 +1,10 @@
+/**
+ *
+ * 之前的rm_scan写的太烂，有些地方没有unpin，导致出现了非常诡异的段错误。
+ * 并且发现我这种写法，会导致出现频繁的pin和unpin，性能下降很严重。
+ * 所以直接copy了Kosthi的。
+ */
+
 // /* Copyright (c) 2023 Renmin University of China
 // RMDB is licensed under Mulan PSL v2.
 // You can use this software according to the terms and conditions of the Mulan
@@ -104,13 +111,15 @@ RmScan::RmScan(const RmFileHandle *file_handle)
     : file_handle_(file_handle), cur_page_handle_() {
   // Todo:
   // 初始化file_handle和rid（指向第一个存放了记录的位置）
-  rid_ = {RM_FIRST_RECORD_PAGE, -1};
+  rid_ = {RM_FIRST_RECORD_PAGE,
+          -1};  // 这里的slot_no为-1，这样next之后会找到第0个位置。防止漏掉
   if (rid_.page_no < file_handle_->file_hdr_.num_pages) {
     cur_page_handle_ = file_handle_->fetch_page_handle(rid_.page_no);
     // 这里设置-1，Bit::next_bit即是0，直接设置为0，会少判断0
     next();
     return;
   }
+  // 如果初始化之后就不满足的话，就设置特殊值。
   rid_.page_no = RM_NO_PAGE;
 }
 
@@ -121,9 +130,14 @@ void RmScan::next() {
   // Todo:
   // 找到文件中下一个存放了记录的非空闲位置，用rid_来指向这个位置
   do {
+    // 把Bitmap中下一个位置是1的槽位找到，赋值给rid
     rid_.slot_no = Bitmap::next_bit(
         true, cur_page_handle_.bitmap,
         file_handle_->file_hdr_.num_records_per_page, rid_.slot_no);
+
+    // 如果rid是合法的，那么就直接return。
+    // 这里不需要unpin，否则我们还需要pin（file_handle)，这样一直pin和unpin性能开销大。
+    // 所以此时先不unpin，等到这个page结束了再unpin。
     if (rid_.slot_no < file_handle_->file_hdr_.num_records_per_page) {
       return;
     }
@@ -133,7 +147,9 @@ void RmScan::next() {
     if (++rid_.page_no >= file_handle_->file_hdr_.num_pages) {
       break;
     }
-    cur_page_handle_ = file_handle_->fetch_page_handle(rid_.page_no);
+
+    cur_page_handle_ =
+        file_handle_->fetch_page_handle(rid_.page_no);  // 得到下一个page
     rid_.slot_no = -1;
   } while (true);
 

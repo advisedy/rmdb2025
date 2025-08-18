@@ -207,6 +207,9 @@ class IndexScanExecutor : public AbstractExecutor {
                                      sm_manager_->get_bpm());
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
+      if (has_rid_map_[rid_]) {
+        continue;
+      }
       auto record = fh_->get_record(rid_, context_);
       if (record == nullptr) {
         continue;

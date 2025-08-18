@@ -36,12 +36,18 @@ std::shared_ptr<Query> Analyze::do_analyze(
       }
     }
 
+    for (auto &table : query->tables) {
+      if (table.find("$$ANTI_JOIN_FLAG$$") == 0) {
+        table = table.substr(18);
+        query->is_anti_join = true;
+        break;
+      }
+    }
+
     // std::cout << __LINE__ << std::endl;
     /** TODO: 检查表是否存在 */
     for (auto &table : query->tables) {
       if (!sm_manager_->db_.is_table(table)) {
-        // std::cout << __LINE__ << std::endl;
-
         throw TableNotFoundError(table);
       }
     }
@@ -59,6 +65,24 @@ std::shared_ptr<Query> Analyze::do_analyze(
           }
         }
         std::cout << "tabName: " << sel_col.tab_name
+                  << " colName: " << sel_col.col_name << std::endl;
+        query->cols.push_back(sel_col);
+      }
+    }
+
+    if (query->is_anti_join) {
+      for (auto &sv_sel_col : x->cols) {
+        TabCol sel_col = {.tab_name = sv_sel_col->col->tab_name,
+                          .col_name = sv_sel_col->col->col_name};
+        if (sel_col.tab_name == "") {
+          if (sm_manager_->db_.get_table(query->tables[0])
+                  .is_col(sel_col.col_name)) {
+            sel_col.tab_name = query->tables[0];
+          } else {
+            throw InternalError("ANTI JOIN");
+          }
+        }
+        std::cout << " ANTI: tabName: " << sel_col.tab_name
                   << " colName: " << sel_col.col_name << std::endl;
         query->cols.push_back(sel_col);
       }
