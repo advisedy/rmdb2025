@@ -90,6 +90,8 @@ class LockManager;
 
 class TransactionManager {
  public:
+  SmManager *get_sm_manager() { return sm_manager_; }
+
   explicit TransactionManager(
       LockManager *lock_manager, SmManager *sm_manager,
       ConcurrencyMode concurrency_mode = ConcurrencyMode::TWO_PHASE_LOCKING) {

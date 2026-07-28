@@ -786,7 +786,21 @@ int main(int argc, char **argv) {
     // Open database
     sm_manager->open_db(db_name);
 
-    // recovery database
+    // 刷脏页之前先把log刷出去
+    buffer_pool_manager->set_before_flush_hook(
+        []() { log_manager->flush_log_to_disk(); });
+
+    // 没有db.log就建一个；有的话把global_lsn接上
+    if (disk_manager->get_file_size(LOG_FILE_NAME) < 0) {
+      try {
+        disk_manager->create_file(LOG_FILE_NAME);
+      } catch (...) {
+        // 文件可能已经在了
+      }
+    }
+    log_manager->init_global_lsn_from_disk();
+
+    // 故障恢复
     recovery->analyze();
     recovery->redo();
     recovery->undo();

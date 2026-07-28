@@ -1,2 +1,3 @@
 build/
 src/test/performance_test/table_data/*.csv
+.vscode/

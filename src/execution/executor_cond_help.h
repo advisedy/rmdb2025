@@ -664,8 +664,8 @@ class LogUpdate {
       InsertLogRecord *insert_log = new InsertLogRecord(
           context_->txn_->get_transaction_id(), rec, rid_, tab_name_);
       insert_log->prev_lsn_ = context_->txn_->get_prev_lsn();
-      context_->txn_->set_prev_lsn(
-          context_->log_mgr_->add_log_to_buffer(insert_log));
+      lsn_t lsn = context_->log_mgr_->add_log_to_buffer(insert_log);
+      context_->txn_->set_prev_lsn(lsn);
       delete insert_log;
     }
   }
@@ -680,8 +680,8 @@ class LogUpdate {
       DeleteLogRecord *delete_log = new DeleteLogRecord(
           context_->txn_->get_transaction_id(), record, rid, tab_name_);
       delete_log->prev_lsn_ = context_->txn_->get_prev_lsn();
-      context_->txn_->set_prev_lsn(
-          context_->log_mgr_->add_log_to_buffer(delete_log));
+      lsn_t lsn = context_->log_mgr_->add_log_to_buffer(delete_log);
+      context_->txn_->set_prev_lsn(lsn);
       delete delete_log;
     }
   }
@@ -698,8 +698,8 @@ class LogUpdate {
                               new_record, rid, tab_name_);
 
       update_log->prev_lsn_ = context_->txn_->get_prev_lsn();
-      context_->txn_->set_prev_lsn(
-          context_->log_mgr_->add_log_to_buffer(update_log));
+      lsn_t lsn = context_->log_mgr_->add_log_to_buffer(update_log);
+      context_->txn_->set_prev_lsn(lsn);
       delete update_log;
     }
   }

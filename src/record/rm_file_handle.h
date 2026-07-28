@@ -84,8 +84,22 @@ class RmFileHandle {
   /* 判断指定位置上是否已经存在一条记录，通过Bitmap来判断 */
   bool is_record(const Rid &rid) const {
     RmPageHandle page_handle = fetch_page_handle(rid.page_no);
-    return Bitmap::is_set(page_handle.bitmap,
-                          rid.slot_no);  // page的slot_no位置上是否有record
+    bool exists = Bitmap::is_set(page_handle.bitmap, rid.slot_no);
+    // 记得unpin，不然pin_count会漏
+    buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
+    return exists;
+  }
+
+  BufferPoolManager *get_bpm() { return buffer_pool_manager_; }
+
+  // 更新这个page的page_lsn，恢复的时候能知道页跟到哪条log了
+  void set_page_lsn(int page_no, lsn_t lsn) {
+    RmPageHandle page_handle = fetch_page_handle(page_no);
+    if (page_handle.page->get_page_lsn() < lsn) {
+      page_handle.page->set_page_lsn(lsn);
+      buffer_pool_manager_->mark_dirty(page_handle.page);
+    }
+    buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), true);
   }
 
   std::unique_ptr<RmRecord> get_record(const Rid &rid, Context *context) const;

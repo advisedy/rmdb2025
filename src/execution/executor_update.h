@@ -301,8 +301,12 @@ class UpdateExecutor : public AbstractExecutor {
       // }
 
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
-      fh_->update_record(rid, new_record->data, context_);
+      // 先写log再改页
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
+      fh_->update_record(rid, new_record->data, context_);
+      if (context_ != nullptr && context_->txn_ != nullptr) {
+        fh_->set_page_lsn(rid.page_no, context_->txn_->get_prev_lsn());
+      }
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
       for (auto one : conds_) {

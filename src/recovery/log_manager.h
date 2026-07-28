@@ -265,7 +265,7 @@ class DeleteLogRecord : public LogRecord {
 class UpdateLogRecord : public LogRecord {
  public:
   UpdateLogRecord() {
-    log_type_ = LogType::DELETE;
+    log_type_ = LogType::UPDATE;
     lsn_ = INVALID_LSN;
     log_tot_len_ = LOG_HEADER_SIZE;
     log_tid_ = INVALID_TXN_ID;
@@ -364,21 +364,31 @@ class LogBuffer {
 /* 日志管理器，负责把日志写入日志缓冲区，以及把日志缓冲区中的内容写入磁盘中 */
 class LogManager {
  public:
-  LogManager(DiskManager* disk_manager) { disk_manager_ = disk_manager; }
+  LogManager(DiskManager *disk_manager) {
+    disk_manager_ = disk_manager;
+    persist_lsn_ = INVALID_LSN;
+  }
 
-  lsn_t add_log_to_buffer(LogRecord* log_record);
+  lsn_t add_log_to_buffer(LogRecord *log_record);
   void flush_log_to_disk();
 
-  LogBuffer* get_log_buffer() { return &log_buffer_; }
+  // 打开库的时候扫db.log，把global_lsn_接到最后一条后面
+  void init_global_lsn_from_disk();
+
+  LogBuffer *get_log_buffer() { return &log_buffer_; }
 
   lsn_t get_persist_lsn() { return persist_lsn_; }
+  lsn_t get_global_lsn() { return global_lsn_.load(); }
   void set_global_lsn(lsn_t global_lsn) { global_lsn_.store(global_lsn); }
   void set_persist_lsn(lsn_t persist_lsn) { persist_lsn_ = persist_lsn; }
 
-private:
+ private:
+  // 已经持有latch_的时候用这个
+  void flush_log_to_disk_without_lock();
+
   std::atomic<lsn_t> global_lsn_{0};  // 全局lsn，递增，用于为每条记录分发lsn
   std::mutex latch_;                  // 用于对log_buffer_的互斥访问
   LogBuffer log_buffer_;              // 日志缓冲区
   lsn_t persist_lsn_;  // 记录已经持久化到磁盘中的最后一条日志的日志号
-  DiskManager* disk_manager_;
+  DiskManager *disk_manager_;
 };

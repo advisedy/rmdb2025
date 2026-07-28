@@ -161,8 +161,12 @@ class InsertExecutor : public AbstractExecutor {
     //   }
     // }
 
-    fh_->insert_record(rid_, rec.data);
+    // 先写log再改页，崩了好恢复
     LU::solve_insert(context_, tab_name_, rid_, rec);
+    fh_->insert_record(rid_, rec.data);
+    if (context_ != nullptr && context_->txn_ != nullptr) {
+      fh_->set_page_lsn(rid_.page_no, context_->txn_->get_prev_lsn());
+    }
 
     // context_->tx_manager_->insert_values_.push_back({tab_, rec});
 

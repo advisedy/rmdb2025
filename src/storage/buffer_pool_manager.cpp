@@ -44,7 +44,9 @@ bool BufferPoolManager::find_victim_page(frame_id_t *frame_id) {
 void BufferPoolManager::update_page(Page *page, PageId new_page_id,
                                     frame_id_t new_frame_id) {
   // 1 如果是脏页，写回磁盘，并且把dirty置为false
+  // 写页之前先把log刷了，不然log还在内存里页却落盘了，崩了就对不上
   if (page->is_dirty_) {
+    maybe_flush_log();
     disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
                               PAGE_SIZE);
     page->is_dirty_ = false;
@@ -162,6 +164,8 @@ bool BufferPoolManager::flush_page(PageId page_id) {
   frame_id_t frame_id = it->second;
   Page *page = &pages_[frame_id];
 
+  // 写页之前先刷log
+  maybe_flush_log();
   disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
                             PAGE_SIZE);
   page->is_dirty_ = false;
@@ -223,6 +227,7 @@ bool BufferPoolManager::delete_page(PageId page_id) {
   }
 
   if (page->is_dirty_) {
+    maybe_flush_log();
     disk_manager_->write_page(page->id_.fd, page->id_.page_no, page->data_,
                               PAGE_SIZE);
   }
@@ -244,12 +249,26 @@ bool BufferPoolManager::delete_page(PageId page_id) {
 void BufferPoolManager::flush_all_pages(int fd) {
   std::lock_guard<std::mutex> lock(latch_);
 
+  // 这个fd下有没有脏页，有的话先刷log
+  bool need_flush_log = false;
+  for (auto &entry : page_table_) {
+    Page *page = &pages_[entry.second];
+    if (page->is_dirty_ && page->id_.fd == fd) {
+      need_flush_log = true;
+      break;
+    }
+  }
+  if (need_flush_log) {
+    maybe_flush_log();
+  }
+
   for (auto &entry : page_table_) {
     PageId page_id = entry.first;
     frame_id_t frame_id = entry.second;
     Page *page = &pages_[frame_id];
 
-    if (page->is_dirty_) {
+    // 只刷这个fd的
+    if (page->is_dirty_ && page_id.fd == fd) {
       disk_manager_->write_page(page_id.fd, page_id.page_no, page->data_,
                                 PAGE_SIZE);
       page->is_dirty_ = false;

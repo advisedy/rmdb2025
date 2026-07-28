@@ -105,6 +105,9 @@ class DeleteExecutor : public AbstractExecutor {
       // fh_->delete_record(rid, context_);
 
       LU::solve_delete(context_, tab_name_, rid, *record);
+      if (context_ != nullptr && context_->txn_ != nullptr) {
+        fh_->set_page_lsn(rid.page_no, context_->txn_->get_prev_lsn());
+      }
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
 
       // for (size_t i = 0; i < tab_.indexes.size(); i++) {

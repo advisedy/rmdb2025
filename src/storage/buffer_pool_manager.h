@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <cassert>
+#include <functional>
 #include <list>
 #include <unordered_map>
 #include <vector>
@@ -25,6 +26,14 @@ class BufferPoolManager {
   DiskManager *disk_manager_;
   Replacer *replacer_;  // buffer_pool的置换策略，当前赛题中为LRU置换策略
   std::mutex latch_;    // 用于共享数据结构的并发控制
+  // 刷脏页之前先调一下（外面会挂上flush log）
+  std::function<void()> before_flush_hook_;
+
+  void maybe_flush_log() {
+    if (before_flush_hook_) {
+      before_flush_hook_();
+    }
+  }
 
  public:
   BufferPoolManager(size_t pool_size, DiskManager *disk_manager)
@@ -56,6 +65,11 @@ class BufferPoolManager {
    * @param {Page*} page 脏页
    */
   static void mark_dirty(Page *page) { page->make_dirty(); }
+
+  // 设置刷脏页前的回调，rmdb里会塞log_manager->flush_log_to_disk
+  void set_before_flush_hook(std::function<void()> hook) {
+    before_flush_hook_ = std::move(hook);
+  }
 
  public:
   Page *fetch_page(PageId page_id);
