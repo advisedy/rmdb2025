@@ -35,6 +35,8 @@ See the Mulan PSL v2 for more details. */
 #include "common/context.h"
 #include "defs.h"
 #include "errors.h"
+#include "execution/executor_cond_help.h"
+#include "index/ix_key.h"
 #include "optimizer/optimizer.h"
 #include "optimizer/plan.h"
 #include "optimizer/planner.h"
@@ -228,7 +230,7 @@ class LoadManager {
     int have_read = 0;
 
     Rid rid{1, 0};
-    int index_len = index_.col_tot_len;
+    int index_len = IndexKey::full_len(index_.col_tot_len);
     char *index_key = new char[index_len];
 
     while (std::getline(file_, line_)) {
@@ -247,7 +249,7 @@ class LoadManager {
       if (have_index_) {
         auto *tree = sm_manager->get_index_handle(index_);
         memset(index_key, 0, index_len);
-        SV::set_value(index_key, read_rec + have_read, index_);
+        IndexKey::encode_record(index_key, read_rec + have_read, index_, rid);
         tree->insert_entry(index_key, rid, context_->txn_);
       }
 
@@ -291,8 +293,8 @@ class LoadManager {
     int page_no = 1;
     Rid rid{page_no, 0};
     int have_rec_cnt = 0;
-    char *index_key = new char[index_.col_tot_len];
-    int index_len = index_.col_tot_len;
+    char *index_key = new char[IndexKey::full_len(index_.col_tot_len)];
+    int index_len = IndexKey::full_len(index_.col_tot_len);
     while (std::getline(file_, line_)) {
       while ((!line_.empty()) &&
              (line_.back() == '\r' || line_.back() == '\n')) {
@@ -310,7 +312,8 @@ class LoadManager {
         // std::cout << "加载了索引的数据\n";
         auto *tree = sm_manager->get_index_handle(index_);
         memset(index_key, 0, index_len);
-        SV::set_value(index_key, record_sum.data + have_read, index_);
+        IndexKey::encode_record(index_key, record_sum.data + have_read, index_,
+                                rid);
         tree->insert_entry(index_key, rid, context_->txn_);
       }
       rid.slot_no++;

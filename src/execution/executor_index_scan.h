@@ -15,6 +15,7 @@ Mulan PSL v2 for more details. */
 #include "executor_abstract.h"
 #include "executor_cond_help.h"
 #include "index/ix.h"
+#include "index/ix_key.h"  // IndexKey
 #include "system/sm.h"
 
 class IndexScanExecutor : public AbstractExecutor {
@@ -130,68 +131,50 @@ class IndexScanExecutor : public AbstractExecutor {
       conds2_.push_back(cond);
     }
     assert(!conds2_.empty());
-    int len = index_meta_.col_tot_len;
-    char *key = new char[len];
+    // 物理键 = 业务列 || rid；范围边界在业务前缀上再 pad rid min/max
+    const int user_len = index_meta_.col_tot_len;
+    char *key = new char[IndexKey::full_len(user_len)];
+    auto bound_lo = [&](int pos) {
+      set_min(key, pos);
+      IndexKey::append_rid(key, user_len, IndexKey::rid_min());
+      lower = tree->lower_bound(key);
+    };
+    auto bound_hi = [&](int pos) {
+      set_max(key, pos);
+      IndexKey::append_rid(key, user_len, IndexKey::rid_max());
+      upper = tree->upper_bound(key);
+    };
     // // 全是等号
     if (!flag) {
       int pos = conds2_.size();
-      set_min(key, pos);
-      lower = tree->lower_bound(key);
-      set_max(key, pos);
-      upper = tree->upper_bound(key);
+      bound_lo(pos);
+      bound_hi(pos);
     } else {
       int pos = conds2_.size() - 1;
       switch (conds2_.back().op) {
         case OP_EQ:
           pos += 1;
-          set_min(key, pos);
-          lower = tree->lower_bound(key);
-          set_max(key, pos);
-          upper = tree->upper_bound(key);
+          bound_lo(pos);
+          bound_hi(pos);
           break;
         case OP_GE:
-          set_min(key, pos + 1);
-          lower = tree->lower_bound(key);
-          //   if (pos > 0) {
-          set_max(key, pos);
-          upper = tree->upper_bound(key);
-          //   }
+          bound_lo(pos + 1);
+          bound_hi(pos);
           break;
         case OP_GT:
           set_max(key, pos + 1);
+          IndexKey::append_rid(key, user_len, IndexKey::rid_max());
           lower = tree->lower_bound(key);
-          //   if (pos > 0) {
-          set_max(key, pos);
-          upper = tree->upper_bound(key);
-          //   }
+          bound_hi(pos);
           break;
         case OP_LE:
-          //   set_max(key, pos + 1);
-          //   upper = tree->upper_bound(key);
-          //   if (pos > 0) {
-          //   set_min(key, pos);
-          //   lower = tree->lower_bound(key);
-          //   }
-          //   if (pos - 1 >= 0) {
-          set_min(key, pos);
-          lower = tree->lower_bound(key);
-          //   }
-          set_max(key, pos + 1);
-          upper = tree->upper_bound(key);
+          bound_lo(pos);
+          bound_hi(pos + 1);
           break;
         case OP_LT:
-
-          //   set_min(key, pos + 1);
-          //   upper = tree->lower_bound(key);
-          //   if (pos > 0) {
-          //   set_min(key, pos);
-          //   lower = tree->lower_bound(key);
-          //   }
-          //   if (pos - 1 >= 0) {
-          set_min(key, pos);
-          lower = tree->lower_bound(key);
-          //   }
+          bound_lo(pos);
           set_min(key, pos + 1);
+          IndexKey::append_rid(key, user_len, IndexKey::rid_min());
           upper = tree->upper_bound(key);
           break;
         default:
@@ -201,13 +184,14 @@ class IndexScanExecutor : public AbstractExecutor {
     }
 
     delete[] key;
-    // lower = tree->leaf_begin();
-    // upper = tree->leaf_end();
     scan_ = std::make_unique<IxScan>(tree.get(), lower, upper,
                                      sm_manager_->get_bpm());
+    now_record_ = nullptr;
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
-      if (has_rid_map_[rid_]) {
+      // 注意：不要用 has_rid_map_[rid_] 判断，operator[] 会先插入 key，
+      // 导致后面 find!=end 永远成立、匹配行无法 break。
+      if (has_rid_map_.find(rid_) != has_rid_map_.end()) {
         continue;
       }
       auto record = fh_->get_record(rid_, context_);
@@ -216,37 +200,42 @@ class IndexScanExecutor : public AbstractExecutor {
       }
       now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
                                                            rid_, *record);
-      if (now_record_ == nullptr) continue;
-      if (EC::compareConds(now_record_, cols_, conds_)) {
-        if (has_rid_map_.find(rid_) == has_rid_map_.end()) {
-          has_rid_map_[rid_] = true;
-          break;
-        }
+      if (now_record_ == nullptr) {
+        continue;
       }
+      if (EC::compareConds(now_record_, cols_, conds_)) {
+        has_rid_map_[rid_] = true;
+        break;
+      }
+      now_record_ = nullptr;
     }
   }
 
   void nextTuple() override {
-    // return;
     if (scan_->is_end()) {
       return;
     }
     scan_->next();
+    now_record_ = nullptr;
     for (; !scan_->is_end(); scan_->next()) {
       rid_ = scan_->rid();
+      if (has_rid_map_.find(rid_) != has_rid_map_.end()) {
+        continue;
+      }
       auto record = fh_->get_record(rid_, context_);
       if (record == nullptr) {
         continue;
       }
       now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
                                                            rid_, *record);
-      if (now_record_ == nullptr) continue;
-      if (EC::compareConds(now_record_, cols_, conds_)) {
-        if (has_rid_map_.find(rid_) == has_rid_map_.end()) {
-          has_rid_map_[rid_] = true;
-          break;
-        }
+      if (now_record_ == nullptr) {
+        continue;
       }
+      if (EC::compareConds(now_record_, cols_, conds_)) {
+        has_rid_map_[rid_] = true;
+        break;
+      }
+      now_record_ = nullptr;
     }
   }
 

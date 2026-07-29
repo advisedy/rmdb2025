@@ -11,7 +11,9 @@ See the Mulan PSL v2 for more details. */
 #include "ix_index_handle.h"
 
 #include <memory>
+#include <vector>
 
+#include "ix_key.h"
 #include "ix_scan.h"
 
 /*
@@ -164,11 +166,12 @@ std::pair<int, int> IxNodeHandle::insert(const char *key, const Rid &value) {
   // 2. 如果key重复则不插入
   // 3. 如果key不重复则插入键值对
   // 4. 返回完成插入操作之后的键值对数量
+  //
+  // 物理 key = 业务列 || rid，全键唯一；同一业务 key 不同 rid 的全键不同，可共存。
   auto &&pos = lower_bound(key);
-  // 8.5 如果key重复了，也需要插入，为了支持MVCC
-  //  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
-  //    return {page_hdr->num_key, -1};
-  //  }
+  if (pos < page_hdr->num_key && Compare(key, get_key(pos)) == 0) {
+    return {page_hdr->num_key, -1};
+  }
   insert_pair(pos, key, value);
   return {page_hdr->num_key, pos};
 }
@@ -313,6 +316,31 @@ bool IxIndexHandle::get_value(const char *key, std::vector<Rid> *result,
   buffer_pool_manager_->unpin_page(node_handle->get_page_id(), false);
   delete node_handle;
   return true;
+}
+
+bool IxIndexHandle::get_value_user_key(const char *user_key, int user_len,
+                                       std::vector<Rid> *result,
+                                       Transaction *transaction) {
+  (void)transaction;
+  if (is_empty() || result == nullptr) {
+    return false;
+  }
+  if (IndexKey::full_len(user_len) != file_hdr_->col_tot_len_) {
+    return false;
+  }
+
+  std::vector<char> lo(static_cast<size_t>(file_hdr_->col_tot_len_));
+  std::vector<char> hi(static_cast<size_t>(file_hdr_->col_tot_len_));
+  IndexKey::encode_user_key_lower(lo.data(), user_key, user_len);
+  IndexKey::encode_user_key_upper(hi.data(), user_key, user_len);
+
+  Iid start = lower_bound(lo.data());
+  Iid end = upper_bound(hi.data());
+  IxScan scan(this, start, end, buffer_pool_manager_);
+  for (; !scan.is_end(); scan.next()) {
+    result->push_back(scan.rid());
+  }
+  return !result->empty();
 }
 
 /**
@@ -477,18 +505,13 @@ page_id_t IxIndexHandle::insert_entry(const char *key, const Rid &value,
     return INVALID_PAGE_ID;
   }
 
-  int prev_nums = node->get_size();
   auto [nums, pos] = node->insert(key, value);
-  // std::cout << "here0\n";
-
-  // 8.5
-  //  if (prev_nums == nums) {
-  //    // 插入的ket重复了
-  //    // std::cout << "重复\n";
-  //    buffer_pool_manager_->unpin_page(node->get_page_id(), false);
-  //    delete node;
-  //    return INVALID_PAGE_ID;
-  //  }
+  // 全键重复（同一 user key + 同一 rid 再插）则拒绝
+  if (pos < 0) {
+    buffer_pool_manager_->unpin_page(node->get_page_id(), false);
+    delete node;
+    return INVALID_PAGE_ID;
+  }
 
   if (pos == 0) {
     maintain_parent(node);

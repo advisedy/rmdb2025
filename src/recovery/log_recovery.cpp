@@ -13,6 +13,7 @@ See the Mulan PSL v2 for more details. */
 #include <cstring>
 #include <iostream>
 
+#include "index/ix_key.h"
 #include "record/rm_file_handle.h"
 
 void RecoveryManager::ensure_page_exists(RmFileHandle *fh, int page_no) {
@@ -34,21 +35,16 @@ void RecoveryManager::redo_indexes_insert(const std::string &tab_name,
     if (ih == nullptr) {
       continue;
     }
-    char *key = new char[index.col_tot_len];
-    int offset = 0;
-    for (int i = 0; i < index.col_num; ++i) {
-      memcpy(key + offset, record_data + index.cols[i].offset,
-             index.cols[i].len);
-      offset += index.cols[i].len;
-    }
-    // 重复key的话就不管了，恢复阶段能插就插
+    char *key = new char[IndexKey::full_len(index.col_tot_len)];
+    IndexKey::encode_record(key, record_data, index, rid);
+    // 全键已存在则跳过（幂等恢复）
     ih->insert_entry(key, rid, nullptr);
     delete[] key;
   }
 }
 
 void RecoveryManager::redo_indexes_delete(const std::string &tab_name,
-                                          char *record_data) {
+                                          const Rid &rid, char *record_data) {
   if (!sm_manager_->db_.is_table(tab_name)) {
     return;
   }
@@ -58,13 +54,8 @@ void RecoveryManager::redo_indexes_delete(const std::string &tab_name,
     if (ih == nullptr) {
       continue;
     }
-    char *key = new char[index.col_tot_len];
-    int offset = 0;
-    for (int i = 0; i < index.col_num; ++i) {
-      memcpy(key + offset, record_data + index.cols[i].offset,
-             index.cols[i].len);
-      offset += index.cols[i].len;
-    }
+    char *key = new char[IndexKey::full_len(index.col_tot_len)];
+    IndexKey::encode_record(key, record_data, index, rid);
     ih->delete_entry(key, nullptr);
     delete[] key;
   }
@@ -242,7 +233,8 @@ void RecoveryManager::redo() {
           }
           buffer_pool_manager_->unpin_page(ph.page->get_page_id(), true);
         }
-        redo_indexes_delete(tab_name, delete_log.delete_value_.data);
+        redo_indexes_delete(tab_name, delete_log.rid_,
+                            delete_log.delete_value_.data);
         break;
       }
       case LogType::UPDATE: {
@@ -271,8 +263,9 @@ void RecoveryManager::redo() {
           }
           buffer_pool_manager_->unpin_page(ph.page->get_page_id(), true);
         }
-        // 索引：旧key删掉，新key插进去
-        redo_indexes_delete(tab_name, update_log.old_value_.data);
+        // 索引：旧全键删掉，新全键插进去（恢复只要最新态）
+        redo_indexes_delete(tab_name, update_log.rid_,
+                            update_log.old_value_.data);
         redo_indexes_insert(tab_name, update_log.rid_,
                             update_log.new_value_.data);
         break;
@@ -320,7 +313,8 @@ void RecoveryManager::undo() {
               fh->delete_record(insert_log.rid_, nullptr);
             }
           }
-          redo_indexes_delete(tab_name, insert_log.insert_value_.data);
+          redo_indexes_delete(tab_name, insert_log.rid_,
+                              insert_log.insert_value_.data);
           break;
         }
         case LogType::DELETE: {
@@ -358,7 +352,8 @@ void RecoveryManager::undo() {
                                 nullptr);
             }
           }
-          redo_indexes_delete(tab_name, update_log.new_value_.data);
+          redo_indexes_delete(tab_name, update_log.rid_,
+                              update_log.new_value_.data);
           redo_indexes_insert(tab_name, update_log.rid_,
                               update_log.old_value_.data);
           break;

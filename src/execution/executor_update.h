@@ -9,12 +9,18 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details. */
 
 #pragma once
+#include <cstring>
+#include <vector>
+
 #include "execution_defs.h"
 #include "execution_manager.h"
 #include "executor_abstract.h"
+#include "executor_cond_help.h"
 #include "index/ix.h"
+#include "index/ix_key.h"
 #include "system/sm.h"
 #include "transaction/concurrency/lock_manager.h"
+#include "transaction/transaction_manager.h"
 
 class UpdateExecutor : public AbstractExecutor {
  private:
@@ -169,50 +175,39 @@ class UpdateExecutor : public AbstractExecutor {
       new_record->SetData(record->data);
       apply(new_record.get());
 
-      // 检测key是否已经存在
+      // 业务 UNIQUE（排除本 rid）：新 key 下是否已有其它可见活行
       for (size_t i = 0; i < tab_.indexes.size(); i++) {
         IndexMeta index = tab_.indexes[i];
         auto *tree = sm_manager_->get_index_handle(index);
-        int len = index.col_tot_len;
-        char *key = new char[len];
-        SV::set_value(key, new_record.get(), index);
-        Rid new_rid;
-        // bool res = tree->have_key(key, new_rid, nullptr);
-        bool res = tree->have_key(key, new_rid, context_->txn_);
+        int user_len = index.col_tot_len;
+        char *user_key = new char[user_len];
+        SV::set_value(user_key, new_record.get(), index);
 
-        if (!res) {
-          continue;
+        std::vector<Rid> cands;
+        tree->get_value_user_key(user_key, user_len, &cands, context_->txn_);
+        for (const Rid &cand : cands) {
+          if (cand == rid) {
+            continue;
+          }
+          auto base = fh_->get_record(cand, context_);
+          if (base == nullptr) {
+            continue;
+          }
+          auto ok_rec = context_->tx_manager_->MVCCGetOKRecord(
+              context_, tab_name_, cand, *base);
+          if (ok_rec == nullptr) {
+            continue;
+          }
+          char *vis_key = new char[user_len];
+          SV::set_value(vis_key, ok_rec.get(), index);
+          bool same = (memcmp(user_key, vis_key, user_len) == 0);
+          delete[] vis_key;
+          if (same) {
+            delete[] user_key;
+            throw InternalError("update error");
+          }
         }
-        auto ok_rec = context_->tx_manager_->MVCCGetOKRecord(
-            context_, tab_name_, new_rid, *record);
-        if (ok_rec == nullptr) {
-          continue;
-        }
-        char *key2 = new char[len];
-        SV::set_value(key2, ok_rec->data, index);
-        if ((memcmp(key, key2, index.col_tot_len) == 0) && (new_rid != rid)) {
-          delete[] key;
-          delete[] key2;
-          throw InternalError("update error");
-        }
-
-        // if (tree->have_key(key, new_rid, nullptr)) {
-        // delete[] key;
-        // throw InternalError("insert error");
-        // }
-        // if (tree->have_key(key, new_rid, context_->txn_)) {
-        //   delete[] key;
-        //   throw InternalError("insert error");
-        // }
-        delete[] key;
-        delete[] key2;
-        continue;
-
-        if (res && (new_rid != rid)) {
-          delete[] key;
-          throw InternalError("update error");
-        }
-        delete[] key;
+        delete[] user_key;
       }
       // auto queue =
       //     context_->lock_mgr_->get_lock_queue(context_, tab_name_, rid);
@@ -315,17 +310,21 @@ class UpdateExecutor : public AbstractExecutor {
             context_->txn_->get_transaction_id(), one);
       }
 
+      // 索引：物理键 user||rid。改了索引列则再插一条新全键，旧全键先保留（SI）
       for (auto &index : tab_.indexes) {
         auto *tree = sm_manager_->get_index_handle(index);
-        int len = index.col_tot_len;
-        // char *key = new char[len];
-        char *new_key = new char[len];
-        // SV::set_value(key, record.get(), index);
-        SV::set_value(new_key, new_record.get(), index);
-        // tree->delete_entry(key, nullptr);
-        tree->insert_entry(new_key, rid, context_->txn_);
-        // delete[] key;
-        delete[] new_key;
+        char *old_user = new char[index.col_tot_len];
+        char *new_user = new char[index.col_tot_len];
+        SV::set_value(old_user, record.get(), index);
+        SV::set_value(new_user, new_record.get(), index);
+        if (memcmp(old_user, new_user, index.col_tot_len) != 0) {
+          char *full = new char[IndexKey::full_len(index.col_tot_len)];
+          IndexKey::encode_record(full, *new_record, index, rid);
+          tree->insert_entry(full, rid, context_->txn_);
+          delete[] full;
+        }
+        delete[] old_user;
+        delete[] new_user;
       }
 
       tx_manager->MVCCCreateUndoLog(context_, rid, false, {}, *new_record,

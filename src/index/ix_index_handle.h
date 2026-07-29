@@ -237,8 +237,13 @@ class IxIndexHandle {
                 BufferPoolManager *buffer_pool_manager, int fd);
 
   // for search
+  // full key = user_key || rid；精确匹配一条
   bool get_value(const char *key, std::vector<Rid> *result,
                  Transaction *transaction);
+
+  // 按业务 key 前缀收集所有 Rid（物理键含 rid，同业务 key 可有多条）
+  bool get_value_user_key(const char *user_key, int user_len,
+                          std::vector<Rid> *result, Transaction *transaction);
 
   std::pair<IxNodeHandle *, bool> find_leaf_page(const char *key,
                                                  Operation operation,

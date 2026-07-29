@@ -10,10 +10,12 @@ See the Mulan PSL v2 for more details. */
 
 #include "transaction_manager.h"
 
+#include <cstring>
 #include <linux/limits.h>
 
 #include "concurrency/lock_manager.h"
 #include "execution/executor_cond_help.h"
+#include "index/ix_key.h"
 #include "record/rm_file_handle.h"
 #include "system/sm_manager.h"
 #include "transaction/transaction.h"
@@ -274,8 +276,8 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
           for (auto index : table.indexes) {
             std::string ix_name =
                 sm_manager_->get_ix_manager()->get_index_name(index);
-            char *key = new char[index.col_tot_len];
-            SV::set_value(key, &record, index);
+            char *key = new char[IndexKey::full_len(index.col_tot_len)];
+            IndexKey::encode_record(key, record, index, rid);
             auto &tree = sm_manager_->ihs_[ix_name];
             tree->delete_entry(key, txn);
             delete[] key;
@@ -318,18 +320,23 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
           auto &new_record = write_record->GetNewRecord();
           file_handle->update_record(rid, record.data, context);
 
+          // update 时若改了索引列会多插 new_user||rid；abort 时删掉新全键
           for (auto index : table.indexes) {
             std::string ix_name =
                 sm_manager_->get_ix_manager()->get_index_name(index);
-            // char *key = new char[index.col_tot_len];
-            char *new_key = new char[index.col_tot_len];
-            // SV::set_value(key, &record, index);
-            SV::set_value(new_key, &new_record, index);
-            auto &tree = sm_manager_->ihs_[ix_name];
-            tree->delete_entry(new_key, txn);
-            // tree->insert_entry(key, rid, txn);
-            // delete[] key;
-            delete[] new_key;
+            char *old_user = new char[index.col_tot_len];
+            char *new_user = new char[index.col_tot_len];
+            SV::set_value(old_user, &record, index);
+            SV::set_value(new_user, &new_record, index);
+            if (memcmp(old_user, new_user, index.col_tot_len) != 0) {
+              char *full = new char[IndexKey::full_len(index.col_tot_len)];
+              IndexKey::encode_record(full, new_record, index, rid);
+              auto &tree = sm_manager_->ihs_[ix_name];
+              tree->delete_entry(full, txn);
+              delete[] full;
+            }
+            delete[] old_user;
+            delete[] new_user;
           }
 
           // TODO 生成个update日志

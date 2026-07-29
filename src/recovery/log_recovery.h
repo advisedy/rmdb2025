@@ -40,7 +40,8 @@ class RecoveryManager {
   void ensure_page_exists(RmFileHandle *fh, int page_no);
   void redo_indexes_insert(const std::string &tab_name, const Rid &rid,
                            char *record_data);
-  void redo_indexes_delete(const std::string &tab_name, char *record_data);
+  void redo_indexes_delete(const std::string &tab_name, const Rid &rid,
+                           char *record_data);
   // 恢复完把脏页刷下去
   void flush_all_table_pages();
 

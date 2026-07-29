@@ -81,11 +81,16 @@ class IxManager {
     // Theoretically we have: |page_hdr| + (|attr| + |rid|) * n <= PAGE_SIZE
     // but we reserve one slot for convenient inserting and deleting, i.e.
     // |page_hdr| + (|attr| + |rid|) * (n + 1) <= PAGE_SIZE
+    //
+    // Physical key = user index columns || page_no || slot_no (see ix_key.h).
+    // Leaf still stores Rid as value; rid is also in the key so full keys are
+    // unique while the same business key can map to multiple versions/rids.
     int col_tot_len = 0;
-    int col_num = index_cols.size();
+    int col_num = static_cast<int>(index_cols.size()) + 2;
     for (auto &col : index_cols) {
       col_tot_len += col.len;
     }
+    col_tot_len += static_cast<int>(sizeof(int) * 2);  // rid suffix
     if (col_tot_len > IX_MAX_COL_LEN) {
       throw InvalidColLengthError(col_tot_len);
     }
@@ -101,10 +106,14 @@ class IxManager {
         new IxFileHdr(IX_NO_PAGE, IX_INIT_NUM_PAGES, IX_INIT_ROOT_PAGE, col_num,
                       col_tot_len, btree_order, (btree_order + 1) * col_tot_len,
                       IX_INIT_ROOT_PAGE, IX_INIT_ROOT_PAGE);
-    for (int i = 0; i < col_num; ++i) {
+    for (size_t i = 0; i < index_cols.size(); ++i) {
       fhdr->col_types_.push_back(index_cols[i].type);
       fhdr->col_lens_.push_back(index_cols[i].len);
     }
+    fhdr->col_types_.push_back(TYPE_INT);
+    fhdr->col_lens_.push_back(static_cast<int>(sizeof(int)));
+    fhdr->col_types_.push_back(TYPE_INT);
+    fhdr->col_lens_.push_back(static_cast<int>(sizeof(int)));
     fhdr->update_tot_len();
 
     char *data = new char[fhdr->tot_len_];

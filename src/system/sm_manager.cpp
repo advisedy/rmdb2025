@@ -17,6 +17,7 @@ See the Mulan PSL v2 for more details. */
 
 #include "execution/executor_cond_help.h"
 #include "index/ix.h"
+#include "index/ix_key.h"
 #include "record/rm.h"
 #include "record_printer.h"
 /**
@@ -359,17 +360,16 @@ void SmManager::create_index(const std::string &tab_name,
   index_meta.col_num = cols.size();
   index_meta.col_tot_len = len;
 
-  // B+树
+  // B+树：物理键 = user columns || rid
   auto &filehandle = fhs_[tab_name];
   auto tree = ix_manager_->open_index(tab_name, cols);
 
-  char *key = new char[len];
+  char *key = new char[IndexKey::full_len(len)];
   auto scan = std::make_unique<RmScan>(filehandle.get());
   for (; !scan->is_end(); scan->next()) {
     auto rid = scan->rid();
     auto record = filehandle->get_record(rid, context);
-    SV::set_value(key, record.get(), index_meta);
-    // auto res = tree->insert_entry(key, rid, context->txn_);
+    IndexKey::encode_record(key, *record, index_meta, rid);
     auto res = tree->insert_entry(key, rid, nullptr);
     if (res == INVALID_PAGE_ID) {
       delete[] key;
