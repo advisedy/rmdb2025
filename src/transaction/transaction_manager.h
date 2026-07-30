@@ -150,8 +150,11 @@ class TransactionManager {
    *      找到对应的历史版本（利用version_info_)
    *      然后之前回退，如果时间戳合适的话，就
    */
+  /**
+   * 可见性解析。传入已物化的当前页版本；无版本链时直接归还 ownership（零额外拷贝）。
+   */
   auto MVCCGetOKRecord(Context *context, const std::string &tab_name,
-                       const Rid &rid, RmRecord record)
+                       const Rid &rid, std::unique_ptr<RmRecord> record)
       -> std::unique_ptr<RmRecord>;
 
   auto MVCCGetUndoLink(Context *context, const std::string &tab_name,

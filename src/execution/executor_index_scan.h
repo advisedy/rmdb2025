@@ -201,8 +201,8 @@ class IndexScanExecutor : public AbstractExecutor {
       if (record == nullptr) {
         continue;
       }
-      now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
-                                                           rid_, *record);
+      now_record_ = context_->tx_manager_->MVCCGetOKRecord(
+          context_, tab_name_, rid_, std::move(record));
       if (now_record_ == nullptr) {
         continue;
       }
@@ -229,8 +229,8 @@ class IndexScanExecutor : public AbstractExecutor {
       if (record == nullptr) {
         continue;
       }
-      now_record_ = context_->tx_manager_->MVCCGetOKRecord(context_, tab_name_,
-                                                           rid_, *record);
+      now_record_ = context_->tx_manager_->MVCCGetOKRecord(
+          context_, tab_name_, rid_, std::move(record));
       if (now_record_ == nullptr) {
         continue;
       }

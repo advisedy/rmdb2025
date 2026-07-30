@@ -74,6 +74,17 @@ struct RmRecord {
     has_value = other.has_value;
   };
 
+  RmRecord(RmRecord&& other) noexcept
+      : data(other.data),
+        size(other.size),
+        allocated_(other.allocated_),
+        has_value(other.has_value),
+        has_commit_(other.has_commit_) {
+    other.data = nullptr;
+    other.size = 0;
+    other.allocated_ = false;
+  }
+
   RmRecord& operator=(const RmRecord& other) {
     if (this == &other) {
       return *this;
@@ -94,6 +105,24 @@ struct RmRecord {
     // time_=other.time_;
     // is_deleted_ = other.is_deleted_;
     has_value = other.has_value;
+    return *this;
+  };
+
+  RmRecord& operator=(RmRecord&& other) noexcept {
+    if (this == &other) {
+      return *this;
+    }
+    if (allocated_) {
+      delete[] data;
+    }
+    data = other.data;
+    size = other.size;
+    allocated_ = other.allocated_;
+    has_value = other.has_value;
+    has_commit_ = other.has_commit_;
+    other.data = nullptr;
+    other.size = 0;
+    other.allocated_ = false;
     return *this;
   };
 

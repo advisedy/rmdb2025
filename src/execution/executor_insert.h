@@ -99,7 +99,7 @@ class InsertExecutor : public AbstractExecutor {
           continue;
         }
         auto ok_rec = context_->tx_manager_->MVCCGetOKRecord(
-            context_, tab_name_, cand, *base);
+            context_, tab_name_, cand, std::move(base));
         if (ok_rec == nullptr) {
           continue;
         }

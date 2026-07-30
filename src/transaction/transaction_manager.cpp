@@ -547,64 +547,63 @@ Record* GetInitialRecord(RecordID id) {
  */
 auto TransactionManager::MVCCGetOKRecord(Context *context,
                                          const std::string &tab_name,
-                                         const Rid &rid, RmRecord record)
+                                         const Rid &rid,
+                                         std::unique_ptr<RmRecord> record)
     -> std::unique_ptr<RmRecord> {
-  // return std::make_unique<RmRecord>(record);
+  if (record == nullptr) {
+    return nullptr;
+  }
 
   auto version_link_opt = GetVersionLink(tab_name, rid);
   if (!version_link_opt.has_value()) {
-    return std::make_unique<RmRecord>(record);
+    // 无版本链：当前页记录即可见版本，直接归还，避免 by-value + 再拷贝
+    return record;
   }
   VersionUndoLink version_link = version_link_opt.value();
-  // if (!version_link.in_progress_) {
-  //   return std::make_unique<RmRecord>(record);
-  // }
 
   UndoLink link = version_link.prev_;
 
-  // RmRecord old_rec = record;
+  // 仅在需要沿 undo 链回溯时，才拷贝一份工作区
+  RmRecord working = *record;
+  record.reset();
+
   UndoLog log;
-  // TODO: 这个通过flag判断可能有问题.
-  //  bool flag = false;
-  //  bool flag_abort = false;
+  bool saw_log = false;
   while (link.IsValid()) {
     auto logopt = GetUndoLog(link);
 
     if (!logopt.has_value()) {
-      // std::cout << "LOG_OPT no value\n";
       break;
     }
     log = logopt.value();
+    saw_log = true;
 
-    record = *log.tuple_test_;
+    working = *log.tuple_test_;
     // 就代表着已经回滚过了，那么肯定就是不可见的
     if (log.ts_ == INVALID_TS) {
-      // record = *log.tuple_test_;
       link = log.prev_version_;
       continue;
     }
-    // flag = true;
 
     // 代表这个事务是自己搞的，那么就是可见
     if (link.prev_txn_ == context->txn_->get_transaction_id()) {
       if (log.is_deleted_) {
         return nullptr;
       }
-      if (record.has_value) {
-        return std::make_unique<RmRecord>(record);
+      if (working.has_value) {
+        return std::make_unique<RmRecord>(std::move(working));
       } else {
         return nullptr;
       }
     }
 
     // 如果这个事务的提交时间戳比自己读操作要早，并且合法
-
     if (log.is_commit_ && log.ts_ <= context->txn_->get_read_ts()) {
       if (log.is_deleted_) {
         return nullptr;
       }
-      if (record.has_value) {
-        return std::make_unique<RmRecord>(record);
+      if (working.has_value) {
+        return std::make_unique<RmRecord>(std::move(working));
       } else {
         return nullptr;
       }
@@ -615,6 +614,9 @@ auto TransactionManager::MVCCGetOKRecord(Context *context,
 
   // 走到这里，说明Undolog里面的都不符合，那么就根据第一次的undolog的类型来判断
   // 如果是insert类型，那么说明应该返回空，否则就返回当前有的
+  if (!saw_log) {
+    return nullptr;
+  }
   if (log.is_insert_) {
     return nullptr;
   }
@@ -719,20 +721,22 @@ auto TransactionManager::GetUndoLog(UndoLink link) -> std::optional<UndoLog> {
 
 std::optional<VersionUndoLink> TransactionManager::GetVersionLink(
     const std::string &tab_name, Rid rid) {
-  // TODO:有一个存疑的地方，就是这个sm_manager里并没有解决并发问题，所以似乎有bug?如果失败了的话，就把key从pageId改成一个别的吧。
-
-  std::unique_lock lock(version_info_mutex_);
+  // 读路径用 shared_lock；写版本链（CreateUndoLog/UpdateVersionLink）仍用 unique_lock。
   auto pageid_opt = get_pageId(tab_name, rid);
   assert(pageid_opt.has_value());
   auto pageid = pageid_opt.value();
-  auto it = version_info_.find(pageid);
-  if (it == version_info_.end()) {
-    return std::nullopt;
-  }
-  auto page_version_info = it->second;
-  std::unique_lock page_lock(page_version_info->mutex_);
-  // lock.unlock();
 
+  std::shared_ptr<PageVersionInfo> page_version_info;
+  {
+    std::shared_lock lock(version_info_mutex_);
+    auto it = version_info_.find(pageid);
+    if (it == version_info_.end()) {
+      return std::nullopt;
+    }
+    page_version_info = it->second;
+  }
+
+  std::shared_lock page_lock(page_version_info->mutex_);
   auto it2 = page_version_info->prev_version_.find({tab_name, rid});
   if (it2 == page_version_info->prev_version_.end()) {
     return std::nullopt;
