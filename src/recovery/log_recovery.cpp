@@ -13,7 +13,6 @@ See the Mulan PSL v2 for more details. */
 #include <cstring>
 #include <iostream>
 
-#include "index/ix_key.h"
 #include "record/rm_file_handle.h"
 
 void RecoveryManager::ensure_page_exists(RmFileHandle *fh, int page_no) {
@@ -24,60 +23,12 @@ void RecoveryManager::ensure_page_exists(RmFileHandle *fh, int page_no) {
   }
 }
 
-void RecoveryManager::redo_indexes_insert(const std::string &tab_name,
-                                          const Rid &rid, char *record_data) {
-  if (!sm_manager_->db_.is_table(tab_name)) {
-    return;
-  }
-  auto &tab = sm_manager_->db_.get_table(tab_name);
-  for (auto &index : tab.indexes) {
-    auto *ih = sm_manager_->get_index_handle(index);
-    if (ih == nullptr) {
-      continue;
-    }
-    char *key = new char[IndexKey::full_len(index.col_tot_len)];
-    IndexKey::encode_record(key, record_data, index, rid);
-    // 全键已存在则跳过（幂等恢复）
-    ih->insert_entry(key, rid, nullptr);
-    delete[] key;
-  }
-}
-
-void RecoveryManager::redo_indexes_delete(const std::string &tab_name,
-                                          const Rid &rid, char *record_data) {
-  if (!sm_manager_->db_.is_table(tab_name)) {
-    return;
-  }
-  auto &tab = sm_manager_->db_.get_table(tab_name);
-  for (auto &index : tab.indexes) {
-    auto *ih = sm_manager_->get_index_handle(index);
-    if (ih == nullptr) {
-      continue;
-    }
-    char *key = new char[IndexKey::full_len(index.col_tot_len)];
-    IndexKey::encode_record(key, record_data, index, rid);
-    ih->delete_entry(key, nullptr);
-    delete[] key;
-  }
-}
-
-void RecoveryManager::flush_all_table_pages() {
-  // 表
-  for (auto &[name, fh] : sm_manager_->fhs_) {
-    (void)name;
-    buffer_pool_manager_->flush_all_pages(fh->GetFd());
-    // file_hdr_也写回去，不然num_pages这些会丢
-    disk_manager_->write_page(fh->GetFd(), RM_FILE_HDR_PAGE,
-                              reinterpret_cast<char *>(&fh->file_hdr_),
-                              sizeof(RmFileHdr));
-  }
-  // 索引
-  for (auto &[name, ih] : sm_manager_->ihs_) {
-    (void)name;
-    if (ih != nullptr) {
-      buffer_pool_manager_->flush_all_pages(ih->GetFd());
-    }
-  }
+bool RecoveryManager::page_needs_redo(RmFileHandle *fh, int page_no,
+                                      lsn_t lsn) {
+  auto page_handle = fh->fetch_page_handle(page_no);
+  bool needs_redo = page_handle.page->get_page_lsn() < lsn;
+  buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
+  return needs_redo;
 }
 
 /**
@@ -91,6 +42,7 @@ void RecoveryManager::analyze() {
   redo_list_.clear();
   lsn_offset_.clear();
   lsn_len_.clear();
+  recovery_needed_ = false;
 
   int file_size = disk_manager_->get_file_size(LOG_FILE_NAME);
   if (file_size <= 0) {
@@ -112,6 +64,7 @@ void RecoveryManager::analyze() {
     std::cout << "[recovery] analyze from checkpoint offset=" << file_offset
               << " log_size=" << file_size << "\n";
   }
+  recovery_needed_ = file_offset < file_size;
 
   char *buffer_log = new char[LOG_BUFFER_SIZE];
 
@@ -211,21 +164,12 @@ void RecoveryManager::redo() {
         }
         auto *fh = it->second.get();
         ensure_page_exists(fh, insert_log.rid_.page_no);
-        // 已经有了就别插第二次
-        if (!fh->is_record(insert_log.rid_)) {
-          fh->insert_record(insert_log.rid_, insert_log.insert_value_.data);
-        }
-        // 更新一下page_lsn
-        {
-          auto ph = fh->fetch_page_handle(insert_log.rid_.page_no);
-          if (ph.page->get_page_lsn() < redo_lsn) {
-            ph.page->set_page_lsn(redo_lsn);
-            buffer_pool_manager_->mark_dirty(ph.page);
+        if (page_needs_redo(fh, insert_log.rid_.page_no, redo_lsn)) {
+          if (!fh->is_record(insert_log.rid_)) {
+            fh->insert_record(insert_log.rid_, insert_log.insert_value_.data);
           }
-          buffer_pool_manager_->unpin_page(ph.page->get_page_id(), true);
+          fh->set_page_lsn(insert_log.rid_.page_no, redo_lsn);
         }
-        redo_indexes_insert(tab_name, insert_log.rid_,
-                            insert_log.insert_value_.data);
         break;
       }
       case LogType::DELETE: {
@@ -238,17 +182,13 @@ void RecoveryManager::redo() {
           break;
         }
         auto *fh = it->second.get();
-        if (fh->file_hdr_.num_pages > delete_log.rid_.page_no) {
-          fh->delete_record(delete_log.rid_, nullptr);
-          auto ph = fh->fetch_page_handle(delete_log.rid_.page_no);
-          if (ph.page->get_page_lsn() < redo_lsn) {
-            ph.page->set_page_lsn(redo_lsn);
-            buffer_pool_manager_->mark_dirty(ph.page);
+        if (fh->file_hdr_.num_pages > delete_log.rid_.page_no &&
+            page_needs_redo(fh, delete_log.rid_.page_no, redo_lsn)) {
+          if (fh->is_record(delete_log.rid_)) {
+            fh->delete_record(delete_log.rid_, nullptr);
           }
-          buffer_pool_manager_->unpin_page(ph.page->get_page_id(), true);
+          fh->set_page_lsn(delete_log.rid_.page_no, redo_lsn);
         }
-        redo_indexes_delete(tab_name, delete_log.rid_,
-                            delete_log.delete_value_.data);
         break;
       }
       case LogType::UPDATE: {
@@ -262,26 +202,15 @@ void RecoveryManager::redo() {
         }
         auto *fh = it->second.get();
         ensure_page_exists(fh, update_log.rid_.page_no);
-        // 槽位没有的话，直接当成插入after
-        if (!fh->is_record(update_log.rid_)) {
-          fh->insert_record(update_log.rid_, update_log.new_value_.data);
-        } else {
-          fh->update_record(update_log.rid_, update_log.new_value_.data,
-                            nullptr);
-        }
-        {
-          auto ph = fh->fetch_page_handle(update_log.rid_.page_no);
-          if (ph.page->get_page_lsn() < redo_lsn) {
-            ph.page->set_page_lsn(redo_lsn);
-            buffer_pool_manager_->mark_dirty(ph.page);
+        if (page_needs_redo(fh, update_log.rid_.page_no, redo_lsn)) {
+          if (!fh->is_record(update_log.rid_)) {
+            fh->insert_record(update_log.rid_, update_log.new_value_.data);
+          } else {
+            fh->update_record(update_log.rid_, update_log.new_value_.data,
+                              nullptr);
           }
-          buffer_pool_manager_->unpin_page(ph.page->get_page_id(), true);
+          fh->set_page_lsn(update_log.rid_.page_no, redo_lsn);
         }
-        // 索引：旧全键删掉，新全键插进去（恢复只要最新态）
-        redo_indexes_delete(tab_name, update_log.rid_,
-                            update_log.old_value_.data);
-        redo_indexes_insert(tab_name, update_log.rid_,
-                            update_log.new_value_.data);
         break;
       }
       default:
@@ -327,8 +256,6 @@ void RecoveryManager::undo() {
               fh->delete_record(insert_log.rid_, nullptr);
             }
           }
-          redo_indexes_delete(tab_name, insert_log.rid_,
-                              insert_log.insert_value_.data);
           break;
         }
         case LogType::DELETE: {
@@ -345,8 +272,6 @@ void RecoveryManager::undo() {
               fh->insert_record(delete_log.rid_, delete_log.delete_value_.data);
             }
           }
-          redo_indexes_insert(tab_name, delete_log.rid_,
-                              delete_log.delete_value_.data);
           break;
         }
         case LogType::UPDATE: {
@@ -366,10 +291,6 @@ void RecoveryManager::undo() {
                                 nullptr);
             }
           }
-          redo_indexes_delete(tab_name, update_log.rid_,
-                              update_log.new_value_.data);
-          redo_indexes_insert(tab_name, update_log.rid_,
-                              update_log.old_value_.data);
           break;
         }
         default:
@@ -379,6 +300,12 @@ void RecoveryManager::undo() {
     }
   }
 
-  flush_all_table_pages();
+  if (!redo_list_.empty()) {
+    sm_manager_->rebuild_indexes_from_heap();
+  }
+  if (recovery_needed_) {
+    // heap/index 都稳定后再推进 checkpoint；中途崩溃会在下次重新恢复。
+    sm_manager_->set_check_point(nullptr);
+  }
   std::cout << "[recovery] undo done, pages flushed\n";
 }

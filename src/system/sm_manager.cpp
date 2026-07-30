@@ -160,7 +160,7 @@ void SmManager::set_check_point(Context *context) {
   for (auto &[name, ih] : ihs_) {
     (void)name;
     if (ih != nullptr) {
-      buffer_pool_manager_->flush_all_pages(ih->GetFd());
+      ix_manager_->flush_index(ih.get());
     }
   }
 
@@ -178,6 +178,53 @@ void SmManager::set_check_point(Context *context) {
   disk_manager_->close_file(cp_fd);
   std::cout << "[checkpoint] static checkpoint at log_offset=" << log_size
             << "\n";
+}
+
+void SmManager::rebuild_indexes_from_heap() {
+  std::cout << "[recovery] rebuilding indexes from heap\n";
+
+  for (auto &[table_name, table] : db_.tabs_) {
+    auto fh_it = fhs_.find(table_name);
+    if (fh_it == fhs_.end()) {
+      continue;
+    }
+
+    for (const auto &index : table.indexes) {
+      std::string ix_name = ix_manager_->get_index_name(index);
+      auto old_it = ihs_.find(ix_name);
+      if (old_it != ihs_.end()) {
+        int old_fd = old_it->second->GetFd();
+        // 旧索引可能结构不完整，不能把缓存中的脏页再写回去。
+        buffer_pool_manager_->delete_pages(old_fd);
+        ix_manager_->close_index(old_it->second.get());
+        ihs_.erase(old_it);
+      }
+      if (ix_manager_->exists(table_name, index.cols)) {
+        ix_manager_->destroy_index(ix_name);
+      }
+
+      ix_manager_->create_index(table_name, index.cols);
+      auto tree = ix_manager_->open_index(table_name, index.cols);
+      std::vector<char> key(
+          static_cast<size_t>(IndexKey::full_len(index.col_tot_len)));
+      RmScan scan(fh_it->second.get());
+      for (; !scan.is_end(); scan.next()) {
+        Rid rid = scan.rid();
+        auto record = fh_it->second->get_record(rid, nullptr);
+        IndexKey::encode_record(key.data(), *record, index, rid);
+        if (tree->insert_entry(key.data(), rid, nullptr) == INVALID_PAGE_ID) {
+          throw InternalError("recovery: failed to rebuild index " + ix_name);
+        }
+      }
+
+      // 持久化 root_page_ 等文件头字段，再重新打开供正常执行使用。
+      int rebuilt_fd = tree->GetFd();
+      ix_manager_->close_index(tree.get());
+      buffer_pool_manager_->delete_pages(rebuilt_fd);
+      tree.reset();
+      ihs_[ix_name] = ix_manager_->open_index(table_name, index.cols);
+    }
+  }
 }
 
 /**

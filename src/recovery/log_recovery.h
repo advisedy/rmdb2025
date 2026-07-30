@@ -38,12 +38,7 @@ class RecoveryManager {
  private:
   // page_no要是比当前文件页数还大，就先把页建出来
   void ensure_page_exists(RmFileHandle *fh, int page_no);
-  void redo_indexes_insert(const std::string &tab_name, const Rid &rid,
-                           char *record_data);
-  void redo_indexes_delete(const std::string &tab_name, const Rid &rid,
-                           char *record_data);
-  // 恢复完把脏页刷下去
-  void flush_all_table_pages();
+  bool page_needs_redo(RmFileHandle *fh, int page_no, lsn_t lsn);
 
   DiskManager *disk_manager_;
   BufferPoolManager *buffer_pool_manager_;
@@ -56,4 +51,5 @@ class RecoveryManager {
   // lsn -> 在log文件里的offset / 长度
   std::unordered_map<lsn_t, int> lsn_offset_;
   std::unordered_map<lsn_t, int> lsn_len_;
+  bool recovery_needed_{false};
 };

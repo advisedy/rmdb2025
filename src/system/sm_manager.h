@@ -92,6 +92,9 @@ private:
   /** 静态检查点：刷脏页 + 记录 redo 起始 log offset */
   void set_check_point(Context *context = nullptr);
 
+  /** 恢复完成后从 heap 最终状态重建所有索引。 */
+  void rebuild_indexes_from_heap();
+
   IxIndexHandle* get_index_handle(const std::string& tab_name,
                                   const std::vector<ColMeta>& cols);
 
