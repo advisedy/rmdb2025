@@ -84,8 +84,10 @@ Page *BufferPoolManager::fetch_page(PageId page_id) {
   const auto it = page_table_.find(page_id);
   if (it != page_table_.end()) {
     frame_id_t frame_id = it->second;
-    replacer_->pin(frame_id);
-    pages_[frame_id].pin_count_++;
+    // pin_count_ > 0 时页本就不在 replacer 里，再 pin 只是一次失败哈希查找
+    if (pages_[frame_id].pin_count_++ == 0) {
+      replacer_->pin(frame_id);
+    }
     return &pages_[frame_id];
   }
 

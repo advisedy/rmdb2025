@@ -27,7 +27,9 @@ std::unique_ptr<RmRecord> RmFileHandle::get_record(const Rid& rid,
   RmPageHandle page_handle = fetch_page_handle(rid.page_no);
 
   if (!Bitmap::is_set(page_handle.bitmap, rid.slot_no)) {
-    return std::make_unique<RmRecord>(0, nullptr);
+    // slot 未置位：必须 unpin，否则 pin_count 泄漏
+    buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
+    return nullptr;
   }
 
   char* data = page_handle.get_slot(rid.slot_no);
@@ -37,7 +39,7 @@ std::unique_ptr<RmRecord> RmFileHandle::get_record(const Rid& rid,
       std::make_unique<RmRecord>(page_handle.file_hdr->record_size, data);
 
   buffer_pool_manager_->unpin_page(page_handle.page->get_page_id(), false);
-  return std::move(record_ptr);
+  return record_ptr;
 }
 
 auto RmFileHandle::check() -> int {

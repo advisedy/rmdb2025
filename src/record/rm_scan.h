@@ -14,6 +14,14 @@ See the Mulan PSL v2 for more details. */
 #include "rm_file_handle.h"
 
 class RmFileHandle;
+
+/** 不拥有数据：指向 RmScan 当前 pinned page 上的 slot。 */
+struct RecordView {
+  char *data = nullptr;
+  int size = 0;
+  bool valid() const { return data != nullptr && size > 0; }
+};
+
 class RmScan : public RecScan {
   const RmFileHandle *file_handle_;
   RmPageHandle cur_page_handle_;
@@ -29,4 +37,7 @@ class RmScan : public RecScan {
   bool is_end() const override;
 
   Rid rid() const override;
+
+  /** 当前 slot 的零拷贝视图；仅在 !is_end() 且页仍被 pin 时有效。 */
+  RecordView current() const;
 };

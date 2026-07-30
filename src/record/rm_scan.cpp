@@ -181,3 +181,11 @@ bool RmScan::is_end() const {
  * @brief RmScan内部存放的rid
  */
 Rid RmScan::rid() const { return rid_; }
+
+RecordView RmScan::current() const {
+  if (is_end() || cur_page_handle_.page == nullptr) {
+    return {};
+  }
+  return RecordView{cur_page_handle_.get_slot(rid_.slot_no),
+                    file_handle_->file_hdr_.record_size};
+}

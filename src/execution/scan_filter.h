@@ -78,10 +78,9 @@ class ScanFilter {
 
   bool empty() const { return bound_.empty(); }
 
-  bool match(const RmRecord *record) const {
-    if (record == nullptr) return false;
+  bool match_data(char *base) const {
+    if (base == nullptr) return false;
     if (bound_.empty()) return true;
-    char *base = record->data;
     for (const auto &b : bound_) {
       __builtin_prefetch(base + b.lhs_offset);
       char *lhs = base + b.lhs_offset;
@@ -100,6 +99,11 @@ class ScanFilter {
       if (!op_ok(cmp, b.op)) return false;
     }
     return true;
+  }
+
+  bool match(const RmRecord *record) const {
+    if (record == nullptr) return false;
+    return match_data(record->data);
   }
 
   bool match(const std::unique_ptr<RmRecord> &record) const {

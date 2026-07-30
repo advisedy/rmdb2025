@@ -15,6 +15,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_abstract.h"
 #include "executor_cond_help.h"
 #include "index/ix.h"
+#include "record/rm_scan.h"
 #include "scan_filter.h"
 #include "system/sm.h"
 
@@ -28,7 +29,7 @@ class SeqScanExecutor : public AbstractExecutor {
   std::vector<Condition> fed_conds_;  // 同conds_，两个字段相同
 
   Rid rid_;
-  std::unique_ptr<RecScan> scan_;  // table_iterator
+  std::unique_ptr<RmScan> scan_;  // table_iterator（持具体类型以便 current()）
 
   SmManager *sm_manager_;
 
@@ -36,6 +37,55 @@ class SeqScanExecutor : public AbstractExecutor {
 
   bool has_done{false};
   ScanFilter filter_;
+
+  /** 从 pinned page 的 view 物化一条 owned record */
+  static std::unique_ptr<RmRecord> materialize(RecordView view) {
+    if (!view.valid()) {
+      return nullptr;
+    }
+    return std::make_unique<RmRecord>(view.size, view.data);
+  }
+
+  /**
+   * 在当前 scan 位置尝试产出一行：
+   * 如果无事务，页内 view 过滤，命中再物化
+   * 如果有事务，先查版本链；无链则 view 过滤后物化；有链才物化后走 MVCC 回溯
+   * 返回 true 表示已停在匹配行。
+   */
+  bool try_current_slot() {
+    rid_ = scan_->rid();
+    RecordView view = scan_->current();
+    if (!view.valid()) {
+      return false;
+    }
+
+    if (context_ != nullptr && context_->tx_manager_ != nullptr) {
+      auto version_link =
+          context_->tx_manager_->GetVersionLink(tab_name_, rid_);
+      if (!version_link.has_value()) {
+        // 无版本链：页上数据即可见，过滤后再拷贝
+        if (!filter_.match_data(view.data)) {
+          return false;
+        }
+        now_record_ = materialize(view);
+        return now_record_ != nullptr;
+      }
+      // 有版本链则要必须物化后沿 undo 回溯
+      now_record_ = materialize(view);
+      now_record_ = context_->tx_manager_->MVCCGetOKRecord(
+          context_, tab_name_, rid_, std::move(now_record_));
+      if (now_record_ == nullptr) {
+        return false;
+      }
+      return filter_.match(now_record_);
+    }
+
+    if (!filter_.match_data(view.data)) {
+      return false;
+    }
+    now_record_ = materialize(view);
+    return now_record_ != nullptr;
+  }
 
  public:
   SeqScanExecutor(SmManager *sm_manager, std::string tab_name,
@@ -55,67 +105,18 @@ class SeqScanExecutor : public AbstractExecutor {
 
     has_done = false;
     now_record_ = nullptr;
-    // // S 锁
-    // if (context_ != nullptr) {
-    //   context_->lock_mgr_->lock_shared_on_table(context_->txn_,
-    //   fh_->GetFd());
-    // }
   }
 
   void beginTuple() override {
     has_done = false;
+    now_record_ = nullptr;
     scan_ = std::make_unique<RmScan>(fh_);
     if (scan_->is_end()) {
       has_done = true;
       return;
     }
-    has_done = false;
-    rid_ = scan_->rid();
     for (; !scan_->is_end(); scan_->next()) {
-      //   std::cout << "start3" << std::endl;
-
-      rid_ = scan_->rid();
-
-      // if (context_ && context_->tx_manager_) {
-      //   context_->tx_manager_->get_lock_manager()->lock_shared_on_record(
-      //       context_, tab_name_, rid_);
-      // }
-
-      now_record_ = fh_->get_record(rid_, context_);
-
-      // if (context_ && context_->tx_manager_) {
-      //   context_->tx_manager_->get_lock_manager()->unlock(context_,
-      //   tab_name_,
-      //                                                     rid_);
-      // }
-
-      if (context_ != nullptr && context_->tx_manager_ != nullptr) {
-        if (now_record_ == nullptr) {
-          continue;
-        }
-        auto record2 = context_->tx_manager_->MVCCGetOKRecord(
-            context_, tab_name_, rid_, *now_record_);
-        now_record_ = std::move(record2);
-
-        if (now_record_ == nullptr) {
-          continue;
-        }
-        if (filter_.match(now_record_)) {
-          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
-          // rid_);
-          // std::cout << "MMVC ok record\n";
-          return;
-        }
-        continue;
-      }
-      // auto record2 = context_->tx_manager_->MVCCGetOKRecord(context_,
-      // tab_name_, rid_, *now_record_); if
-      // (!EC::compareConds(now_record_.get(), cols_, conds_)) { continue; }
-      // else { return;
-      // }
-      if (filter_.match(now_record_)) {
-        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
-        // rid_);
+      if (try_current_slot()) {
         return;
       }
     }
@@ -128,50 +129,22 @@ class SeqScanExecutor : public AbstractExecutor {
     }
     if (scan_->is_end()) {
       has_done = true;
-      //   std::cout << "next1" << std::endl;
-
       return;
     }
     scan_->next();
+    now_record_ = nullptr;
 
     for (; !scan_->is_end(); scan_->next()) {
-      rid_ = scan_->rid();
-      now_record_ = fh_->get_record(rid_, context_);
-      if (context_ != nullptr && context_->tx_manager_ != nullptr) {
-        if (now_record_ == nullptr) {
-          continue;
-        }
-        auto record2 = context_->tx_manager_->MVCCGetOKRecord(
-            context_, tab_name_, rid_, *now_record_);
-        now_record_ = std::move(record2);
-        if (now_record_ == nullptr) {
-          continue;
-        }
-        if (filter_.match(now_record_)) {
-          // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
-          // rid_);
-          // std::cout << "MMVC ok record\n";
-          return;
-        }
-        continue;
-      }
-      if (filter_.match(now_record_)) {
-        // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
-        // rid_);
+      if (try_current_slot()) {
         return;
       }
     }
-
-    // std::cout << "next1" << std::endl;
-
-    // std::cout << "endend" << std::endl;
 
     has_done = true;
   }
 
   bool is_end() const override {
-    // return true;
-    return ((scan_->is_end()) || (has_done));
+    return ((scan_ == nullptr) || (scan_->is_end()) || (has_done));
   }
 
   const std::vector<ColMeta> &cols() const override { return cols_; }

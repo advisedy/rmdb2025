@@ -10,6 +10,7 @@ See the Mulan PSL v2 for more details. */
 
 #pragma once
 #include <cstddef>
+#include <vector>
 
 #include "execution_defs.h"
 #include "execution_manager.h"
@@ -18,9 +19,10 @@ See the Mulan PSL v2 for more details. */
 #include "index/ix.h"
 #include "system/sm.h"
 
+
 class NestedLoopJoinExecutor : public AbstractExecutor {
  private:
-  std::unique_ptr<AbstractExecutor> left_;  // 左儿子节点（需要join的表）
+  std::unique_ptr<AbstractExecutor> left_;   // 左儿子节点（需要join的表）
   std::unique_ptr<AbstractExecutor> right_;  // 右儿子节点（需要join的表）
   size_t len_;  // join后获得的每条记录的长度
   size_t l_len, r_len;
@@ -32,6 +34,66 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
   bool isend;
 
   std::unique_ptr<RmRecord> rd1_{nullptr};
+
+  // 物化后的右表
+  std::vector<std::unique_ptr<RmRecord>> right_rows_;
+  size_t right_idx_{0};
+
+  void materialize_right() {
+    right_rows_.clear();
+    right_->beginTuple();
+    for (; !right_->is_end(); right_->nextTuple()) {
+      auto rd = right_->Next();
+      if (rd != nullptr) {
+        right_rows_.push_back(std::move(rd));
+      }
+    }
+    right_idx_ = 0;
+  }
+
+  /** 拼接左右元组；right 来自物化缓存，不转移所有权 */
+  void emit_join(const RmRecord *left_rec, const RmRecord *right_rec) {
+    now_record_ = std::make_unique<RmRecord>(len_);
+    if (l_len && left_rec != nullptr) {
+      memcpy(now_record_->data, left_rec->data, l_len);
+    }
+    if (r_len && right_rec != nullptr) {
+      memcpy(now_record_->data + l_len, right_rec->data, r_len);
+    }
+  }
+
+  /**
+   * 从当前 left 与 right_idx_ 起找下一对匹配。
+   * 返回 true 表示已产出 now_record_。
+   */
+  bool find_next_match() {
+    while (!left_->is_end()) {
+      if (rd1_ == nullptr) {
+        rd1_ = left_->Next();
+        right_idx_ = 0;
+        if (rd1_ == nullptr) {
+          left_->nextTuple();
+          continue;
+        }
+      }
+
+      for (; right_idx_ < right_rows_.size(); ++right_idx_) {
+        const auto &rd2 = right_rows_[right_idx_];
+        if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
+          continue;
+        }
+        emit_join(rd1_.get(), rd2.get());
+        ++right_idx_;  // 下次从下一右元组继续
+        return true;
+      }
+
+      // 当前左元组扫完所有右元组，换下一个左
+      left_->nextTuple();
+      rd1_ = nullptr;
+      right_idx_ = 0;
+    }
+    return false;
+  }
 
  public:
   NestedLoopJoinExecutor(std::unique_ptr<AbstractExecutor> left,
@@ -55,117 +117,33 @@ class NestedLoopJoinExecutor : public AbstractExecutor {
 
   void beginTuple() override {
     isend = false;
-    // std::cout << "nes beginTuple" << std::endl;
-    left_->beginTuple();
-    right_->beginTuple();
-    if (left_->is_end()) {
-      isend = true;
-      // std::cout << "nest begin end left_->is_end" << std::endl;
+    now_record_ = nullptr;
+    rd1_ = nullptr;
+    right_idx_ = 0;
 
+    // 右表只扫一遍
+    materialize_right();
+
+    left_->beginTuple();
+    if (left_->is_end() || right_rows_.empty()) {
+      isend = true;
       return;
     }
-    rd1_ = left_->Next();
 
-    while (!left_->is_end()) {
-      for (; !right_->is_end(); right_->nextTuple()) {
-        auto rd2 = right_->Next();
-        if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
-          continue;
-        }
-        // 我焯now_record最开始的时候是空的啊!!!!!!不能调用ClearData!!!
-        // now_record_->ClearData();
-        now_record_ = std::make_unique<RmRecord>(len_);
-
-        if (l_len) {
-          memcpy(now_record_->data, rd1_->data, l_len);
-        }
-        if (r_len) {
-          memcpy(now_record_->data + l_len, rd2->data, r_len);
-        }
-        // std::cout << "nest begin end" << std::endl;
-        return;
-      }
-
-      left_->nextTuple();
-      if (left_->is_end()) {
-        break;
-      }
-      rd1_ = left_->Next();
-      right_->beginTuple();
+    if (!find_next_match()) {
+      isend = true;
     }
-
-    isend = true;
-    // std::cout << "nest begin end" << std::endl;
-
-    return;
   }
 
   void nextTuple() override {
-    // std::cout << "nes nextTuple" << std::endl;
-
-    if (NestedLoopJoinExecutor::is_end()) {
+    if (is_end()) {
       return;
     }
 
-    if (left_->is_end()) {
+    if (!find_next_match()) {
       isend = true;
-      // std::cout << "nest next end left_->is_end" << std::endl;
-
-      return;
+      now_record_ = nullptr;
     }
-
-    if (!right_->is_end()) {
-      right_->nextTuple();
-    } else {
-      left_->nextTuple();
-      if (left_->is_end()) {
-        isend = true;
-        // std::cout << "nest next end left_->is_end" << std::endl;
-
-        return;
-      }
-      rd1_ = left_->Next();
-      right_->beginTuple();
-    }
-
-    while (!left_->is_end()) {
-      for (; !right_->is_end(); right_->nextTuple()) {
-        auto rd2 = right_->Next();
-
-        if (!EC::compareConds2(rd1_, rd2, cols_, fed_conds_)) {
-          continue;
-        }
-        now_record_ = std::make_unique<RmRecord>(len_);
-        if (l_len != rd1_->size) {
-          // std::cout << "*******error size1" << std::endl;
-        }
-        if (r_len != rd2->size) {
-          // std::cout << "*******error size2" << std::endl;
-        }
-        if (l_len) {
-          memcpy(now_record_->data, rd1_->data, l_len);
-        }
-        if (r_len) {
-          memcpy(now_record_->data + l_len, rd2->data, r_len);
-        }
-
-        // std::cout << "nest next end" << std::endl;
-
-        return;
-      }
-
-      left_->nextTuple();
-      if (left_->is_end()) {
-        break;
-      }
-      rd1_ = left_->Next();
-      right_->beginTuple();
-    }
-
-    isend = true;
-    // std::cout << "nest next end" << std::endl;
-
-    return;
   }
 
   std::unique_ptr<RmRecord> Next() override { return std::move(now_record_); }
