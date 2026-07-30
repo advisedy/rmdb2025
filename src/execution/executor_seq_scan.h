@@ -15,6 +15,7 @@ See the Mulan PSL v2 for more details. */
 #include "executor_abstract.h"
 #include "executor_cond_help.h"
 #include "index/ix.h"
+#include "scan_filter.h"
 #include "system/sm.h"
 
 class SeqScanExecutor : public AbstractExecutor {
@@ -34,6 +35,7 @@ class SeqScanExecutor : public AbstractExecutor {
   std::unique_ptr<RmRecord> now_record_;
 
   bool has_done{false};
+  ScanFilter filter_;
 
  public:
   SeqScanExecutor(SmManager *sm_manager, std::string tab_name,
@@ -49,6 +51,7 @@ class SeqScanExecutor : public AbstractExecutor {
     context_ = context;
 
     fed_conds_ = conds_;
+    filter_ = ScanFilter(conds_, cols_);
 
     has_done = false;
     now_record_ = nullptr;
@@ -97,7 +100,7 @@ class SeqScanExecutor : public AbstractExecutor {
         if (now_record_ == nullptr) {
           continue;
         }
-        if (EC::compareConds(now_record_, cols_, conds_)) {
+        if (filter_.match(now_record_)) {
           // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
           // rid_);
           // std::cout << "MMVC ok record\n";
@@ -110,7 +113,7 @@ class SeqScanExecutor : public AbstractExecutor {
       // (!EC::compareConds(now_record_.get(), cols_, conds_)) { continue; }
       // else { return;
       // }
-      if (EC::compareConds(now_record_, cols_, conds_)) {
+      if (filter_.match(now_record_)) {
         // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
         // rid_);
         return;
@@ -144,7 +147,7 @@ class SeqScanExecutor : public AbstractExecutor {
         if (now_record_ == nullptr) {
           continue;
         }
-        if (EC::compareConds(now_record_, cols_, conds_)) {
+        if (filter_.match(now_record_)) {
           // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
           // rid_);
           // std::cout << "MMVC ok record\n";
@@ -152,7 +155,7 @@ class SeqScanExecutor : public AbstractExecutor {
         }
         continue;
       }
-      if (EC::compareConds(now_record_, cols_, conds_)) {
+      if (filter_.match(now_record_)) {
         // context_->lock_mgr_->lock_shared_on_record(context_, tab_name_,
         // rid_);
         return;

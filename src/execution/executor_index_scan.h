@@ -16,6 +16,7 @@ Mulan PSL v2 for more details. */
 #include "executor_cond_help.h"
 #include "index/ix.h"
 #include "index/ix_key.h"  // IndexKey
+#include "scan_filter.h"
 #include "system/sm.h"
 
 class IndexScanExecutor : public AbstractExecutor {
@@ -41,6 +42,7 @@ class IndexScanExecutor : public AbstractExecutor {
   std::unique_ptr<RmRecord> now_record_{nullptr};
 
   std::unordered_map<Rid, bool, RidHash> has_rid_map_;
+  ScanFilter filter_;
 
  public:
   IndexScanExecutor(SmManager *sm_manager, std::string tab_name,
@@ -58,6 +60,7 @@ class IndexScanExecutor : public AbstractExecutor {
     fh_ = sm_manager_->fhs_.at(tab_name_).get();
     cols_ = tab_.cols;
     len_ = cols_.back().offset + cols_.back().len;
+    filter_ = ScanFilter(conds_, cols_);
     std::map<CompOp, CompOp> swap_op = {
         {OP_EQ, OP_EQ}, {OP_NE, OP_NE}, {OP_LT, OP_GT},
         {OP_GT, OP_LT}, {OP_LE, OP_GE}, {OP_GE, OP_LE},
@@ -203,7 +206,7 @@ class IndexScanExecutor : public AbstractExecutor {
       if (now_record_ == nullptr) {
         continue;
       }
-      if (EC::compareConds(now_record_, cols_, conds_)) {
+      if (filter_.match(now_record_)) {
         has_rid_map_[rid_] = true;
         break;
       }
@@ -231,7 +234,7 @@ class IndexScanExecutor : public AbstractExecutor {
       if (now_record_ == nullptr) {
         continue;
       }
-      if (EC::compareConds(now_record_, cols_, conds_)) {
+      if (filter_.match(now_record_)) {
         has_rid_map_[rid_] = true;
         break;
       }
