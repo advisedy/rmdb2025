@@ -28,6 +28,7 @@ See the Mulan PSL v2 for more details. */
 #include <sstream>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "analyze/analyze.h"
@@ -38,6 +39,7 @@ See the Mulan PSL v2 for more details. */
 #include "execution/executor_cond_help.h"
 #include "index/ix_key.h"
 #include "optimizer/optimizer.h"
+#include "optimizer/plan_cache.h"
 #include "optimizer/plan.h"
 #include "optimizer/planner.h"
 #include "portal.h"
@@ -81,6 +83,7 @@ auto recovery = std::make_unique<RecoveryManager>(
     disk_manager.get(), buffer_pool_manager.get(), sm_manager.get());
 auto portal = std::make_unique<Portal>(sm_manager.get());
 auto analyze = std::make_unique<Analyze>(sm_manager.get());
+auto plan_cache = std::make_unique<SqlPlanCache>();
 pthread_mutex_t *buffer_mutex;
 pthread_mutex_t *sockfd_mutex;
 
@@ -101,6 +104,28 @@ void SetTransaction(txn_id_t *txn_id, Context *context) {
     context->txn_ = txn_manager->begin(nullptr, context->log_mgr_);
     *txn_id = context->txn_->get_transaction_id();
     context->txn_->set_txn_mode(false);
+  }
+}
+
+std::pair<bool, std::shared_ptr<Query>> ParseAndAnalyzeSql(
+    const std::string &sql) {
+  pthread_mutex_lock(buffer_mutex);
+  YY_BUFFER_STATE buf = yy_scan_string(sql.c_str());
+  try {
+    std::shared_ptr<Query> query;
+    bool parse_ok = (yyparse() == 0);
+    if (parse_ok && ast::parse_tree != nullptr) {
+      query = analyze->do_analyze(ast::parse_tree);
+    }
+    ast::parse_tree.reset();
+    yy_delete_buffer(buf);
+    pthread_mutex_unlock(buffer_mutex);
+    return {parse_ok, query};
+  } catch (...) {
+    ast::parse_tree.reset();
+    yy_delete_buffer(buf);
+    pthread_mutex_unlock(buffer_mutex);
+    throw;
   }
 }
 
@@ -518,6 +543,7 @@ void *client_handler(void *sock_fd) {
         for (auto &[_, ih] : sm_manager->ihs_) {
           buffer_pool_manager->flush_all_pages(ih->GetFd());
         }
+        plan_cache->Clear();
       } catch (RMDBError &e) {
         std::cerr << e.what() << std::endl;
         memcpy(data_send, e.what(), e.get_msg_len());
@@ -532,75 +558,72 @@ void *client_handler(void *sock_fd) {
       continue;
     }
 
-    // 用于判断是否已经调用了yy_delete_buffer来删除buf
-    bool finish_analyze = false;
-    pthread_mutex_lock(buffer_mutex);
-    YY_BUFFER_STATE buf = yy_scan_string(data_recv);
-    if (yyparse() == 0) {
-      if (ast::parse_tree != nullptr) {
-        try {
-          // analyze and rewrite
-          std::shared_ptr<Query> query = analyze->do_analyze(ast::parse_tree);
-          yy_delete_buffer(buf);
-          finish_analyze = true;
-          pthread_mutex_unlock(buffer_mutex);
+    std::string sql(data_recv);
+    try {
+      std::shared_ptr<Plan> plan;
+      auto cached_plan = plan_cache->Get(sql);
+      if (cached_plan.has_value()) {
+        plan = cached_plan.value();
+      } else {
+        auto [parse_ok, query] = ParseAndAnalyzeSql(sql);
+        if (parse_ok && query != nullptr) {
           // 优化器
-          std::shared_ptr<Plan> plan = optimizer->plan_query(query, context);
-          // portal
-          std::shared_ptr<PortalStmt> portalStmt = portal->start(plan, context);
-          portal->run(portalStmt, ql_manager.get(), &txn_id, context);
-          portal->drop();
-        } catch (TransactionAbortException &e) {
-          // 事务需要回滚，需要把abort信息返回给客户端并写入output.txt文件中
-          std::string str = "abort\n";
-          memcpy(data_send, str.c_str(), str.length());
-          data_send[str.length()] = '\0';
-          offset = str.length();
-
-          // 回滚事务
-          txn_manager->abort(context->txn_, log_manager.get());
-          std::cout << e.GetInfo() << std::endl;
-
-          if (context->is_output) {
-            std::fstream outfile;
-            outfile.open("output.txt", std::ios::out | std::ios::app);
-            outfile << str;
-            outfile.close();
-          }
-        } catch (RMDBError &e) {
-          // 遇到异常，需要打印failure到output.txt文件中，并发异常信息返回给客户端
-          std::cerr << e.what() << std::endl;
-
-          memcpy(data_send, e.what(), e.get_msg_len());
-          data_send[e.get_msg_len()] = '\n';
-          data_send[e.get_msg_len() + 1] = '\0';
-          offset = e.get_msg_len() + 1;
-
-          if (context->is_output) {
-            // 将报错信息写入output.txt
-            std::fstream outfile;
-            outfile.open("output.txt", std::ios::out | std::ios::app);
-            outfile << "failure\n";
-            outfile.close();
-          }
+          plan = optimizer->plan_query(query, context);
+          plan_cache->Put(sql, plan);
+        } else if (!parse_ok && context->is_output) {
+          std::fstream outfile;
+          outfile.open("output.txt", std::ios::out | std::ios::app);
+          outfile << "failure\n";
+          outfile.close();
         }
       }
-    } else {
+
+      if (plan != nullptr) {
+        bool invalidates_cache = SqlPlanCache::InvalidatesCache(plan);
+        if (invalidates_cache) {
+          plan_cache->Clear();
+        }
+        // portal
+        std::shared_ptr<PortalStmt> portalStmt = portal->start(plan, context);
+        portal->run(portalStmt, ql_manager.get(), &txn_id, context);
+        portal->drop();
+        if (invalidates_cache) {
+          plan_cache->Clear();
+        }
+      }
+    } catch (TransactionAbortException &e) {
+      // 事务需要回滚，需要把abort信息返回给客户端并写入output.txt文件中
+      std::string str = "abort\n";
+      memcpy(data_send, str.c_str(), str.length());
+      data_send[str.length()] = '\0';
+      offset = str.length();
+
+      // 回滚事务
+      txn_manager->abort(context->txn_, log_manager.get());
+      std::cout << e.GetInfo() << std::endl;
+
       if (context->is_output) {
+        std::fstream outfile;
+        outfile.open("output.txt", std::ios::out | std::ios::app);
+        outfile << str;
+        outfile.close();
+      }
+    } catch (RMDBError &e) {
+      // 遇到异常，需要打印failure到output.txt文件中，并发异常信息返回给客户端
+      std::cerr << e.what() << std::endl;
+
+      memcpy(data_send, e.what(), e.get_msg_len());
+      data_send[e.get_msg_len()] = '\n';
+      data_send[e.get_msg_len() + 1] = '\0';
+      offset = e.get_msg_len() + 1;
+
+      if (context->is_output) {
+        // 将报错信息写入output.txt
         std::fstream outfile;
         outfile.open("output.txt", std::ios::out | std::ios::app);
         outfile << "failure\n";
         outfile.close();
       }
-    }
-    if (finish_analyze == false) {
-      // std::fstream outfile;
-      // outfile.open("output.txt", std::ios::out | std::ios::app);
-      // outfile << "failure\n";
-      // outfile.close();
-
-      yy_delete_buffer(buf);
-      pthread_mutex_unlock(buffer_mutex);
     }
     // future TODO: 格式化 sql_handler.result, 传给客户端
     // send result with fixed format, use protobuf in the future

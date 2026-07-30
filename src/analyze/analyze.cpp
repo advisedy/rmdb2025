@@ -17,6 +17,7 @@ See the Mulan PSL v2 for more details. */
  */
 std::shared_ptr<Query> Analyze::do_analyze(
     std::shared_ptr<ast::TreeNode> parse) {
+  next_param_idx_ = 0;
   std::shared_ptr<Query> query = std::make_shared<Query>();
   if (auto x = std::dynamic_pointer_cast<ast::SelectStmt>(parse)) {
     // 处理表名
@@ -499,6 +500,7 @@ void Analyze::check_clause(const std::vector<std::string> &tab_names,
 }
 Value Analyze::convert_sv_value(const std::shared_ptr<ast::Value> &sv_val) {
   Value val;
+  val.param_idx = next_param_idx_++;
 
   if (auto float_lit = std::dynamic_pointer_cast<ast::FloatLit>(sv_val)) {
     val.set_float(float_lit->val);

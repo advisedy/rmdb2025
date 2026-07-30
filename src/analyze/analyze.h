@@ -53,6 +53,7 @@ class Query {
 class Analyze {
  private:
   SmManager *sm_manager_;
+  int next_param_idx_ = 0;
 
  public:
   Analyze(SmManager *sm_manager) : sm_manager_(sm_manager) {}

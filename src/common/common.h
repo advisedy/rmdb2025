@@ -40,6 +40,7 @@ struct Value {
   std::string str_val;  // string value
   int cnt = 1;
   std::shared_ptr<RmRecord> raw;  // raw record buffer
+  int param_idx = -1;             // SQL literal position for plan cache binding
 
   void set_int(int int_val_) {
     type = TYPE_INT;
