@@ -98,7 +98,21 @@ void RecoveryManager::analyze() {
     return;
   }
 
+  // 静态检查点：从上次 checkpoint 记录的 log 文件 offset 开始扫
   int file_offset = 0;
+  if (disk_manager_->is_file(CHECK_POINT_NAME)) {
+    int cp_fd = disk_manager_->open_file(CHECK_POINT_NAME);
+    int last_cp = 0;
+    disk_manager_->read_last_check_point(cp_fd,
+                                         reinterpret_cast<char *>(&last_cp));
+    disk_manager_->close_file(cp_fd);
+    if (last_cp > 0 && last_cp <= file_size) {
+      file_offset = last_cp;
+    }
+    std::cout << "[recovery] analyze from checkpoint offset=" << file_offset
+              << " log_size=" << file_size << "\n";
+  }
+
   char *buffer_log = new char[LOG_BUFFER_SIZE];
 
   while (file_offset < file_size) {

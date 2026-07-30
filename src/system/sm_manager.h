@@ -89,6 +89,9 @@ private:
   void drop_index(const std::string& tab_name,
                   const std::vector<ColMeta>& col_names, Context* context);
 
+  /** 静态检查点：刷脏页 + 记录 redo 起始 log offset */
+  void set_check_point(Context *context = nullptr);
+
   IxIndexHandle* get_index_handle(const std::string& tab_name,
                                   const std::vector<ColMeta>& cols);
 

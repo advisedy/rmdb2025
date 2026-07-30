@@ -121,6 +121,10 @@ void QlManager::run_cmd_utility(std::shared_ptr<Plan> plan, txn_id_t *txn_id,
         txn_mgr_->abort(context->txn_, context->log_mgr_);
         break;
       }
+      case T_CreateStaticCheckpoint: {
+        sm_manager_->set_check_point(context);
+        break;
+      }
       default:
         throw InternalError("Unexpected field type");
         break;

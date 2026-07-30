@@ -69,6 +69,10 @@ class DiskManager {
 
     void write_log(char *log_data, int size);
 
+    /* 静态检查点：文件末尾 4 字节为 redo 起始 log 文件 offset */
+    int read_last_check_point(int fd, char *last_offset);
+    void write_check_point(int fd, char *last_offset, int size);
+
     void SetLogFd(int log_fd) { log_fd_ = log_fd; }
 
     int GetLogFd() { return log_fd_; }

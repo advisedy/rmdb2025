@@ -63,6 +63,16 @@ void SmManager::create_db(const std::string &db_name) {
   // 创建日志文件
   disk_manager_->create_file(LOG_FILE_NAME);
 
+  // 静态检查点文件，初始 redo 起点为 0
+  disk_manager_->create_file(CHECK_POINT_NAME);
+  {
+    int cp_fd = disk_manager_->open_file(CHECK_POINT_NAME);
+    int zero = 0;
+    disk_manager_->write_check_point(cp_fd, reinterpret_cast<char *>(&zero),
+                                     sizeof(int));
+    disk_manager_->close_file(cp_fd);
+  }
+
   // 回到根目录
   if (chdir("..") < 0) {
     throw UnixError();
@@ -119,6 +129,55 @@ void SmManager::open_db(const std::string &db_name) {
       ihs_[ix_name] = ix_manager_->open_index(index.tab_name, index.cols);
     }
   }
+
+  // 旧库可能没有检查点文件
+  if (!disk_manager_->is_file(CHECK_POINT_NAME)) {
+    disk_manager_->create_file(CHECK_POINT_NAME);
+    int cp_fd = disk_manager_->open_file(CHECK_POINT_NAME);
+    int zero = 0;
+    disk_manager_->write_check_point(cp_fd, reinterpret_cast<char *>(&zero),
+                                     sizeof(int));
+    disk_manager_->close_file(cp_fd);
+  }
+}
+
+void SmManager::set_check_point(Context *context) {
+  // 1) log 先落盘，保证 offset 对应的 log 完整
+  if (context != nullptr && context->log_mgr_ != nullptr) {
+    context->log_mgr_->flush_log_to_disk();
+  }
+
+  // 2) 刷所有表页 / 索引页（静态检查点：此后这些页内容已在磁盘）
+  for (auto &[name, fh] : fhs_) {
+    (void)name;
+    if (fh != nullptr) {
+      buffer_pool_manager_->flush_all_pages(fh->GetFd());
+      disk_manager_->write_page(fh->GetFd(), RM_FILE_HDR_PAGE,
+                                reinterpret_cast<char *>(&fh->file_hdr_),
+                                sizeof(RmFileHdr));
+    }
+  }
+  for (auto &[name, ih] : ihs_) {
+    (void)name;
+    if (ih != nullptr) {
+      buffer_pool_manager_->flush_all_pages(ih->GetFd());
+    }
+  }
+
+  // 3) 记录当前 log 文件长度作为 redo 起点
+  int log_size = disk_manager_->get_file_size(LOG_FILE_NAME);
+  if (log_size < 0) {
+    log_size = 0;
+  }
+  if (!disk_manager_->is_file(CHECK_POINT_NAME)) {
+    disk_manager_->create_file(CHECK_POINT_NAME);
+  }
+  int cp_fd = disk_manager_->open_file(CHECK_POINT_NAME);
+  disk_manager_->write_check_point(cp_fd, reinterpret_cast<char *>(&log_size),
+                                   sizeof(int));
+  disk_manager_->close_file(cp_fd);
+  std::cout << "[checkpoint] static checkpoint at log_offset=" << log_size
+            << "\n";
 }
 
 /**

@@ -66,6 +66,10 @@ class Optimizer {
                    std::dynamic_pointer_cast<ast::ShowIndex>(query->parse)) {
       // 新添加的show index的内容
       return std::make_shared<OtherPlan>(T_ShowIndex, x->tab_name);
+    } else if (auto x = std::dynamic_pointer_cast<ast::CreateStaticCheckpoint>(
+                   query->parse)) {
+      return std::make_shared<OtherPlan>(T_CreateStaticCheckpoint,
+                                         std::string());
     } else {
       return planner_->do_planner(query, context);
     }

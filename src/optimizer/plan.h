@@ -29,6 +29,7 @@ typedef enum PlanTag {
   T_ShowIndex,  // 添加了一个show index
   T_CreateIndex,
   T_DropIndex,
+  T_CreateStaticCheckpoint,
   T_SetKnob,
   T_Insert,
   T_Update,

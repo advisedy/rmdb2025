@@ -313,3 +313,23 @@ void DiskManager::write_log(char *log_data, int size) {
     throw UnixError();
   }
 }
+
+int DiskManager::read_last_check_point(int fd, char *last_offset) {
+  int file_size = get_file_size(CHECK_POINT_NAME);
+  if (file_size < 4) {
+    *reinterpret_cast<int *>(last_offset) = 0;
+    return -1;
+  }
+  lseek(fd, file_size - 4, SEEK_SET);
+  ssize_t bytes_read = read(fd, last_offset, 4);
+  assert(bytes_read == 4);
+  return static_cast<int>(bytes_read);
+}
+
+void DiskManager::write_check_point(int fd, char *last_offset, int size) {
+  lseek(fd, 0, SEEK_END);
+  ssize_t bytes_write = write(fd, last_offset, size);
+  if (bytes_write != size) {
+    throw UnixError();
+  }
+}

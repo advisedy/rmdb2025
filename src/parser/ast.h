@@ -81,6 +81,8 @@ struct CreateTable : public TreeNode {
       : tab_name(std::move(tab_name_)), fields(std::move(fields_)) {}
 };
 
+struct CreateStaticCheckpoint : public TreeNode {};
+
 struct DropTable : public TreeNode {
   std::string tab_name;
 
