@@ -35,8 +35,8 @@
    especially those whose name start with YY_ or yy_.  They are
    private implementation details that can be changed or removed.  */
 
-#ifndef YY_YY_HOME_ADVISE_TMP_DBDB2025_DBDB2025_SRC_PARSER_YACC_TAB_H_INCLUDED
-# define YY_YY_HOME_ADVISE_TMP_DBDB2025_DBDB2025_SRC_PARSER_YACC_TAB_H_INCLUDED
+#ifndef YY_YY_YACC_TAB_HPP_INCLUDED
+# define YY_YY_YACC_TAB_HPP_INCLUDED
 /* Debug traces.  */
 #ifndef YYDEBUG
 # define YYDEBUG 0
@@ -100,17 +100,18 @@ extern int yydebug;
     HAVING = 301,                  /* HAVING  */
     LIMIT = 302,                   /* LIMIT  */
     DATETIME = 303,                /* DATETIME  */
-    LEQ = 304,                     /* LEQ  */
-    NEQ = 305,                     /* NEQ  */
-    GEQ = 306,                     /* GEQ  */
-    T_EOF = 307,                   /* T_EOF  */
-    PLUS = 308,                    /* PLUS  */
-    MINUS = 309,                   /* MINUS  */
-    IDENTIFIER = 310,              /* IDENTIFIER  */
-    VALUE_STRING = 311,            /* VALUE_STRING  */
-    VALUE_INT = 312,               /* VALUE_INT  */
-    VALUE_FLOAT = 313,             /* VALUE_FLOAT  */
-    VALUE_BOOL = 314               /* VALUE_BOOL  */
+    STATIC_CHECKPOINT = 304,       /* STATIC_CHECKPOINT  */
+    LEQ = 305,                     /* LEQ  */
+    NEQ = 306,                     /* NEQ  */
+    GEQ = 307,                     /* GEQ  */
+    T_EOF = 308,                   /* T_EOF  */
+    PLUS = 309,                    /* PLUS  */
+    MINUS = 310,                   /* MINUS  */
+    IDENTIFIER = 311,              /* IDENTIFIER  */
+    VALUE_STRING = 312,            /* VALUE_STRING  */
+    VALUE_INT = 313,               /* VALUE_INT  */
+    VALUE_FLOAT = 314,             /* VALUE_FLOAT  */
+    VALUE_BOOL = 315               /* VALUE_BOOL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -137,4 +138,4 @@ struct YYLTYPE
 int yyparse (void);
 
 
-#endif /* !YY_YY_HOME_ADVISE_TMP_DBDB2025_DBDB2025_SRC_PARSER_YACC_TAB_H_INCLUDED  */
+#endif /* !YY_YY_YACC_TAB_HPP_INCLUDED  */

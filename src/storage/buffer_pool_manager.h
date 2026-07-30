@@ -12,6 +12,7 @@
 #include "disk_manager.h"
 #include "errors.h"
 #include "page.h"
+#include "replacer/clock_replacer.h"
 #include "replacer/lru_replacer.h"
 #include "replacer/replacer.h"
 
@@ -40,12 +41,12 @@ class BufferPoolManager {
       : pool_size_(pool_size), disk_manager_(disk_manager) {
     // 为buffer pool分配一块连续的内存空间
     pages_ = new Page[pool_size_];
-    // 可以被Replacer改变
-    if (REPLACER_TYPE.compare("LRU"))
+    // string::compare 返回 0 表示相等；原先写反了永远不会选 CLOCK
+    if (REPLACER_TYPE == "CLOCK") {
+      replacer_ = new ClockReplacer(pool_size_);
+    } else if (REPLACER_TYPE == "LRU") {
       replacer_ = new LRUReplacer(pool_size_);
-    else if (REPLACER_TYPE.compare("CLOCK"))
-      replacer_ = new LRUReplacer(pool_size_);
-    else {
+    } else {
       replacer_ = new LRUReplacer(pool_size_);
     }
     // 初始化时，所有的page都在free_list_中

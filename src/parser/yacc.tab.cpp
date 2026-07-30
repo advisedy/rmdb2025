@@ -67,7 +67,7 @@
 
 
 /* First part of user prologue.  */
-#line 1 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 1 "yacc.y"
 
 #include "ast.h"
 #include "yacc.tab.h"
@@ -82,7 +82,7 @@ void yyerror(YYLTYPE *locp, const char* s) {
 
 using namespace ast;
 
-#line 86 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 86 "yacc.tab.cpp"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -105,7 +105,7 @@ using namespace ast;
 #  endif
 # endif
 
-#include "yacc.tab.h"
+#include "yacc.tab.hpp"
 /* Symbol kind.  */
 enum yysymbol_kind_t
 {
@@ -159,66 +159,67 @@ enum yysymbol_kind_t
   YYSYMBOL_HAVING = 46,                    /* HAVING  */
   YYSYMBOL_LIMIT = 47,                     /* LIMIT  */
   YYSYMBOL_DATETIME = 48,                  /* DATETIME  */
-  YYSYMBOL_LEQ = 49,                       /* LEQ  */
-  YYSYMBOL_NEQ = 50,                       /* NEQ  */
-  YYSYMBOL_GEQ = 51,                       /* GEQ  */
-  YYSYMBOL_T_EOF = 52,                     /* T_EOF  */
-  YYSYMBOL_PLUS = 53,                      /* PLUS  */
-  YYSYMBOL_54_ = 54,                       /* '+'  */
-  YYSYMBOL_MINUS = 55,                     /* MINUS  */
-  YYSYMBOL_56_ = 56,                       /* '-'  */
-  YYSYMBOL_IDENTIFIER = 57,                /* IDENTIFIER  */
-  YYSYMBOL_VALUE_STRING = 58,              /* VALUE_STRING  */
-  YYSYMBOL_VALUE_INT = 59,                 /* VALUE_INT  */
-  YYSYMBOL_VALUE_FLOAT = 60,               /* VALUE_FLOAT  */
-  YYSYMBOL_VALUE_BOOL = 61,                /* VALUE_BOOL  */
-  YYSYMBOL_62_ = 62,                       /* ';'  */
-  YYSYMBOL_63_ = 63,                       /* '='  */
-  YYSYMBOL_64_ = 64,                       /* '('  */
-  YYSYMBOL_65_ = 65,                       /* ')'  */
-  YYSYMBOL_66_ = 66,                       /* ','  */
-  YYSYMBOL_67_ = 67,                       /* '.'  */
-  YYSYMBOL_68_ = 68,                       /* '<'  */
-  YYSYMBOL_69_ = 69,                       /* '>'  */
-  YYSYMBOL_70_ = 70,                       /* '*'  */
-  YYSYMBOL_YYACCEPT = 71,                  /* $accept  */
-  YYSYMBOL_start = 72,                     /* start  */
-  YYSYMBOL_stmt = 73,                      /* stmt  */
-  YYSYMBOL_txnStmt = 74,                   /* txnStmt  */
-  YYSYMBOL_dbStmt = 75,                    /* dbStmt  */
-  YYSYMBOL_setStmt = 76,                   /* setStmt  */
-  YYSYMBOL_ddl = 77,                       /* ddl  */
-  YYSYMBOL_dml = 78,                       /* dml  */
-  YYSYMBOL_limit_one = 79,                 /* limit_one  */
-  YYSYMBOL_fieldList = 80,                 /* fieldList  */
-  YYSYMBOL_colNameList = 81,               /* colNameList  */
-  YYSYMBOL_field = 82,                     /* field  */
-  YYSYMBOL_type = 83,                      /* type  */
-  YYSYMBOL_valueList = 84,                 /* valueList  */
-  YYSYMBOL_value = 85,                     /* value  */
-  YYSYMBOL_condition = 86,                 /* condition  */
-  YYSYMBOL_optWhereClause = 87,            /* optWhereClause  */
-  YYSYMBOL_whereClause = 88,               /* whereClause  */
-  YYSYMBOL_col = 89,                       /* col  */
-  YYSYMBOL_other_name = 90,                /* other_name  */
-  YYSYMBOL_colList = 91,                   /* colList  */
-  YYSYMBOL_groupList = 92,                 /* groupList  */
-  YYSYMBOL_havingone = 93,                 /* havingone  */
-  YYSYMBOL_havingtor = 94,                 /* havingtor  */
-  YYSYMBOL_op = 95,                        /* op  */
-  YYSYMBOL_expr = 96,                      /* expr  */
-  YYSYMBOL_setClauses = 97,                /* setClauses  */
-  YYSYMBOL_setClause = 98,                 /* setClause  */
-  YYSYMBOL_asClause = 99,                  /* asClause  */
-  YYSYMBOL_select_one = 100,               /* select_one  */
-  YYSYMBOL_selector = 101,                 /* selector  */
-  YYSYMBOL_tableList = 102,                /* tableList  */
-  YYSYMBOL_opt_order_clause = 103,         /* opt_order_clause  */
-  YYSYMBOL_order_clause = 104,             /* order_clause  */
-  YYSYMBOL_opt_asc_desc = 105,             /* opt_asc_desc  */
-  YYSYMBOL_set_knob_type = 106,            /* set_knob_type  */
-  YYSYMBOL_tbName = 107,                   /* tbName  */
-  YYSYMBOL_colName = 108                   /* colName  */
+  YYSYMBOL_STATIC_CHECKPOINT = 49,         /* STATIC_CHECKPOINT  */
+  YYSYMBOL_LEQ = 50,                       /* LEQ  */
+  YYSYMBOL_NEQ = 51,                       /* NEQ  */
+  YYSYMBOL_GEQ = 52,                       /* GEQ  */
+  YYSYMBOL_T_EOF = 53,                     /* T_EOF  */
+  YYSYMBOL_PLUS = 54,                      /* PLUS  */
+  YYSYMBOL_55_ = 55,                       /* '+'  */
+  YYSYMBOL_MINUS = 56,                     /* MINUS  */
+  YYSYMBOL_57_ = 57,                       /* '-'  */
+  YYSYMBOL_IDENTIFIER = 58,                /* IDENTIFIER  */
+  YYSYMBOL_VALUE_STRING = 59,              /* VALUE_STRING  */
+  YYSYMBOL_VALUE_INT = 60,                 /* VALUE_INT  */
+  YYSYMBOL_VALUE_FLOAT = 61,               /* VALUE_FLOAT  */
+  YYSYMBOL_VALUE_BOOL = 62,                /* VALUE_BOOL  */
+  YYSYMBOL_63_ = 63,                       /* ';'  */
+  YYSYMBOL_64_ = 64,                       /* '='  */
+  YYSYMBOL_65_ = 65,                       /* '('  */
+  YYSYMBOL_66_ = 66,                       /* ')'  */
+  YYSYMBOL_67_ = 67,                       /* ','  */
+  YYSYMBOL_68_ = 68,                       /* '.'  */
+  YYSYMBOL_69_ = 69,                       /* '<'  */
+  YYSYMBOL_70_ = 70,                       /* '>'  */
+  YYSYMBOL_71_ = 71,                       /* '*'  */
+  YYSYMBOL_YYACCEPT = 72,                  /* $accept  */
+  YYSYMBOL_start = 73,                     /* start  */
+  YYSYMBOL_stmt = 74,                      /* stmt  */
+  YYSYMBOL_txnStmt = 75,                   /* txnStmt  */
+  YYSYMBOL_dbStmt = 76,                    /* dbStmt  */
+  YYSYMBOL_setStmt = 77,                   /* setStmt  */
+  YYSYMBOL_ddl = 78,                       /* ddl  */
+  YYSYMBOL_dml = 79,                       /* dml  */
+  YYSYMBOL_limit_one = 80,                 /* limit_one  */
+  YYSYMBOL_fieldList = 81,                 /* fieldList  */
+  YYSYMBOL_colNameList = 82,               /* colNameList  */
+  YYSYMBOL_field = 83,                     /* field  */
+  YYSYMBOL_type = 84,                      /* type  */
+  YYSYMBOL_valueList = 85,                 /* valueList  */
+  YYSYMBOL_value = 86,                     /* value  */
+  YYSYMBOL_condition = 87,                 /* condition  */
+  YYSYMBOL_optWhereClause = 88,            /* optWhereClause  */
+  YYSYMBOL_whereClause = 89,               /* whereClause  */
+  YYSYMBOL_col = 90,                       /* col  */
+  YYSYMBOL_other_name = 91,                /* other_name  */
+  YYSYMBOL_colList = 92,                   /* colList  */
+  YYSYMBOL_groupList = 93,                 /* groupList  */
+  YYSYMBOL_havingone = 94,                 /* havingone  */
+  YYSYMBOL_havingtor = 95,                 /* havingtor  */
+  YYSYMBOL_op = 96,                        /* op  */
+  YYSYMBOL_expr = 97,                      /* expr  */
+  YYSYMBOL_setClauses = 98,                /* setClauses  */
+  YYSYMBOL_setClause = 99,                 /* setClause  */
+  YYSYMBOL_asClause = 100,                 /* asClause  */
+  YYSYMBOL_select_one = 101,               /* select_one  */
+  YYSYMBOL_selector = 102,                 /* selector  */
+  YYSYMBOL_tableList = 103,                /* tableList  */
+  YYSYMBOL_opt_order_clause = 104,         /* opt_order_clause  */
+  YYSYMBOL_order_clause = 105,             /* order_clause  */
+  YYSYMBOL_opt_asc_desc = 106,             /* opt_asc_desc  */
+  YYSYMBOL_set_knob_type = 107,            /* set_knob_type  */
+  YYSYMBOL_tbName = 108,                   /* tbName  */
+  YYSYMBOL_colName = 109                   /* colName  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -547,21 +548,21 @@ union yyalloc
 #endif /* !YYCOPY_NEEDED */
 
 /* YYFINAL -- State number of the termination state.  */
-#define YYFINAL  50
+#define YYFINAL  51
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   207
+#define YYLAST   210
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  71
+#define YYNTOKENS  72
 /* YYNNTS -- Number of nonterminals.  */
 #define YYNNTS  38
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  103
+#define YYNRULES  104
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  211
+#define YYNSTATES  212
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   314
+#define YYMAXUTOK   315
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -579,9 +580,9 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-      64,    65,    70,    54,    66,    56,    67,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,    62,
-      68,    63,    69,     2,     2,     2,     2,     2,     2,     2,
+      65,    66,    71,    55,    67,    57,    68,     2,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,     2,    63,
+      69,    64,    70,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -605,8 +606,8 @@ static const yytype_int8 yytranslate[] =
       15,    16,    17,    18,    19,    20,    21,    22,    23,    24,
       25,    26,    27,    28,    29,    30,    31,    32,    33,    34,
       35,    36,    37,    38,    39,    40,    41,    42,    43,    44,
-      45,    46,    47,    48,    49,    50,    51,    52,    53,    55,
-      57,    58,    59,    60,    61
+      45,    46,    47,    48,    49,    50,    51,    52,    53,    54,
+      56,    58,    59,    60,    61,    62
 };
 
 #if YYDEBUG
@@ -615,15 +616,15 @@ static const yytype_int16 yyrline[] =
 {
        0,    67,    67,    72,    77,    82,    90,    91,    92,    93,
       94,    98,   102,   106,   110,   117,   121,   128,   135,   139,
-     143,   147,   151,   158,   162,   166,   170,   174,   181,   186,
-     192,   196,   203,   207,   214,   221,   225,   229,   233,   240,
-     244,   251,   255,   259,   263,   270,   277,   278,   285,   289,
-     296,   300,   306,   311,   315,   322,   327,   333,   337,   344,
-     349,   355,   359,   363,   367,   371,   375,   382,   386,   393,
-     397,   404,   408,   412,   416,   420,   427,   431,   435,   439,
-     443,   447,   451,   455,   459,   466,   470,   474,   481,   485,
-     489,   493,   497,   504,   508,   512,   516,   523,   524,   525,
-     529,   530,   533,   535
+     143,   147,   151,   155,   162,   166,   170,   174,   178,   185,
+     190,   196,   200,   207,   211,   218,   225,   229,   233,   237,
+     244,   248,   255,   259,   263,   267,   274,   281,   282,   289,
+     293,   300,   304,   310,   315,   319,   326,   331,   337,   341,
+     348,   353,   359,   363,   367,   371,   375,   379,   386,   390,
+     397,   401,   408,   412,   416,   420,   424,   431,   435,   439,
+     443,   447,   451,   455,   459,   463,   470,   474,   478,   485,
+     489,   493,   497,   501,   508,   512,   516,   520,   527,   528,
+     529,   533,   534,   537,   539
 };
 #endif
 
@@ -645,17 +646,17 @@ static const char *const yytname[] =
   "SET", "SELECT", "INT", "CHAR", "FLOAT", "INDEX", "AND", "JOIN", "EXIT",
   "HELP", "TXN_BEGIN", "TXN_COMMIT", "TXN_ABORT", "TXN_ROLLBACK",
   "ORDER_BY", "ENABLE_NESTLOOP", "ENABLE_SORTMERGE", "AS", "MIN", "MAX",
-  "AVG", "SUM", "COUNT", "GROUP", "HAVING", "LIMIT", "DATETIME", "LEQ",
-  "NEQ", "GEQ", "T_EOF", "PLUS", "'+'", "MINUS", "'-'", "IDENTIFIER",
-  "VALUE_STRING", "VALUE_INT", "VALUE_FLOAT", "VALUE_BOOL", "';'", "'='",
-  "'('", "')'", "','", "'.'", "'<'", "'>'", "'*'", "$accept", "start",
-  "stmt", "txnStmt", "dbStmt", "setStmt", "ddl", "dml", "limit_one",
-  "fieldList", "colNameList", "field", "type", "valueList", "value",
-  "condition", "optWhereClause", "whereClause", "col", "other_name",
-  "colList", "groupList", "havingone", "havingtor", "op", "expr",
-  "setClauses", "setClause", "asClause", "select_one", "selector",
-  "tableList", "opt_order_clause", "order_clause", "opt_asc_desc",
-  "set_knob_type", "tbName", "colName", YY_NULLPTR
+  "AVG", "SUM", "COUNT", "GROUP", "HAVING", "LIMIT", "DATETIME",
+  "STATIC_CHECKPOINT", "LEQ", "NEQ", "GEQ", "T_EOF", "PLUS", "'+'",
+  "MINUS", "'-'", "IDENTIFIER", "VALUE_STRING", "VALUE_INT", "VALUE_FLOAT",
+  "VALUE_BOOL", "';'", "'='", "'('", "')'", "','", "'.'", "'<'", "'>'",
+  "'*'", "$accept", "start", "stmt", "txnStmt", "dbStmt", "setStmt", "ddl",
+  "dml", "limit_one", "fieldList", "colNameList", "field", "type",
+  "valueList", "value", "condition", "optWhereClause", "whereClause",
+  "col", "other_name", "colList", "groupList", "havingone", "havingtor",
+  "op", "expr", "setClauses", "setClause", "asClause", "select_one",
+  "selector", "tableList", "opt_order_clause", "order_clause",
+  "opt_asc_desc", "set_knob_type", "tbName", "colName", YY_NULLPTR
 };
 
 static const char *
@@ -665,12 +666,12 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-178)
+#define YYPACT_NINF (-182)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
 
-#define YYTABLE_NINF (-103)
+#define YYTABLE_NINF (-104)
 
 #define yytable_value_is_error(Yyn) \
   0
@@ -679,28 +680,28 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-      74,     9,    12,    13,   -36,    21,    22,   -36,    31,    75,
-    -178,  -178,  -178,  -178,  -178,  -178,  -178,    61,   -16,  -178,
-    -178,  -178,  -178,  -178,  -178,    45,   -36,   -36,   -36,   -36,
-    -178,  -178,   -36,   -36,    44,  -178,  -178,    35,    27,    56,
-      60,    64,    66,    18,  -178,    86,  -178,   -11,    67,  -178,
-    -178,  -178,   -36,    69,    71,  -178,    72,   120,   119,    80,
-      81,    84,    84,    84,    84,   -10,    80,  -178,   -36,   117,
-      80,  -178,    80,    80,    80,    79,    84,  -178,  -178,    -9,
-    -178,    99,  -178,    82,    98,   107,   108,   121,   122,  -178,
-    -178,    -3,  -178,  -178,  -178,    23,  -178,     8,    28,  -178,
-      46,    42,  -178,   116,     2,    80,  -178,   118,    86,    86,
-      86,    86,    86,    86,   135,    84,   156,   -36,   -36,   143,
-    -178,    80,  -178,   125,  -178,  -178,  -178,  -178,    80,  -178,
-    -178,  -178,  -178,  -178,    57,  -178,    84,  -178,  -178,  -178,
-    -178,  -178,  -178,   123,  -178,  -178,    95,  -178,  -178,  -178,
-    -178,  -178,  -178,   -36,    47,   -36,  -178,  -178,   174,   145,
-    -178,   133,  -178,  -178,    42,  -178,  -178,  -178,  -178,    42,
-      42,    42,  -178,  -178,   177,  -178,  -178,    84,   117,   179,
-     130,  -178,  -178,  -178,  -178,    84,  -178,   131,   168,     2,
-     151,  -178,    76,   134,    84,   117,   123,   140,  -178,  -178,
-    -178,  -178,    84,  -178,     2,  -178,  -178,    76,   123,  -178,
-    -178
+     100,    10,     4,    27,   -47,    38,     7,   -47,   -21,     3,
+    -182,  -182,  -182,  -182,  -182,  -182,  -182,    52,     0,  -182,
+    -182,  -182,  -182,  -182,  -182,    60,   -47,   -47,  -182,   -47,
+     -47,  -182,  -182,   -47,   -47,    37,  -182,  -182,    12,    22,
+      24,    28,    39,    41,     9,  -182,    63,  -182,   -11,    45,
+    -182,  -182,  -182,   -47,    53,    59,  -182,    61,   108,   109,
+      67,    74,    80,    80,    80,    80,   -16,    67,  -182,   -47,
+     114,    67,  -182,    67,    67,    67,    95,    80,  -182,  -182,
+      -7,  -182,    98,  -182,    97,   102,   103,   104,   107,   122,
+    -182,  -182,    21,  -182,  -182,  -182,    18,  -182,    46,    25,
+    -182,    29,    87,  -182,   143,    47,    67,  -182,    82,    63,
+      63,    63,    63,    63,    63,   145,    80,   146,   -47,   -47,
+     144,  -182,    67,  -182,   126,  -182,  -182,  -182,  -182,    67,
+    -182,  -182,  -182,  -182,  -182,    34,  -182,    80,  -182,  -182,
+    -182,  -182,  -182,  -182,   125,  -182,  -182,   105,  -182,  -182,
+    -182,  -182,  -182,  -182,   -47,    36,   -47,  -182,  -182,   174,
+     147,  -182,   132,  -182,  -182,    87,  -182,  -182,  -182,  -182,
+      87,    87,    87,  -182,  -182,   178,  -182,  -182,    80,   114,
+     180,   130,  -182,  -182,  -182,  -182,    80,  -182,   131,   169,
+      47,   152,  -182,    54,   133,    80,   114,   125,   141,  -182,
+    -182,  -182,  -182,    80,  -182,    47,  -182,  -182,    54,   125,
+    -182,  -182
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -710,44 +711,44 @@ static const yytype_int8 yydefact[] =
 {
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
        4,     3,    11,    12,    13,    14,     5,     0,     0,     9,
-       6,    10,     7,     8,    15,     0,     0,     0,     0,     0,
-     102,    20,     0,     0,     0,   100,   101,     0,     0,     0,
-       0,     0,     0,   103,    85,    77,    86,     0,     0,    51,
-       1,     2,     0,     0,     0,    19,     0,     0,    46,     0,
-       0,     0,     0,     0,     0,     0,     0,    78,     0,     0,
-       0,    16,     0,     0,     0,     0,     0,    24,   103,    46,
-      69,     0,    17,     0,     0,     0,     0,     0,     0,    76,
-      52,    46,    88,    87,    50,     0,    30,     0,     0,    32,
-       0,     0,    48,    47,     0,     0,    25,     0,    77,    77,
-      77,    77,    77,    77,     0,     0,     0,     0,     0,    56,
-      18,     0,    35,     0,    37,    38,    34,    21,     0,    22,
-      43,    41,    42,    44,     0,    39,     0,    65,    64,    66,
-      61,    62,    63,     0,    70,    71,     0,    80,    79,    84,
-      81,    82,    83,     0,    94,     0,    90,    89,     0,    60,
-      31,     0,    33,    23,     0,    49,    67,    68,    45,     0,
-       0,     0,    75,    91,     0,    26,    92,     0,     0,    94,
-       0,    40,    72,    74,    73,     0,    53,    55,    59,     0,
-      29,    36,    99,    93,     0,     0,     0,     0,    27,    98,
-      97,    95,     0,    54,     0,    57,    28,    99,     0,    96,
-      58
+       6,    10,     7,     8,    15,     0,     0,     0,    19,     0,
+       0,   103,    21,     0,     0,     0,   101,   102,     0,     0,
+       0,     0,     0,     0,   104,    86,    78,    87,     0,     0,
+      52,     1,     2,     0,     0,     0,    20,     0,     0,    47,
+       0,     0,     0,     0,     0,     0,     0,     0,    79,     0,
+       0,     0,    16,     0,     0,     0,     0,     0,    25,   104,
+      47,    70,     0,    17,     0,     0,     0,     0,     0,     0,
+      77,    53,    47,    89,    88,    51,     0,    31,     0,     0,
+      33,     0,     0,    49,    48,     0,     0,    26,     0,    78,
+      78,    78,    78,    78,    78,     0,     0,     0,     0,     0,
+      57,    18,     0,    36,     0,    38,    39,    35,    22,     0,
+      23,    44,    42,    43,    45,     0,    40,     0,    66,    65,
+      67,    62,    63,    64,     0,    71,    72,     0,    81,    80,
+      85,    82,    83,    84,     0,    95,     0,    91,    90,     0,
+      61,    32,     0,    34,    24,     0,    50,    68,    69,    46,
+       0,     0,     0,    76,    92,     0,    27,    93,     0,     0,
+      95,     0,    41,    73,    75,    74,     0,    54,    56,    60,
+       0,    30,    37,   100,    94,     0,     0,     0,     0,    28,
+      99,    98,    96,     0,    55,     0,    58,    29,   100,     0,
+      97,    59
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int16 yypgoto[] =
 {
-    -178,  -178,  -178,  -178,  -178,  -178,  -178,  -178,  -178,  -178,
-     127,    83,  -178,  -178,   -97,    70,   -41,    87,   -56,  -178,
-    -178,  -178,  -178,  -178,  -177,  -154,  -178,   100,    58,   -68,
-    -178,  -178,    24,  -178,     0,  -178,    -4,   -29
+    -182,  -182,  -182,  -182,  -182,  -182,  -182,  -182,  -182,  -182,
+     127,    81,  -182,  -182,   -90,    69,   -65,    88,   -58,  -182,
+    -182,  -182,  -182,  -182,  -181,  -131,  -182,    99,    68,   -69,
+    -182,  -182,    30,  -182,    -1,  -182,    -4,   -39
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_uint8 yydefgoto[] =
 {
-       0,    17,    18,    19,    20,    21,    22,    23,   198,    95,
-      98,    96,   126,   134,   166,   102,    77,   103,    45,    89,
-     187,   159,   188,   179,   143,   168,    79,    80,    67,    46,
-      47,    91,   175,   193,   201,    37,    48,    49
+       0,    17,    18,    19,    20,    21,    22,    23,   199,    96,
+      99,    97,   127,   135,   167,   103,    78,   104,    46,    90,
+     188,   160,   189,   180,   144,   169,    80,    81,    68,    47,
+      48,    92,   176,   194,   202,    38,    49,    50
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -755,52 +756,54 @@ static const yytype_uint8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int16 yytable[] =
 {
-      31,    93,    68,    34,   135,    83,    84,    85,    86,    88,
-     145,    76,   196,    24,   114,   115,   116,    76,    26,    28,
-     104,    30,    53,    54,    55,    56,   117,   208,    57,    58,
-      81,    32,   122,   123,   124,    33,    25,    90,   106,    27,
-      29,    94,   205,    97,    99,    99,    51,    43,    71,   172,
-     119,   137,   138,   139,   210,    69,   125,   105,    52,   104,
-      87,    50,   174,   118,    92,   140,    59,   181,    35,    36,
-     141,   142,   182,   183,   184,   136,    81,     1,   146,     2,
-     104,     3,     4,     5,   199,  -102,     6,   167,   120,   121,
-     200,    61,    97,   127,   128,     7,     8,     9,    60,   162,
-     130,   131,   132,   133,    10,    11,    12,    13,    14,    15,
-     189,   129,   128,   156,   157,    38,    39,    40,    41,    42,
-      62,   186,   163,   164,    63,    66,    16,   204,    64,   192,
-      65,    75,    43,    72,    70,    73,    74,    78,   203,    76,
-     167,    43,    82,   101,   136,    44,   207,   108,   169,   173,
-     170,   176,   167,   130,   131,   132,   133,    38,    39,    40,
-      41,    42,   107,   109,   153,   171,   147,   148,   149,   150,
-     151,   152,   110,   111,    43,    78,   130,   131,   132,   133,
-      43,   130,   131,   132,   133,   155,   112,   113,   158,   161,
-     177,   178,   180,   185,   174,   191,   195,   194,   197,   206,
-     202,   100,   154,   190,   160,   144,   165,   209
+      32,    94,    69,    35,    84,    85,    86,    87,    89,   197,
+      26,    31,   136,    77,    24,   107,    36,    37,   146,   105,
+      34,    82,    54,    55,   209,    56,    57,   120,    91,    58,
+      59,    27,    95,    29,    98,   100,   100,    25,   115,   116,
+     117,    77,    44,    39,    40,    41,    42,    43,    33,    72,
+     118,   175,    51,    28,    30,    88,    70,   173,   105,    60,
+     106,    44,   200,    52,   137,    93,   206,    82,   201,   147,
+     123,   124,   125,    53,    45,   182,    61,  -103,   211,   105,
+     183,   184,   185,    98,   121,   122,   168,    62,   119,    63,
+     163,   128,   129,    64,   126,   130,   129,   138,   139,   140,
+     164,   165,    67,     1,    65,     2,    66,     3,     4,     5,
+     190,   141,     6,    71,   157,   158,   142,   143,    73,    76,
+     187,     7,     8,     9,    74,    79,    75,   205,   193,    77,
+      10,    11,    12,    13,    14,    15,    83,   204,    44,   168,
+      79,   131,   132,   133,   134,   208,   131,   132,   133,   134,
+     174,   168,   177,    16,    39,    40,    41,    42,    43,   170,
+     102,   171,   108,   109,   131,   132,   133,   134,   110,   111,
+     112,   137,    44,   113,   154,   156,   172,   148,   149,   150,
+     151,   152,   153,    44,   131,   132,   133,   134,   114,   159,
+     178,   162,   181,   179,   186,   175,   192,   196,   195,   198,
+     203,   207,   101,   161,   155,   145,   166,   210,     0,     0,
+     191
 };
 
-static const yytype_uint8 yycheck[] =
+static const yytype_int16 yycheck[] =
 {
-       4,    69,    13,     7,   101,    61,    62,    63,    64,    65,
-     107,    20,   189,     4,    17,    18,    19,    20,     6,     6,
-      76,    57,    26,    27,    28,    29,    29,   204,    32,    33,
-      59,    10,    24,    25,    26,    13,    27,    66,    79,    27,
-      27,    70,   196,    72,    73,    74,    62,    57,    52,   146,
-      91,    49,    50,    51,   208,    66,    48,    66,    13,   115,
-      70,     0,    15,    66,    68,    63,    22,   164,    37,    38,
-      68,    69,   169,   170,   171,    28,   105,     3,   107,     5,
-     136,     7,     8,     9,     8,    67,    12,   143,    65,    66,
-      14,    64,   121,    65,    66,    21,    22,    23,    63,   128,
-      58,    59,    60,    61,    30,    31,    32,    33,    34,    35,
-     178,    65,    66,   117,   118,    40,    41,    42,    43,    44,
-      64,   177,    65,    66,    64,    39,    52,   195,    64,   185,
-      64,    11,    57,    64,    67,    64,    64,    57,   194,    20,
-     196,    57,    61,    64,    28,    70,   202,    65,    53,   153,
-      55,   155,   208,    58,    59,    60,    61,    40,    41,    42,
-      43,    44,    63,    65,    29,    70,   108,   109,   110,   111,
-     112,   113,    65,    65,    57,    57,    58,    59,    60,    61,
-      57,    58,    59,    60,    61,    29,    65,    65,    45,    64,
-      16,    46,    59,    16,    15,    65,    28,    66,    47,    59,
-      66,    74,   115,   179,   121,   105,   136,   207
+       4,    70,    13,     7,    62,    63,    64,    65,    66,   190,
+       6,    58,   102,    20,     4,    80,    37,    38,   108,    77,
+      13,    60,    26,    27,   205,    29,    30,    92,    67,    33,
+      34,    27,    71,     6,    73,    74,    75,    27,    17,    18,
+      19,    20,    58,    40,    41,    42,    43,    44,    10,    53,
+      29,    15,     0,    49,    27,    71,    67,   147,   116,    22,
+      67,    58,     8,    63,    28,    69,   197,   106,    14,   108,
+      24,    25,    26,    13,    71,   165,    64,    68,   209,   137,
+     170,   171,   172,   122,    66,    67,   144,    65,    67,    65,
+     129,    66,    67,    65,    48,    66,    67,    50,    51,    52,
+      66,    67,    39,     3,    65,     5,    65,     7,     8,     9,
+     179,    64,    12,    68,   118,   119,    69,    70,    65,    11,
+     178,    21,    22,    23,    65,    58,    65,   196,   186,    20,
+      30,    31,    32,    33,    34,    35,    62,   195,    58,   197,
+      58,    59,    60,    61,    62,   203,    59,    60,    61,    62,
+     154,   209,   156,    53,    40,    41,    42,    43,    44,    54,
+      65,    56,    64,    66,    59,    60,    61,    62,    66,    66,
+      66,    28,    58,    66,    29,    29,    71,   109,   110,   111,
+     112,   113,   114,    58,    59,    60,    61,    62,    66,    45,
+      16,    65,    60,    46,    16,    15,    66,    28,    67,    47,
+      67,    60,    75,   122,   116,   106,   137,   208,    -1,    -1,
+     180
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
@@ -808,59 +811,59 @@ static const yytype_uint8 yycheck[] =
 static const yytype_int8 yystos[] =
 {
        0,     3,     5,     7,     8,     9,    12,    21,    22,    23,
-      30,    31,    32,    33,    34,    35,    52,    72,    73,    74,
-      75,    76,    77,    78,     4,    27,     6,    27,     6,    27,
-      57,   107,    10,    13,   107,    37,    38,   106,    40,    41,
-      42,    43,    44,    57,    70,    89,   100,   101,   107,   108,
-       0,    62,    13,   107,   107,   107,   107,   107,   107,    22,
-      63,    64,    64,    64,    64,    64,    39,    99,    13,    66,
-      67,   107,    64,    64,    64,    11,    20,    87,    57,    97,
-      98,   108,    61,    89,    89,    89,    89,    70,    89,    90,
-     108,   102,   107,   100,   108,    80,    82,   108,    81,   108,
-      81,    64,    86,    88,    89,    66,    87,    63,    65,    65,
-      65,    65,    65,    65,    17,    18,    19,    29,    66,    87,
-      65,    66,    24,    25,    26,    48,    83,    65,    66,    65,
-      58,    59,    60,    61,    84,    85,    28,    49,    50,    51,
-      63,    68,    69,    95,    98,    85,   108,    99,    99,    99,
-      99,    99,    99,    29,    88,    29,   107,   107,    45,    92,
-      82,    64,   108,    65,    66,    86,    85,    89,    96,    53,
-      55,    70,    85,   107,    15,   103,   107,    16,    46,    94,
-      59,    85,    85,    85,    85,    16,    89,    91,    93,   100,
-     103,    65,    89,   104,    66,    28,    95,    47,    79,     8,
-      14,   105,    66,    89,   100,    96,    59,    89,    95,   105,
-      96
+      30,    31,    32,    33,    34,    35,    53,    73,    74,    75,
+      76,    77,    78,    79,     4,    27,     6,    27,    49,     6,
+      27,    58,   108,    10,    13,   108,    37,    38,   107,    40,
+      41,    42,    43,    44,    58,    71,    90,   101,   102,   108,
+     109,     0,    63,    13,   108,   108,   108,   108,   108,   108,
+      22,    64,    65,    65,    65,    65,    65,    39,   100,    13,
+      67,    68,   108,    65,    65,    65,    11,    20,    88,    58,
+      98,    99,   109,    62,    90,    90,    90,    90,    71,    90,
+      91,   109,   103,   108,   101,   109,    81,    83,   109,    82,
+     109,    82,    65,    87,    89,    90,    67,    88,    64,    66,
+      66,    66,    66,    66,    66,    17,    18,    19,    29,    67,
+      88,    66,    67,    24,    25,    26,    48,    84,    66,    67,
+      66,    59,    60,    61,    62,    85,    86,    28,    50,    51,
+      52,    64,    69,    70,    96,    99,    86,   109,   100,   100,
+     100,   100,   100,   100,    29,    89,    29,   108,   108,    45,
+      93,    83,    65,   109,    66,    67,    87,    86,    90,    97,
+      54,    56,    71,    86,   108,    15,   104,   108,    16,    46,
+      95,    60,    86,    86,    86,    86,    16,    90,    92,    94,
+     101,   104,    66,    90,   105,    67,    28,    96,    47,    80,
+       8,    14,   106,    67,    90,   101,    97,    60,    90,    96,
+     106,    97
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    71,    72,    72,    72,    72,    73,    73,    73,    73,
-      73,    74,    74,    74,    74,    75,    75,    76,    77,    77,
-      77,    77,    77,    78,    78,    78,    78,    78,    79,    79,
-      80,    80,    81,    81,    82,    83,    83,    83,    83,    84,
-      84,    85,    85,    85,    85,    86,    87,    87,    88,    88,
-      89,    89,    90,    91,    91,    92,    92,    93,    93,    94,
-      94,    95,    95,    95,    95,    95,    95,    96,    96,    97,
-      97,    98,    98,    98,    98,    98,    99,    99,   100,   100,
-     100,   100,   100,   100,   100,   101,   101,   101,   102,   102,
-     102,   102,   102,   103,   103,   104,   104,   105,   105,   105,
-     106,   106,   107,   108
+       0,    72,    73,    73,    73,    73,    74,    74,    74,    74,
+      74,    75,    75,    75,    75,    76,    76,    77,    78,    78,
+      78,    78,    78,    78,    79,    79,    79,    79,    79,    80,
+      80,    81,    81,    82,    82,    83,    84,    84,    84,    84,
+      85,    85,    86,    86,    86,    86,    87,    88,    88,    89,
+      89,    90,    90,    91,    92,    92,    93,    93,    94,    94,
+      95,    95,    96,    96,    96,    96,    96,    96,    97,    97,
+      98,    98,    99,    99,    99,    99,    99,   100,   100,   101,
+     101,   101,   101,   101,   101,   101,   102,   102,   102,   103,
+     103,   103,   103,   103,   104,   104,   105,   105,   106,   106,
+     106,   107,   107,   108,   109
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
        0,     2,     2,     1,     1,     1,     1,     1,     1,     1,
-       1,     1,     1,     1,     1,     2,     4,     4,     6,     3,
-       2,     6,     6,     7,     4,     5,     7,     9,     2,     0,
-       1,     3,     1,     3,     2,     1,     4,     1,     1,     1,
-       3,     1,     1,     1,     1,     3,     0,     2,     1,     3,
-       3,     1,     1,     1,     3,     3,     0,     3,     5,     2,
-       0,     1,     1,     1,     1,     1,     1,     1,     1,     1,
-       3,     3,     5,     5,     5,     4,     2,     0,     2,     5,
-       5,     5,     5,     5,     5,     1,     1,     3,     1,     3,
-       3,     4,     4,     3,     0,     2,     4,     1,     1,     0,
-       1,     1,     1,     1
+       1,     1,     1,     1,     1,     2,     4,     4,     6,     2,
+       3,     2,     6,     6,     7,     4,     5,     7,     9,     2,
+       0,     1,     3,     1,     3,     2,     1,     4,     1,     1,
+       1,     3,     1,     1,     1,     1,     3,     0,     2,     1,
+       3,     3,     1,     1,     1,     3,     3,     0,     3,     5,
+       2,     0,     1,     1,     1,     1,     1,     1,     1,     1,
+       1,     3,     3,     5,     5,     5,     4,     2,     0,     2,
+       5,     5,     5,     5,     5,     5,     1,     1,     3,     1,
+       3,     3,     4,     4,     3,     0,     2,     4,     1,     1,
+       0,     1,     1,     1,     1
 };
 
 
@@ -1716,755 +1719,763 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* start: stmt ';'  */
-#line 68 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 68 "yacc.y"
     {
         parse_tree = (yyvsp[-1].sv_node);
         YYACCEPT;
     }
-#line 1725 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1728 "yacc.tab.cpp"
     break;
 
   case 3: /* start: HELP  */
-#line 73 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 73 "yacc.y"
     {
         parse_tree = std::make_shared<Help>();
         YYACCEPT;
     }
-#line 1734 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1737 "yacc.tab.cpp"
     break;
 
   case 4: /* start: EXIT  */
-#line 78 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 78 "yacc.y"
     {
         parse_tree = nullptr;
         YYACCEPT;
     }
-#line 1743 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1746 "yacc.tab.cpp"
     break;
 
   case 5: /* start: T_EOF  */
-#line 83 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 83 "yacc.y"
     {
         parse_tree = nullptr;
         YYACCEPT;
     }
-#line 1752 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1755 "yacc.tab.cpp"
     break;
 
   case 11: /* txnStmt: TXN_BEGIN  */
-#line 99 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 99 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnBegin>();
     }
-#line 1760 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1763 "yacc.tab.cpp"
     break;
 
   case 12: /* txnStmt: TXN_COMMIT  */
-#line 103 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 103 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnCommit>();
     }
-#line 1768 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1771 "yacc.tab.cpp"
     break;
 
   case 13: /* txnStmt: TXN_ABORT  */
-#line 107 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 107 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnAbort>();
     }
-#line 1776 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1779 "yacc.tab.cpp"
     break;
 
   case 14: /* txnStmt: TXN_ROLLBACK  */
-#line 111 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 111 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<TxnRollback>();
     }
-#line 1784 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1787 "yacc.tab.cpp"
     break;
 
   case 15: /* dbStmt: SHOW TABLES  */
-#line 118 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 118 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<ShowTables>();
     }
-#line 1792 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1795 "yacc.tab.cpp"
     break;
 
   case 16: /* dbStmt: SHOW INDEX FROM tbName  */
-#line 122 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 122 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<ShowIndex>((yyvsp[0].sv_str));
     }
-#line 1800 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1803 "yacc.tab.cpp"
     break;
 
   case 17: /* setStmt: SET set_knob_type '=' VALUE_BOOL  */
-#line 129 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 129 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<SetStmt>((yyvsp[-2].sv_setKnobType), (yyvsp[0].sv_bool));
     }
-#line 1808 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1811 "yacc.tab.cpp"
     break;
 
   case 18: /* ddl: CREATE TABLE tbName '(' fieldList ')'  */
-#line 136 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 136 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<CreateTable>((yyvsp[-3].sv_str), (yyvsp[-1].sv_fields));
     }
-#line 1816 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1819 "yacc.tab.cpp"
     break;
 
-  case 19: /* ddl: DROP TABLE tbName  */
-#line 140 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 19: /* ddl: CREATE STATIC_CHECKPOINT  */
+#line 140 "yacc.y"
+    {
+        (yyval.sv_node) = std::make_shared<CreateStaticCheckpoint>();
+    }
+#line 1827 "yacc.tab.cpp"
+    break;
+
+  case 20: /* ddl: DROP TABLE tbName  */
+#line 144 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DropTable>((yyvsp[0].sv_str));
     }
-#line 1824 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1835 "yacc.tab.cpp"
     break;
 
-  case 20: /* ddl: DESC tbName  */
-#line 144 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 21: /* ddl: DESC tbName  */
+#line 148 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DescTable>((yyvsp[0].sv_str));
     }
-#line 1832 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1843 "yacc.tab.cpp"
     break;
 
-  case 21: /* ddl: CREATE INDEX tbName '(' colNameList ')'  */
-#line 148 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 22: /* ddl: CREATE INDEX tbName '(' colNameList ')'  */
+#line 152 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<CreateIndex>((yyvsp[-3].sv_str), (yyvsp[-1].sv_strs));
     }
-#line 1840 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1851 "yacc.tab.cpp"
     break;
 
-  case 22: /* ddl: DROP INDEX tbName '(' colNameList ')'  */
-#line 152 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 23: /* ddl: DROP INDEX tbName '(' colNameList ')'  */
+#line 156 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DropIndex>((yyvsp[-3].sv_str), (yyvsp[-1].sv_strs));
     }
-#line 1848 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1859 "yacc.tab.cpp"
     break;
 
-  case 23: /* dml: INSERT INTO tbName VALUES '(' valueList ')'  */
-#line 159 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 24: /* dml: INSERT INTO tbName VALUES '(' valueList ')'  */
+#line 163 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<InsertStmt>((yyvsp[-4].sv_str), (yyvsp[-1].sv_vals));
     }
-#line 1856 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1867 "yacc.tab.cpp"
     break;
 
-  case 24: /* dml: DELETE FROM tbName optWhereClause  */
-#line 163 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 25: /* dml: DELETE FROM tbName optWhereClause  */
+#line 167 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<DeleteStmt>((yyvsp[-1].sv_str), (yyvsp[0].sv_conds));
     }
-#line 1864 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1875 "yacc.tab.cpp"
     break;
 
-  case 25: /* dml: UPDATE tbName SET setClauses optWhereClause  */
-#line 167 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 26: /* dml: UPDATE tbName SET setClauses optWhereClause  */
+#line 171 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<UpdateStmt>((yyvsp[-3].sv_str), (yyvsp[-1].sv_set_clauses), (yyvsp[0].sv_conds));
     }
-#line 1872 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1883 "yacc.tab.cpp"
     break;
 
-  case 26: /* dml: SELECT selector FROM tableList ON whereClause opt_order_clause  */
-#line 171 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 27: /* dml: SELECT selector FROM tableList ON whereClause opt_order_clause  */
+#line 175 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<SelectStmt>((yyvsp[-5].sv_acols), (yyvsp[-3].sv_strs), (yyvsp[-1].sv_conds), (yyvsp[0].sv_orderby));
     }
-#line 1880 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1891 "yacc.tab.cpp"
     break;
 
-  case 27: /* dml: SELECT selector FROM tableList optWhereClause groupList havingtor opt_order_clause limit_one  */
-#line 175 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 28: /* dml: SELECT selector FROM tableList optWhereClause groupList havingtor opt_order_clause limit_one  */
+#line 179 "yacc.y"
     {
         (yyval.sv_node) = std::make_shared<SelectStmt>((yyvsp[-7].sv_acols), (yyvsp[-5].sv_strs), (yyvsp[-4].sv_conds), (yyvsp[-3].sv_cols), (yyvsp[-2].sv_havings), (yyvsp[-1].sv_orderby), (yyvsp[0].sv_int));
     }
-#line 1888 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1899 "yacc.tab.cpp"
     break;
 
-  case 28: /* limit_one: LIMIT VALUE_INT  */
-#line 182 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 29: /* limit_one: LIMIT VALUE_INT  */
+#line 186 "yacc.y"
     {
         (yyval.sv_int) = (yyvsp[0].sv_int);
     }
-#line 1896 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1907 "yacc.tab.cpp"
     break;
 
-  case 29: /* limit_one: %empty  */
-#line 186 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 30: /* limit_one: %empty  */
+#line 190 "yacc.y"
     {
         (yyval.sv_int)= -1;
     }
-#line 1904 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1915 "yacc.tab.cpp"
     break;
 
-  case 30: /* fieldList: field  */
-#line 193 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 31: /* fieldList: field  */
+#line 197 "yacc.y"
     {
         (yyval.sv_fields) = std::vector<std::shared_ptr<Field>>{(yyvsp[0].sv_field)};
     }
-#line 1912 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1923 "yacc.tab.cpp"
     break;
 
-  case 31: /* fieldList: fieldList ',' field  */
-#line 197 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 32: /* fieldList: fieldList ',' field  */
+#line 201 "yacc.y"
     {
         (yyval.sv_fields).push_back((yyvsp[0].sv_field));
     }
-#line 1920 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1931 "yacc.tab.cpp"
     break;
 
-  case 32: /* colNameList: colName  */
-#line 204 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 33: /* colNameList: colName  */
+#line 208 "yacc.y"
     {
         (yyval.sv_strs) = std::vector<std::string>{(yyvsp[0].sv_str)};
     }
-#line 1928 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1939 "yacc.tab.cpp"
     break;
 
-  case 33: /* colNameList: colNameList ',' colName  */
-#line 208 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 34: /* colNameList: colNameList ',' colName  */
+#line 212 "yacc.y"
     {
         (yyval.sv_strs).push_back((yyvsp[0].sv_str));
     }
-#line 1936 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1947 "yacc.tab.cpp"
     break;
 
-  case 34: /* field: colName type  */
-#line 215 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 35: /* field: colName type  */
+#line 219 "yacc.y"
     {
         (yyval.sv_field) = std::make_shared<ColDef>((yyvsp[-1].sv_str), (yyvsp[0].sv_type_len));
     }
-#line 1944 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1955 "yacc.tab.cpp"
     break;
 
-  case 35: /* type: INT  */
-#line 222 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 36: /* type: INT  */
+#line 226 "yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_INT, sizeof(int));
     }
-#line 1952 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1963 "yacc.tab.cpp"
     break;
 
-  case 36: /* type: CHAR '(' VALUE_INT ')'  */
-#line 226 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 37: /* type: CHAR '(' VALUE_INT ')'  */
+#line 230 "yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_STRING, (yyvsp[-1].sv_int));
     }
-#line 1960 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1971 "yacc.tab.cpp"
     break;
 
-  case 37: /* type: FLOAT  */
-#line 230 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 38: /* type: FLOAT  */
+#line 234 "yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_FLOAT, sizeof(float));
     }
-#line 1968 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1979 "yacc.tab.cpp"
     break;
 
-  case 38: /* type: DATETIME  */
-#line 234 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 39: /* type: DATETIME  */
+#line 238 "yacc.y"
     {
         (yyval.sv_type_len) = std::make_shared<TypeLen>(SV_TYPE_STRING, 19);
     }
-#line 1976 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1987 "yacc.tab.cpp"
     break;
 
-  case 39: /* valueList: value  */
-#line 241 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 40: /* valueList: value  */
+#line 245 "yacc.y"
     {
         (yyval.sv_vals) = std::vector<std::shared_ptr<Value>>{(yyvsp[0].sv_val)};
     }
-#line 1984 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 1995 "yacc.tab.cpp"
     break;
 
-  case 40: /* valueList: valueList ',' value  */
-#line 245 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 41: /* valueList: valueList ',' value  */
+#line 249 "yacc.y"
     {
         (yyval.sv_vals).push_back((yyvsp[0].sv_val));
     }
-#line 1992 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2003 "yacc.tab.cpp"
     break;
 
-  case 41: /* value: VALUE_INT  */
-#line 252 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 42: /* value: VALUE_INT  */
+#line 256 "yacc.y"
     {
         (yyval.sv_val) = std::make_shared<IntLit>((yyvsp[0].sv_int));
     }
-#line 2000 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2011 "yacc.tab.cpp"
     break;
 
-  case 42: /* value: VALUE_FLOAT  */
-#line 256 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 43: /* value: VALUE_FLOAT  */
+#line 260 "yacc.y"
     {
         (yyval.sv_val) = std::make_shared<FloatLit>((yyvsp[0].sv_float));
     }
-#line 2008 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2019 "yacc.tab.cpp"
     break;
 
-  case 43: /* value: VALUE_STRING  */
-#line 260 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 44: /* value: VALUE_STRING  */
+#line 264 "yacc.y"
     {
         (yyval.sv_val) = std::make_shared<StringLit>((yyvsp[0].sv_str));
     }
-#line 2016 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2027 "yacc.tab.cpp"
     break;
 
-  case 44: /* value: VALUE_BOOL  */
-#line 264 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 45: /* value: VALUE_BOOL  */
+#line 268 "yacc.y"
     {
         (yyval.sv_val) = std::make_shared<BoolLit>((yyvsp[0].sv_bool));
     }
-#line 2024 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2035 "yacc.tab.cpp"
     break;
 
-  case 45: /* condition: col op expr  */
-#line 271 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 46: /* condition: col op expr  */
+#line 275 "yacc.y"
     {
         (yyval.sv_cond) = std::make_shared<BinaryExpr>((yyvsp[-2].sv_col), (yyvsp[-1].sv_comp_op), (yyvsp[0].sv_expr));
     }
-#line 2032 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2043 "yacc.tab.cpp"
     break;
 
-  case 46: /* optWhereClause: %empty  */
-#line 277 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 47: /* optWhereClause: %empty  */
+#line 281 "yacc.y"
                       { /* ignore*/ }
-#line 2038 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2049 "yacc.tab.cpp"
     break;
 
-  case 47: /* optWhereClause: WHERE whereClause  */
-#line 279 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 48: /* optWhereClause: WHERE whereClause  */
+#line 283 "yacc.y"
     {
         (yyval.sv_conds) = (yyvsp[0].sv_conds);
     }
-#line 2046 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2057 "yacc.tab.cpp"
     break;
 
-  case 48: /* whereClause: condition  */
-#line 286 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 49: /* whereClause: condition  */
+#line 290 "yacc.y"
     {
         (yyval.sv_conds) = std::vector<std::shared_ptr<BinaryExpr>>{(yyvsp[0].sv_cond)};
     }
-#line 2054 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2065 "yacc.tab.cpp"
     break;
 
-  case 49: /* whereClause: whereClause AND condition  */
-#line 290 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 50: /* whereClause: whereClause AND condition  */
+#line 294 "yacc.y"
     {
         (yyval.sv_conds).push_back((yyvsp[0].sv_cond));
     }
-#line 2062 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2073 "yacc.tab.cpp"
     break;
 
-  case 50: /* col: tbName '.' colName  */
-#line 297 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 51: /* col: tbName '.' colName  */
+#line 301 "yacc.y"
     {
         (yyval.sv_col) = std::make_shared<Col>((yyvsp[-2].sv_str), (yyvsp[0].sv_str));
     }
-#line 2070 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2081 "yacc.tab.cpp"
     break;
 
-  case 51: /* col: colName  */
-#line 301 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 52: /* col: colName  */
+#line 305 "yacc.y"
     {
         (yyval.sv_col) = std::make_shared<Col>("", (yyvsp[0].sv_str));
     }
-#line 2078 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2089 "yacc.tab.cpp"
     break;
 
-  case 52: /* other_name: colName  */
-#line 307 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 53: /* other_name: colName  */
+#line 311 "yacc.y"
     {
         (yyval.sv_str) = (yyvsp[0].sv_str);
     }
-#line 2086 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2097 "yacc.tab.cpp"
     break;
 
-  case 53: /* colList: col  */
-#line 312 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 54: /* colList: col  */
+#line 316 "yacc.y"
     {
         (yyval.sv_cols) = std::vector<std::shared_ptr<Col>>{(yyvsp[0].sv_col)};
     }
-#line 2094 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2105 "yacc.tab.cpp"
     break;
 
-  case 54: /* colList: colList ',' col  */
-#line 316 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 55: /* colList: colList ',' col  */
+#line 320 "yacc.y"
     {
         (yyval.sv_cols).push_back((yyvsp[0].sv_col));
     }
-#line 2102 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2113 "yacc.tab.cpp"
     break;
 
-  case 55: /* groupList: GROUP BY colList  */
-#line 323 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 56: /* groupList: GROUP BY colList  */
+#line 327 "yacc.y"
     {
         (yyval.sv_cols) = (yyvsp[0].sv_cols);
     }
-#line 2110 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2121 "yacc.tab.cpp"
     break;
 
-  case 56: /* groupList: %empty  */
-#line 327 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 57: /* groupList: %empty  */
+#line 331 "yacc.y"
     {
 
     }
-#line 2118 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2129 "yacc.tab.cpp"
     break;
 
-  case 57: /* havingone: select_one op expr  */
-#line 334 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
-    {
-        (yyval.sv_havings).emplace_back(std::make_shared<HavingExpr>((yyvsp[-2].sv_acol), (yyvsp[-1].sv_comp_op), (yyvsp[0].sv_expr)));
-    }
-#line 2126 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
-    break;
-
-  case 58: /* havingone: havingone AND select_one op expr  */
-#line 338 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 58: /* havingone: select_one op expr  */
+#line 338 "yacc.y"
     {
         (yyval.sv_havings).emplace_back(std::make_shared<HavingExpr>((yyvsp[-2].sv_acol), (yyvsp[-1].sv_comp_op), (yyvsp[0].sv_expr)));
     }
-#line 2134 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2137 "yacc.tab.cpp"
     break;
 
-  case 59: /* havingtor: HAVING havingone  */
-#line 345 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 59: /* havingone: havingone AND select_one op expr  */
+#line 342 "yacc.y"
+    {
+        (yyval.sv_havings).emplace_back(std::make_shared<HavingExpr>((yyvsp[-2].sv_acol), (yyvsp[-1].sv_comp_op), (yyvsp[0].sv_expr)));
+    }
+#line 2145 "yacc.tab.cpp"
+    break;
+
+  case 60: /* havingtor: HAVING havingone  */
+#line 349 "yacc.y"
     {
         (yyval.sv_havings) = (yyvsp[0].sv_havings);
     }
-#line 2142 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2153 "yacc.tab.cpp"
     break;
 
-  case 60: /* havingtor: %empty  */
-#line 349 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 61: /* havingtor: %empty  */
+#line 353 "yacc.y"
     {
 
     }
-#line 2150 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2161 "yacc.tab.cpp"
     break;
 
-  case 61: /* op: '='  */
-#line 356 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 62: /* op: '='  */
+#line 360 "yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_EQ;
     }
-#line 2158 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2169 "yacc.tab.cpp"
     break;
 
-  case 62: /* op: '<'  */
-#line 360 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 63: /* op: '<'  */
+#line 364 "yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_LT;
     }
-#line 2166 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2177 "yacc.tab.cpp"
     break;
 
-  case 63: /* op: '>'  */
-#line 364 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 64: /* op: '>'  */
+#line 368 "yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_GT;
     }
-#line 2174 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2185 "yacc.tab.cpp"
     break;
 
-  case 64: /* op: NEQ  */
-#line 368 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 65: /* op: NEQ  */
+#line 372 "yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_NE;
     }
-#line 2182 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2193 "yacc.tab.cpp"
     break;
 
-  case 65: /* op: LEQ  */
-#line 372 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 66: /* op: LEQ  */
+#line 376 "yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_LE;
     }
-#line 2190 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2201 "yacc.tab.cpp"
     break;
 
-  case 66: /* op: GEQ  */
-#line 376 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 67: /* op: GEQ  */
+#line 380 "yacc.y"
     {
         (yyval.sv_comp_op) = SV_OP_GE;
     }
-#line 2198 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2209 "yacc.tab.cpp"
     break;
 
-  case 67: /* expr: value  */
-#line 383 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 68: /* expr: value  */
+#line 387 "yacc.y"
     {
         (yyval.sv_expr) = std::static_pointer_cast<Expr>((yyvsp[0].sv_val));
     }
-#line 2206 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2217 "yacc.tab.cpp"
     break;
 
-  case 68: /* expr: col  */
-#line 387 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 69: /* expr: col  */
+#line 391 "yacc.y"
     {
         (yyval.sv_expr) = std::static_pointer_cast<Expr>((yyvsp[0].sv_col));
     }
-#line 2214 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2225 "yacc.tab.cpp"
     break;
 
-  case 69: /* setClauses: setClause  */
-#line 394 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 70: /* setClauses: setClause  */
+#line 398 "yacc.y"
     {
         (yyval.sv_set_clauses) = std::vector<std::shared_ptr<SetClause>>{(yyvsp[0].sv_set_clause)};
     }
-#line 2222 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2233 "yacc.tab.cpp"
     break;
 
-  case 70: /* setClauses: setClauses ',' setClause  */
-#line 398 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 71: /* setClauses: setClauses ',' setClause  */
+#line 402 "yacc.y"
     {
         (yyval.sv_set_clauses).push_back((yyvsp[0].sv_set_clause));
     }
-#line 2230 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2241 "yacc.tab.cpp"
     break;
 
-  case 71: /* setClause: colName '=' value  */
-#line 405 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 72: /* setClause: colName '=' value  */
+#line 409 "yacc.y"
     {
         (yyval.sv_set_clause) = std::make_shared<SetClause>((yyvsp[-2].sv_str), (yyvsp[0].sv_val));
     }
-#line 2238 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2249 "yacc.tab.cpp"
     break;
 
-  case 72: /* setClause: colName '=' colName PLUS value  */
-#line 409 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 73: /* setClause: colName '=' colName PLUS value  */
+#line 413 "yacc.y"
     {
         (yyval.sv_set_clause) = std::make_shared<SetClause>((yyvsp[-4].sv_str), (yyvsp[0].sv_val), 1);
     }
-#line 2246 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2257 "yacc.tab.cpp"
     break;
 
-  case 73: /* setClause: colName '=' colName '*' value  */
-#line 413 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 74: /* setClause: colName '=' colName '*' value  */
+#line 417 "yacc.y"
     {
         (yyval.sv_set_clause) = std::make_shared<SetClause>((yyvsp[-4].sv_str), (yyvsp[0].sv_val), 3);
     }
-#line 2254 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2265 "yacc.tab.cpp"
     break;
 
-  case 74: /* setClause: colName '=' colName MINUS value  */
-#line 417 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 75: /* setClause: colName '=' colName MINUS value  */
+#line 421 "yacc.y"
     {
         (yyval.sv_set_clause) = std::make_shared<SetClause>((yyvsp[-4].sv_str), (yyvsp[0].sv_val), 2);
     }
-#line 2262 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2273 "yacc.tab.cpp"
     break;
 
-  case 75: /* setClause: colName '=' colName value  */
-#line 421 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 76: /* setClause: colName '=' colName value  */
+#line 425 "yacc.y"
     {
         (yyval.sv_set_clause) = std::make_shared<SetClause>((yyvsp[-3].sv_str), (yyvsp[0].sv_val), 1);
     }
-#line 2270 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2281 "yacc.tab.cpp"
     break;
 
-  case 76: /* asClause: AS other_name  */
-#line 428 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 77: /* asClause: AS other_name  */
+#line 432 "yacc.y"
     {
         (yyval.sv_str) = (yyvsp[0].sv_str);
     }
-#line 2278 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2289 "yacc.tab.cpp"
     break;
 
-  case 77: /* asClause: %empty  */
-#line 431 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 78: /* asClause: %empty  */
+#line 435 "yacc.y"
       {  (yyval.sv_str)=""; }
-#line 2284 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2295 "yacc.tab.cpp"
     break;
 
-  case 78: /* select_one: col asClause  */
-#line 436 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 79: /* select_one: col asClause  */
+#line 440 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>((yyvsp[-1].sv_col),AggType::NO,(yyvsp[0].sv_str));
     }
-#line 2292 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2303 "yacc.tab.cpp"
     break;
 
-  case 79: /* select_one: MAX '(' col ')' asClause  */
-#line 440 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 80: /* select_one: MAX '(' col ')' asClause  */
+#line 444 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>((yyvsp[-2].sv_col), AggType::MAX, (yyvsp[0].sv_str));
     }
-#line 2300 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2311 "yacc.tab.cpp"
     break;
 
-  case 80: /* select_one: MIN '(' col ')' asClause  */
-#line 444 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 81: /* select_one: MIN '(' col ')' asClause  */
+#line 448 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>((yyvsp[-2].sv_col), AggType::MIN, (yyvsp[0].sv_str));
     }
-#line 2308 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2319 "yacc.tab.cpp"
     break;
 
-  case 81: /* select_one: SUM '(' col ')' asClause  */
-#line 448 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 82: /* select_one: SUM '(' col ')' asClause  */
+#line 452 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>((yyvsp[-2].sv_col), AggType::SUM, (yyvsp[0].sv_str));
     }
-#line 2316 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2327 "yacc.tab.cpp"
     break;
 
-  case 82: /* select_one: COUNT '(' '*' ')' asClause  */
-#line 452 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 83: /* select_one: COUNT '(' '*' ')' asClause  */
+#line 456 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>(std::make_shared<Col>("", ""), AggType::COUNT, (yyvsp[0].sv_str));
     }
-#line 2324 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2335 "yacc.tab.cpp"
     break;
 
-  case 83: /* select_one: COUNT '(' col ')' asClause  */
-#line 456 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 84: /* select_one: COUNT '(' col ')' asClause  */
+#line 460 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>((yyvsp[-2].sv_col), AggType::COUNT, (yyvsp[0].sv_str));
     }
-#line 2332 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2343 "yacc.tab.cpp"
     break;
 
-  case 84: /* select_one: AVG '(' col ')' asClause  */
-#line 460 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 85: /* select_one: AVG '(' col ')' asClause  */
+#line 464 "yacc.y"
     {
         (yyval.sv_acol) = std::make_shared<ACol>((yyvsp[-2].sv_col), AggType::AVG, (yyvsp[0].sv_str));
     }
-#line 2340 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2351 "yacc.tab.cpp"
     break;
 
-  case 85: /* selector: '*'  */
-#line 467 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 86: /* selector: '*'  */
+#line 471 "yacc.y"
     {
         (yyval.sv_acols) = {};
     }
-#line 2348 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2359 "yacc.tab.cpp"
     break;
 
-  case 86: /* selector: select_one  */
-#line 471 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 87: /* selector: select_one  */
+#line 475 "yacc.y"
     {
         (yyval.sv_acols) = std::vector<std::shared_ptr<ACol>>{(yyvsp[0].sv_acol)};
     }
-#line 2356 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2367 "yacc.tab.cpp"
     break;
 
-  case 87: /* selector: selector ',' select_one  */
-#line 475 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 88: /* selector: selector ',' select_one  */
+#line 479 "yacc.y"
     {
         (yyval.sv_acols).push_back((yyvsp[0].sv_acol));
     }
-#line 2364 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2375 "yacc.tab.cpp"
     break;
 
-  case 88: /* tableList: tbName  */
-#line 482 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 89: /* tableList: tbName  */
+#line 486 "yacc.y"
     {
         (yyval.sv_strs) = std::vector<std::string>{(yyvsp[0].sv_str)};
     }
-#line 2372 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2383 "yacc.tab.cpp"
     break;
 
-  case 89: /* tableList: tableList ',' tbName  */
-#line 486 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 90: /* tableList: tableList ',' tbName  */
+#line 490 "yacc.y"
     {
         (yyval.sv_strs).push_back((yyvsp[0].sv_str));
     }
-#line 2380 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2391 "yacc.tab.cpp"
     break;
 
-  case 90: /* tableList: tableList JOIN tbName  */
-#line 490 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 91: /* tableList: tableList JOIN tbName  */
+#line 494 "yacc.y"
     {
         (yyval.sv_strs).push_back((yyvsp[0].sv_str));
     }
-#line 2388 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2399 "yacc.tab.cpp"
     break;
 
-  case 91: /* tableList: tableList SEMI JOIN tbName  */
-#line 494 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 92: /* tableList: tableList SEMI JOIN tbName  */
+#line 498 "yacc.y"
     {
         (yyval.sv_strs).push_back("$$SEMI_JOIN_FLAG$$"+(yyvsp[0].sv_str));
     }
-#line 2396 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2407 "yacc.tab.cpp"
     break;
 
-  case 92: /* tableList: tableList ANTI JOIN tbName  */
-#line 498 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 93: /* tableList: tableList ANTI JOIN tbName  */
+#line 502 "yacc.y"
     {
         (yyval.sv_strs).push_back("$$ANTI_JOIN_FLAG$$"+(yyvsp[0].sv_str));
     }
-#line 2404 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2415 "yacc.tab.cpp"
     break;
 
-  case 93: /* opt_order_clause: ORDER BY order_clause  */
-#line 505 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 94: /* opt_order_clause: ORDER BY order_clause  */
+#line 509 "yacc.y"
     { 
         (yyval.sv_orderby) = (yyvsp[0].sv_orderby); 
     }
-#line 2412 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2423 "yacc.tab.cpp"
     break;
 
-  case 94: /* opt_order_clause: %empty  */
-#line 508 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 95: /* opt_order_clause: %empty  */
+#line 512 "yacc.y"
                       { /* ignore*/ }
-#line 2418 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2429 "yacc.tab.cpp"
     break;
 
-  case 95: /* order_clause: col opt_asc_desc  */
-#line 513 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 96: /* order_clause: col opt_asc_desc  */
+#line 517 "yacc.y"
     { 
         (yyval.sv_orderby) ={std::make_shared<OrderBy>((yyvsp[-1].sv_col), (yyvsp[0].sv_orderby_dir))};
     }
-#line 2426 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2437 "yacc.tab.cpp"
     break;
 
-  case 96: /* order_clause: order_clause ',' col opt_asc_desc  */
-#line 517 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 97: /* order_clause: order_clause ',' col opt_asc_desc  */
+#line 521 "yacc.y"
     {
         (yyval.sv_orderby).push_back(std::make_shared<OrderBy>((yyvsp[-1].sv_col), (yyvsp[0].sv_orderby_dir)));
     }
-#line 2434 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2445 "yacc.tab.cpp"
     break;
 
-  case 97: /* opt_asc_desc: ASC  */
-#line 523 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 98: /* opt_asc_desc: ASC  */
+#line 527 "yacc.y"
                  { (yyval.sv_orderby_dir) = OrderBy_ASC;     }
-#line 2440 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2451 "yacc.tab.cpp"
     break;
 
-  case 98: /* opt_asc_desc: DESC  */
-#line 524 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 99: /* opt_asc_desc: DESC  */
+#line 528 "yacc.y"
                  { (yyval.sv_orderby_dir) = OrderBy_DESC;    }
-#line 2446 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2457 "yacc.tab.cpp"
     break;
 
-  case 99: /* opt_asc_desc: %empty  */
-#line 525 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 100: /* opt_asc_desc: %empty  */
+#line 529 "yacc.y"
             { (yyval.sv_orderby_dir) = OrderBy_DEFAULT; }
-#line 2452 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2463 "yacc.tab.cpp"
     break;
 
-  case 100: /* set_knob_type: ENABLE_NESTLOOP  */
-#line 529 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 101: /* set_knob_type: ENABLE_NESTLOOP  */
+#line 533 "yacc.y"
                     { (yyval.sv_setKnobType) = EnableNestLoop; }
-#line 2458 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2469 "yacc.tab.cpp"
     break;
 
-  case 101: /* set_knob_type: ENABLE_SORTMERGE  */
-#line 530 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+  case 102: /* set_knob_type: ENABLE_SORTMERGE  */
+#line 534 "yacc.y"
                          { (yyval.sv_setKnobType) = EnableSortMerge; }
-#line 2464 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2475 "yacc.tab.cpp"
     break;
 
 
-#line 2468 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.tab.cpp"
+#line 2479 "yacc.tab.cpp"
 
       default: break;
     }
@@ -2693,5 +2704,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 538 "/home/advise/TMP/dbdb2025/dbdb2025/src/parser/yacc.y"
+#line 542 "yacc.y"
 
