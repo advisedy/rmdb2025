@@ -331,8 +331,7 @@ class LoadManager {
   void load_data_index(const char *data_send, Context *context_) {
     print_now_time();
     init(data_send);
-    // 经过了初始化之后，接下来应该遍历每一行，把数据插入到数据库里面
-    // 然后遍历每一行，
+    // 整页灌 heap + 整页批灌索引，物理键含 rid
 
     auto file_hdr = file_handle_->get_file_hdr();
 
@@ -341,12 +340,29 @@ class LoadManager {
     int have_read = 0;
 
     Rid rid{1, 0};
-    // int index_len = index_.col_tot_len;
-    // char *index_key = new char[index_len];
+    const int full_key_len = IndexKey::full_len(index_.col_tot_len);
     char *index_data =
-        new char[file_hdr.num_records_per_page * index_.col_tot_len];
+        new char[static_cast<size_t>(file_hdr.num_records_per_page) *
+                 static_cast<size_t>(full_key_len)];
     int index_data_offset = 0;
     int have_rec_cnt = 0;
+
+    auto flush_index_page = [&](int page_no, int rec_cnt) {
+      if (!have_index_ || rec_cnt <= 0) {
+        return;
+      }
+      index_data_offset = 0;
+      int rec_off = 0;
+      for (int k = 0; k < rec_cnt; k++) {
+        Rid r{page_no, k};
+        IndexKey::encode_record(index_data + index_data_offset,
+                                read_rec + rec_off, index_, r);
+        index_data_offset += full_key_len;
+        rec_off += file_hdr.record_size;
+      }
+      auto *tree = sm_manager->get_index_handle(index_);
+      tree->load_page_data(index_data, page_no, 0, rec_cnt, nullptr);
+    };
 
     while (std::getline(file_, line_)) {
       while ((!line_.empty()) &&
@@ -358,36 +374,16 @@ class LoadManager {
       }
       line_.push_back(',');
 
-      // 接下来把line上的数据都放到record上
       set_record_from_line(read_rec, have_read);
 
       have_read += file_hdr.record_size;
       rid.slot_no++;
       have_rec_cnt++;
 
-      if (rid.slot_no >=
-          file_hdr
-              .num_records_per_page) {  // 如果内容已经足够插入一整个page的话
+      if (rid.slot_no >= file_hdr.num_records_per_page) {
         file_handle_->load_record(rid.page_no, read_rec,
                                   file_hdr.num_records_per_page, have_read);
-        if (have_index_) {
-          memset(index_data, 0,
-                 file_hdr.num_records_per_page * index_.col_tot_len);
-          index_data_offset = 0;
-          have_read = 0;
-          for (int k = 0; k < have_rec_cnt;
-               k++) {  // 提取出来已经读取的record的关于索引的key的部分
-            for (auto &index_col : index_.cols) {
-              memcpy(index_data + index_data_offset,
-                     read_rec + (have_read + index_col.offset), index_col.len);
-              index_data_offset += index_col.len;
-            }
-            have_read += file_handle_->file_hdr_.record_size;
-          }
-          auto *tree = sm_manager->get_index_handle(index_);
-          tree->load_page_data(index_data, rid.page_no, 0, 0 + have_rec_cnt,
-                               nullptr);
-        }
+        flush_index_page(rid.page_no, have_rec_cnt);
         have_read = 0;
         rid.page_no++;
         rid.slot_no = 0;
@@ -395,27 +391,9 @@ class LoadManager {
       }
     }
 
-    // 到最后读完了所有的行之后，如果have_read还有剩余的：
     if (rid.slot_no > 0) {
       file_handle_->load_record(rid.page_no, read_rec, rid.slot_no, have_read);
-
-      if (have_index_) {
-        memset(index_data, 0,
-               file_hdr.num_records_per_page * index_.col_tot_len);
-        index_data_offset = 0;
-        have_read = 0;
-        for (int k = 0; k < have_rec_cnt; k++) {
-          for (auto &index_col : index_.cols) {
-            memcpy(index_data + index_data_offset,
-                   read_rec + (have_read + index_col.offset), index_col.len);
-            index_data_offset += index_col.len;
-          }
-          have_read += file_handle_->file_hdr_.record_size;
-        }
-        auto *tree = sm_manager->get_index_handle(index_);
-        tree->load_page_data(index_data, rid.page_no, 0, 0 + have_rec_cnt,
-                             nullptr);
-      }
+      flush_index_page(rid.page_no, have_rec_cnt);
     }
 
     print_now_time();
@@ -520,24 +498,32 @@ void *client_handler(void *sock_fd) {
       // load_data(data_recv, context);
       // load_manager.test(data_recv, context);
       // load_manager.load_data_test(data_recv, context);
+      try {
 #ifdef INDEX
-      load_manager.load_data_index(data_recv, context);
+        load_manager.load_data_index(data_recv, context);
 #endif
 
 #ifdef NO_INDEX
-      load_manager.load_data_no_index(data_recv, context);
+        load_manager.load_data_no_index(data_recv, context);
 #endif
 
 #ifdef RECORD
-      load_manager.load_data_no_record(data_recv, context);
+        load_manager.load_data_no_record(data_recv, context);
 #endif
-      memset(data_send, '\0', BUFFER_LENGTH);
-      // 立即刷新页面到磁盘确保数据持久化
-      for (auto &[_, fh] : sm_manager->fhs_) {
-        buffer_pool_manager->flush_all_pages(fh->GetFd());
-      }
-      for (auto &[_, ih] : sm_manager->ihs_) {
-        buffer_pool_manager->flush_all_pages(ih->GetFd());
+        memset(data_send, '\0', BUFFER_LENGTH);
+        // 立即刷新页面到磁盘确保数据持久化
+        for (auto &[_, fh] : sm_manager->fhs_) {
+          buffer_pool_manager->flush_all_pages(fh->GetFd());
+        }
+        for (auto &[_, ih] : sm_manager->ihs_) {
+          buffer_pool_manager->flush_all_pages(ih->GetFd());
+        }
+      } catch (RMDBError &e) {
+        std::cerr << e.what() << std::endl;
+        memcpy(data_send, e.what(), e.get_msg_len());
+        data_send[e.get_msg_len()] = '\n';
+        data_send[e.get_msg_len() + 1] = '\0';
+        offset = e.get_msg_len() + 1;
       }
 
       if (write(fd, data_send, offset + 1) == -1) {

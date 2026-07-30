@@ -13,9 +13,11 @@ See the Mulan PSL v2 for more details. */
 #include <assert.h>
 
 #include <memory>
+#include <string>
 
 #include "bitmap.h"
 #include "common/context.h"
+#include "errors.h"
 #include "rm_defs.h"
 
 class RmManager;
@@ -122,10 +124,29 @@ class RmFileHandle {
     if (nums_record == 0) {
       return;
     }
+    // bulk LOAD 假定表为空：数据页从 page 1 起连续 new_page 分配。
+    // 对已有数据的表再次 LOAD 时，allocate 的 page_no 会对不上，必须失败而不是 assert 崩进程。
+    if (file_hdr_.num_pages != page_no) {
+      throw InternalError(
+          "load_record: table is not empty (expected next page " +
+          std::to_string(file_hdr_.num_pages) + ", got " +
+          std::to_string(page_no) +
+          "). Re-init requires a clean database (use --fresh).");
+    }
     PageId page_id{fd_, page_no};
-    auto &&page_handle =
-        RmPageHandle(&file_hdr_, buffer_pool_manager_->new_page(&page_id));
-    assert(page_id.page_no == page_no);
+    Page *page = buffer_pool_manager_->new_page(&page_id);
+    if (page == nullptr) {
+      throw InternalError("load_record: buffer pool full, cannot allocate page");
+    }
+    if (page_id.page_no != page_no) {
+      buffer_pool_manager_->unpin_page(page->get_page_id(), false);
+      throw InternalError(
+          "load_record: page_no mismatch (allocated " +
+          std::to_string(page_id.page_no) + ", expected " +
+          std::to_string(page_no) +
+          "). Re-init requires a clean database (use --fresh).");
+    }
+    auto &&page_handle = RmPageHandle(&file_hdr_, page);
     memcpy(page_handle.slots, data, page_size);
 
     Bitmap::init(page_handle.bitmap, file_hdr_.bitmap_size);

@@ -55,6 +55,7 @@ using timestamp_t =
 static const std::string LOG_FILE_NAME = "db.log";
 
 // replacer
+// static const std::string REPLACER_TYPE = "CLOCK";
 static const std::string REPLACER_TYPE = "LRU";
 
 static const std::string DB_META_NAME = "db.meta";

@@ -2,3 +2,4 @@ build/
 src/test/performance_test/table_data/*.csv
 .vscode/
 tpcc_bench_run/
+test/crash_recovery/
