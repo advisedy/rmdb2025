@@ -236,65 +236,6 @@ class UpdateExecutor : public AbstractExecutor {
                                         AbortReason::UPGRADE_CONFLICT};
       }
 
-      // 如果没有版本链（就代表这个记录是已经被持久化写到数据库的
-      // 或者是这个版本链的第一个undolink不是自己搞的
-
-      // auto version_link_opt =
-      //     context_->tx_manager_->GetVersionLink(tab_name_, rid);
-      // if ((version_link_opt.has_value() &&
-      //      version_link_opt->prev_.prev_txn_ !=
-      //          context_->txn_->get_transaction_id() &&
-      //      version_link_opt->in_progress_) ||
-      //     (!version_link_opt.has_value())) {
-      //   // 检查 delete 冲突
-      //   for (int i = 0; i < context_->tx_manager_->del_conds_.size(); i++) {
-      //     if (EC::compareConds(new_record.get(), tab_.cols,
-      //                          context_->tx_manager_->del_conds_[i])) {
-      //       throw TransactionAbortException(
-      //           context_->txn_->get_transaction_id(),
-      //           AbortReason::UPGRADE_CONFLICT);
-      //     }
-      //   }
-
-      //   // 检查insert冲突
-      //   // 当前删除的条件中，不会影响之前insert的每一个值，那么就没有问题
-      //   for (int i = 0; i < context_->tx_manager_->insert_values_.size();
-      //   i++) {
-      //     auto &[table, record] = context_->tx_manager_->insert_values_[i];
-      //     if (table.name != tab_name_) continue;
-
-      //     for (auto one_cond : conds_) {
-      //       if (EC::compareConds(&record, table.cols, one_cond)) {
-      //         throw TransactionAbortException(
-      //             context_->txn_->get_transaction_id(),
-      //             AbortReason::UPGRADE_CONFLICT);
-      //       }
-      //     }
-      //   }
-      // }
-
-      // auto res = context_->tx_manager_->get_contact_write_gap(
-      //     context_->txn_->get_transaction_id());
-      //
-      // // 检查delete冲突
-      // for (auto one : res.del_conds_) {
-      //   if (EC::compareConds(record, tab_.cols, one)) {
-      //     throw
-      //     TransactionAbortException(context_->txn_->get_transaction_id(),
-      //                                     AbortReason::UPGRADE_CONFLICT);
-      //   }
-      // }
-      // // 检查insert冲突
-      // for (auto &[table, record] : res.insert_values_) {
-      //   for (auto one_cond : conds_) {
-      //     if (EC::compareConds(&record, table.cols, one_cond)) {
-      //       throw TransactionAbortException(
-      //           context_->txn_->get_transaction_id(),
-      //           AbortReason::UPGRADE_CONFLICT);
-      //     }
-      //   }
-      // }
-
       context_->lock_mgr_->lock_exclusive_on_record(context_, tab_name_, rid);
       // 先写log再改页
       LU::solve_update(context_, tab_name_, rid, *record, *new_record);
@@ -303,12 +244,6 @@ class UpdateExecutor : public AbstractExecutor {
         fh_->set_page_lsn(rid.page_no, context_->txn_->get_prev_lsn());
       }
       // context_->lock_mgr_->unlock(context_, tab_name_, rid);
-
-      for (auto one : conds_) {
-        //   context_->tx_manager_->update_conds_.push_back(one);
-        tx_manager->add_update_write_in_gap(
-            context_->txn_->get_transaction_id(), one);
-      }
 
       // 索引：物理键 user||rid。改了索引列则再插一条新全键，旧全键先保留（SI）
       for (auto &index : tab_.indexes) {

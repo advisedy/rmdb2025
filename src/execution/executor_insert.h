@@ -136,30 +136,11 @@ class InsertExecutor : public AbstractExecutor {
 
     auto &tx_manager = context_->tx_manager_;
 
-    // 检查冲突
+    // 行级 SI 写写冲突检查
     if (tx_manager->MVCCCheckConfilct(context_, rid_, tab_name_)) {
       throw TransactionAbortException{context_->txn_->get_transaction_id(),
                                       AbortReason::UPGRADE_CONFLICT};
     }
-
-    auto res = context_->tx_manager_->get_contact_write_gap(
-        context_->txn_->get_transaction_id());
-
-    // 检查delete冲突
-    for (auto one : res.del_conds_) {
-      if (EC::compareConds(&rec, tab_.cols, one)) {
-        throw TransactionAbortException(context_->txn_->get_transaction_id(),
-                                        AbortReason::UPGRADE_CONFLICT);
-      }
-    }
-    // //
-    // 检查update冲突，可以检查，属于谓词冲突，测试样例中并没有，所以就注释掉了。
-    // for (auto one : res.update_conds_) {
-    //   if (EC::compareConds(&rec, tab_.cols, one)) {
-    //     throw TransactionAbortException(context_->txn_->get_transaction_id(),
-    //                                     AbortReason::UPGRADE_CONFLICT);
-    //   }
-    // }
 
     // 先写log再改页，崩了好恢复
     LU::solve_insert(context_, tab_name_, rid_, rec);
@@ -167,11 +148,6 @@ class InsertExecutor : public AbstractExecutor {
     if (context_ != nullptr && context_->txn_ != nullptr) {
       fh_->set_page_lsn(rid_.page_no, context_->txn_->get_prev_lsn());
     }
-
-    // context_->tx_manager_->insert_values_.push_back({tab_, rec});
-
-    context_->tx_manager_->add_insert_write_in_gap(
-        context_->txn_->get_transaction_id(), {tab_, rec});
 
     // Insert into index：物理键 = user_key || rid
     for (size_t i = 0; i < tab_.indexes.size(); ++i) {

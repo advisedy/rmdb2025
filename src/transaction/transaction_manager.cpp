@@ -14,7 +14,6 @@ See the Mulan PSL v2 for more details. */
 #include <linux/limits.h>
 
 #include "concurrency/lock_manager.h"
-#include "execution/executor_cond_help.h"
 #include "index/ix_key.h"
 #include "record/rm_file_handle.h"
 #include "system/sm_manager.h"
@@ -23,8 +22,6 @@ See the Mulan PSL v2 for more details. */
 std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map = {};
 std::unordered_map<txn_id_t, Transaction *> TransactionManager::txn_map_alive_ =
     {};
-std::unordered_map<txn_id_t, WriteInGap>
-    TransactionManager::txn_map_write_in_gap_ = {};
 
 /**
  * @description: 事务的开始方法
@@ -62,12 +59,6 @@ Transaction *TransactionManager::begin(Transaction *txn,
   {
     std::unique_lock lock(txn_map_alive_mutex_);
     txn_map_alive_[txn->get_transaction_id()] = txn;
-  }
-  //
-  {
-    std::unique_lock lock(txn_map_write_in_gap_mutex_);
-    WriteInGap one{txn->get_read_ts()};
-    txn_map_write_in_gap_[txn->get_transaction_id()] = one;
   }
 
   BeginLogRecord *begin_record = new BeginLogRecord(txn->get_transaction_id());
@@ -112,23 +103,10 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
     for (auto write_record : *write_set_ptr) {
       Rid &rid = write_record->GetRid();
       TabMeta &table = sm_manager_->db_.get_table(write_record->GetTableName());
+      // 行级 SI 写写冲突（版本链）；不做谓词级 WriteInGap
       if (MVCCCheckConfilct(context, rid, table.name)) {
         throw TransactionAbortException{context->txn_->get_transaction_id(),
                                         AbortReason::UPGRADE_CONFLICT};
-      }
-      auto res = context->tx_manager_->get_contact_write_gap(
-          context->txn_->get_transaction_id());
-
-      if (write_record->GetWriteType() == WType::INSERT_TUPLE) {
-        // 检查delete冲突
-        for (auto one : res.del_conds_) {
-          if (EC::compareConds(&write_record->GetRecord(), table.cols, one)) {
-            throw TransactionAbortException(context->txn_->get_transaction_id(),
-                                            AbortReason::UPGRADE_CONFLICT);
-          }
-        }
-      }
-      if (write_record->GetWriteType() == WType::DELETE_TUPLE) {
       }
     }
   }
@@ -214,28 +192,8 @@ void TransactionManager::commit(Transaction *txn, LogManager *log_manager) {
   txn->set_state(TransactionState::COMMITTED);
   // txn_state_map_[txn->get_read_ts()] = true;
 
-  // //
-  // {
-  //   std::shared_lock lock1(txn_map_alive_mutex_);
-  //   if (txn_map_alive_.size() <= 1) {
-  //     // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
-  //     del_conds_.clear();
-  //   }
-  // }
-  //
-
-  {
-    std::unique_lock lock1(txn_map_write_in_gap_mutex_);
-    txn_map_write_in_gap_[txn->get_transaction_id()].r_ = txn->get_commit_ts();
-  }
   {
     std::unique_lock lock1(txn_map_alive_mutex_);
-    if (txn_map_alive_.size() <= 1) {
-      // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
-      del_conds_.clear();
-      insert_values_.clear();
-      update_conds_.clear();
-    }
     txn_map_alive_.erase(txn->get_transaction_id());
     if (txn_map_alive_.empty()) {
       GarbageCollection();
@@ -385,30 +343,8 @@ void TransactionManager::abort(Transaction *txn, LogManager *log_manager) {
   log_manager->flush_log_to_disk();
   txn->set_state(TransactionState::ABORTED);
 
-  //
-  // {
-  //   std::unique_lock lock1(txn_map_alive_mutex_);
-  //   txn_map_alive_.erase(txn->get_transaction_id());
-  //   if (txn_map_alive_.empty()) {
-  //     GarbageCollection();
-  //   }
-  // }
-
-  {
-    std::unique_lock lock1(txn_map_write_in_gap_mutex_);
-    // txn_map_write_in_gap_[txn->get_transaction_id()].r_ =
-    // txn->get_commit_ts();
-    txn_map_write_in_gap_.erase(txn->get_transaction_id());
-  }
-
   {
     std::unique_lock lock1(txn_map_alive_mutex_);
-    if (txn_map_alive_.size() <= 1) {
-      // 如果事务表中只剩下当前事务，说明是最后一个事务，清理所有删除条件
-      del_conds_.clear();
-      insert_values_.clear();
-      update_conds_.clear();
-    }
     txn_map_alive_.erase(txn->get_transaction_id());
     if (txn_map_alive_.empty()) {
       GarbageCollection();
